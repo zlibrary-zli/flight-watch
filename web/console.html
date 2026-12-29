@@ -1,0 +1,1917 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>飞比 · 机票监控控制台</title>
+<link rel="icon" type="image/svg+xml" href="/favicon.ico">
+<link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Fira+Sans:wght@400;500;600;700&family=Fira+Code:wght@400;500&display=swap">
+<style>
+:root {
+  --bg: #0F172A;
+  --bg-deep: #0B1120;
+  --card: #1B2336;
+  --card-hover: #222C42;
+  --sidebar: #111A2E;
+  --text: #F8FAFC;
+  --muted: #94A3B8;
+  --border: #334155;
+  --border-strong: #64748B;
+  --accent: #22C55E;
+  --accent-hover: #16A34A;
+  --accent-text: #0F172A;
+  --accent-soft: rgba(34,197,94,0.13);
+  --blue: #38BDF8;
+  --blue-soft: rgba(56,189,248,0.12);
+  --danger: #EF4444;
+  --danger-soft: rgba(239,68,68,0.14);
+  --warning: #F59E0B;
+  --warning-soft: rgba(245,158,11,0.14);
+  --shadow: 0 8px 24px rgba(2,6,23,0.28);
+  --radius: 12px;
+  --font: "Fira Sans","PingFang SC","Microsoft YaHei",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono: "Fira Code",Consolas,"SFMono-Regular","Microsoft YaHei",monospace;
+}
+[data-theme="light"] {
+  --bg: #F1F5F9;
+  --bg-deep: #E2E8F0;
+  --card: #FFFFFF;
+  --card-hover: #F8FAFC;
+  --sidebar: #FFFFFF;
+  --text: #0F172A;
+  --muted: #475569;
+  --border: #CBD5E1;
+  --border-strong: #64748B;
+  --accent: #16A34A;
+  --accent-hover: #15803D;
+  --accent-text: #FFFFFF;
+  --accent-soft: rgba(22,163,74,0.1);
+  --blue: #0284C7;
+  --blue-soft: rgba(2,132,199,0.1);
+  --danger: #DC2626;
+  --danger-soft: rgba(220,38,38,0.1);
+  --warning: #B45309;
+  --warning-soft: rgba(180,83,9,0.12);
+  --shadow: 0 6px 20px rgba(15,23,42,0.07);
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; background: var(--bg); color: var(--text); font-family: var(--font); font-size: 14px; line-height: 1.55; }
+body { min-height: 100vh; overflow-x: hidden; }
+a { color: var(--blue); text-decoration: none; }
+a:hover { text-decoration: underline; }
+button, input, select, textarea { font-family: inherit; font-size: 14px; color: var(--text); }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+[hidden] { display: none !important; }
+
+.skip-link { position: absolute; left: -9999px; top: 8px; background: var(--accent); color: #fff; padding: 8px 14px; border-radius: 8px; z-index: 100; }
+.skip-link:focus { left: 12px; }
+
+.app-shell { display: grid; grid-template-columns: 232px minmax(0, 1fr); min-height: 100vh; }
+.sidebar { background: var(--sidebar); border-right: 1px solid var(--border); display: flex; flex-direction: column; position: sticky; top: 0; height: 100vh; }
+.brand { display: flex; align-items: center; gap: 10px; padding: 20px 18px 16px; border-bottom: 1px solid var(--border); }
+.brand-logo { width: 36px; height: 36px; border-radius: 10px; background: var(--accent); color: #0F172A; display: grid; place-items: center; flex: none; }
+.brand-name { font-weight: 700; font-size: 16px; letter-spacing: .3px; }
+.brand-sub { font-size: 11px; color: var(--muted); font-family: var(--mono); }
+.nav { padding: 14px 10px; display: flex; flex-direction: column; gap: 4px; }
+.nav-item { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 9px; color: var(--muted); font-weight: 500; border: 1px solid transparent; background: transparent; text-align: left; width: 100%; transition: background-color 180ms ease, color 180ms ease; }
+.nav-item:hover { background: var(--card); color: var(--text); text-decoration: none; }
+.nav-item.active { background: var(--accent-soft); color: var(--accent); border-color: rgba(34,197,94,0.25); font-weight: 600; }
+.nav-item svg { width: 19px; height: 19px; flex: none; }
+.sidebar-foot { margin-top: auto; padding: 14px 16px; font-size: 12px; color: var(--muted); border-top: 1px solid var(--border); }
+
+.main { min-width: 0; display: flex; flex-direction: column; }
+.topbar { position: sticky; top: 0; z-index: 20; background: var(--bg); border-bottom: 1px solid var(--border); padding: 12px 24px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.topbar-left { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.page-title { font-size: 18px; font-weight: 700; margin: 0; }
+.topbar-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.dirty-pill { font-size: 12px; color: var(--warning); background: var(--warning-soft); border: 1px solid rgba(245,158,11,0.35); padding: 3px 9px; border-radius: 999px; }
+.status-pill { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border); color: var(--muted); background: var(--card); }
+.status-pill.ok { color: var(--accent); border-color: rgba(34,197,94,0.35); background: var(--accent-soft); }
+.status-pill.err { color: var(--danger); border-color: rgba(239,68,68,0.35); background: var(--danger-soft); }
+.status-pill.run { color: var(--blue); border-color: rgba(56,189,248,0.35); background: var(--blue-soft); }
+.dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; display: inline-block; }
+
+.content { padding: 20px 24px 40px; max-width: 1520px; width: 100%; }
+.view { display: flex; flex-direction: column; gap: 16px; }
+
+.card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px; box-shadow: var(--shadow); }
+.card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+.card-title { font-size: 15px; font-weight: 700; margin: 0; display: flex; align-items: center; gap: 8px; }
+.card-title svg { width: 18px; height: 18px; color: var(--accent); }
+.card-desc { color: var(--muted); font-size: 12.5px; margin: 4px 0 0; }
+
+.grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 14px; }
+.grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 14px; }
+.grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 14px; }
+.kpi-label { font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+.kpi-value { font-size: 22px; font-weight: 700; font-family: var(--mono); letter-spacing: -.5px; }
+.kpi-sub { font-size: 12px; color: var(--muted); margin-top: 4px; }
+.mono { font-family: var(--mono); }
+.muted { color: var(--muted); }
+
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; border: 1px solid var(--border); background: var(--card); color: var(--text); border-radius: 8px; padding: 7px 13px; font-weight: 500; line-height: 1.3; transition: background-color 160ms ease, border-color 160ms ease; white-space: nowrap; }
+.btn svg { width: 16px; height: 16px; flex: none; }
+.btn:hover:not(:disabled) { background: var(--card-hover); border-color: var(--border-strong); text-decoration: none; }
+.btn:disabled { opacity: .5; cursor: not-allowed; }
+.btn-primary { background: var(--accent); border-color: var(--accent); color: var(--accent-text); font-weight: 600; }
+.btn-primary:hover:not(:disabled) { background: var(--accent-hover); border-color: var(--accent-hover); color: #FFFFFF; }
+[data-theme="dark"] .btn-primary:hover:not(:disabled) { color: #0F172A; }
+.btn-danger { background: var(--danger-soft); border-color: rgba(239,68,68,0.4); color: var(--danger); }
+.btn-sm { padding: 5px 9px; font-size: 12.5px; }
+.btn-ghost { background: transparent; }
+
+.field { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.field label, .field-label { font-size: 12.5px; font-weight: 600; color: var(--text); }
+.field-hint { font-size: 12px; color: var(--muted); }
+.field input:not([type="checkbox"]), .field select, .inline-input {
+  background: var(--bg); border: 1px solid var(--border-strong); border-radius: 8px; padding: 7px 10px; width: 100%; min-height: 36px; transition: border-color 160ms ease;
+}
+.field input:hover, .inline-input:hover { border-color: var(--muted); }
+.field input[aria-invalid="true"], .inline-input[aria-invalid="true"] { border-color: var(--danger); background: var(--danger-soft); }
+input[type="checkbox"] { width: 17px; height: 17px; accent-color: var(--accent); cursor: pointer; }
+input[type="date"] { font-family: var(--mono); color-scheme: dark; }
+[data-theme="light"] input[type="date"] { color-scheme: light; }
+.field-error { color: var(--danger); font-size: 12px; margin: 0; min-height: 0; }
+.field-error:empty { display: none; }
+
+.inline-form { display: flex; align-items: flex-end; gap: 10px; flex-wrap: wrap; }
+.inline-form .field { flex: 1 1 180px; }
+
+.alert { border-radius: 10px; padding: 11px 14px; font-size: 13px; border: 1px solid var(--border); display: flex; gap: 10px; align-items: flex-start; }
+.alert svg { width: 18px; height: 18px; flex: none; margin-top: 2px; }
+.alert-err { background: var(--danger-soft); border-color: rgba(239,68,68,0.45); color: var(--text); }
+.alert-err svg { color: var(--danger); }
+.alert-warn { background: var(--warning-soft); border-color: rgba(245,158,11,0.4); color: var(--text); }
+.alert-warn svg { color: var(--warning); }
+.alert-ok { background: var(--accent-soft); border-color: rgba(34,197,94,0.35); }
+.alert-ok svg { color: var(--accent); }
+
+.table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 10px; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th, td { padding: 9px 10px; text-align: left; border-bottom: 1px solid var(--border); vertical-align: middle; }
+th { background: var(--bg); color: var(--muted); font-weight: 600; font-size: 12px; white-space: nowrap; position: sticky; top: 0; }
+tbody tr:last-child td { border-bottom: none; }
+tbody tr:hover td { background: var(--card-hover); }
+td .inline-input { min-height: 32px; padding: 4px 8px; font-size: 13px; }
+.city-cell { display: flex; flex-direction: column; gap: 3px; min-width: 120px; }
+.code-tag { font-family: var(--mono); font-size: 11px; color: var(--accent); font-weight: 500; }
+.row-actions { display: flex; gap: 6px; flex-wrap: nowrap; }
+
+.toast-region { position: fixed; right: 20px; bottom: 20px; z-index: 90; display: flex; flex-direction: column; gap: 8px; max-width: min(420px, calc(100vw - 40px)); }
+.toast { background: var(--card); border: 1px solid var(--accent); color: var(--text); padding: 11px 14px; border-radius: 10px; box-shadow: var(--shadow); font-size: 13px; display: flex; gap: 8px; align-items: flex-start; transition: opacity 200ms ease; }
+.toast.err { border-color: var(--danger); }
+
+.chart-box { width: 100%; overflow-x: auto; }
+.chart-legend { display: flex; flex-wrap: wrap; gap: 8px 16px; margin: 8px 0 4px; font-size: 12.5px; }
+.legend-item { display: inline-flex; align-items: center; gap: 6px; }
+.legend-line { width: 22px; height: 0; border-top: 3px solid currentColor; display: inline-block; }
+.legend-line.dashed { border-top-style: dashed; }
+.legend-line.dotted { border-top-style: dotted; }
+
+.board-frame { width: 100%; height: 760px; border: 1px solid var(--border); border-radius: 10px; background: #fff; }
+.terminal { background: #0B1120; color: #E2E8F0; border: 1px solid #1E293B; border-radius: 10px; height: 340px; overflow-y: auto; padding: 12px 14px; font-family: var(--mono); font-size: 12.5px; line-height: 1.6; white-space: pre-wrap; word-break: break-all; }
+.terminal-line .t { color: #64748B; margin-right: 10px; }
+
+.badge { display: inline-block; font-size: 11.5px; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--border); color: var(--muted); }
+.badge-ok { color: var(--accent); border-color: rgba(34,197,94,0.35); background: var(--accent-soft); }
+.switch-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+
+@media (max-width: 1080px) {
+  .grid-4 { grid-template-columns: repeat(2, minmax(0,1fr)); }
+  .grid-2, .grid-3 { grid-template-columns: 1fr; }
+}
+@media (max-width: 900px) {
+  .app-shell { grid-template-columns: 1fr; }
+  .sidebar { position: static; height: auto; border-right: none; border-bottom: 1px solid var(--border); }
+  .brand { padding: 12px 16px 8px; border-bottom: none; }
+  .nav { flex-direction: row; overflow-x: auto; padding: 6px 12px 12px; }
+  .nav-item { width: auto; flex: none; }
+  .sidebar-foot { display: none; }
+  .topbar, .content { padding-left: 14px; padding-right: 14px; }
+}
+@media (max-width: 560px) {
+  .grid-4 { grid-template-columns: 1fr; }
+  .kpi-value { font-size: 19px; }
+  .board-frame { height: 620px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important; }
+}
+
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; }
+.heatmap-scroll { max-height: 480px; overflow: auto; border: 1px solid var(--border); border-radius: 10px; }
+.heatmap-table { border-collapse: separate; border-spacing: 2px; font-size: 11.5px; }
+.heatmap-table th { position: sticky; top: 0; background: var(--card); z-index: 2; padding: 4px 5px; white-space: nowrap; font-weight: 600; color: var(--muted); font-size: 11px; }
+.heatmap-table th.hm-row { left: 0; z-index: 3; }
+.hm-cell { min-width: 54px; padding: 5px 4px; border-radius: 5px; text-align: center; cursor: pointer; border: 1px solid transparent; color: var(--text); font-variant-numeric: tabular-nums; }
+.hm-cell:hover { border-color: var(--accent); }
+.hm-cell.best { outline: 2px solid var(--accent); font-weight: 700; }
+.hm-cell.picked { border: 2px solid #38BDF8; font-weight: 700; }
+.hm-cell.na { background: transparent; color: var(--muted); opacity: 0.35; cursor: default; }
+dialog.profile-dlg { background: var(--card); color: var(--text); border: 1px solid var(--border); border-radius: 14px; padding: 22px; width: min(440px, 92vw); }
+dialog.profile-dlg::backdrop { background: rgba(15, 23, 42, 0.72); }
+.seg-wrap { display: inline-flex; background: rgba(148,163,184,0.12); border-radius: 8px; padding: 2px; gap: 2px; }
+.seg-btn { border: 0; background: transparent; color: var(--muted); padding: 5px 10px; border-radius: 6px; cursor: pointer; font-size: 12.5px; }
+.seg-btn.on { background: var(--accent); color: #0F172A; font-weight: 600; }
+</style>
+</head>
+<body>
+<a class="skip-link" href="#main-content">跳到主内容</a>
+<div class="app-shell">
+  <aside class="sidebar" aria-label="主导航">
+    <div class="brand">
+      <div class="brand-logo" id="brand-icon"></div>
+      <div>
+        <div class="brand-name" id="brand-title">飞比 · 机票监控</div>
+        <div class="brand-sub">FLIGHT WATCH · LOCAL</div>
+      </div>
+    </div>
+    <nav class="nav" id="nav">
+      <a class="nav-item" href="#overview" data-view="overview"><span data-icon="dashboard"></span><span>总览看板</span></a>
+      <a class="nav-item" href="#planner" data-view="planner"><span data-icon="map"></span><span>时间与地点</span></a>
+      <a class="nav-item" href="#rules" data-view="rules"><span data-icon="bell"></span><span>规则与推送</span></a>
+      <a class="nav-item" href="#ops" data-view="ops"><span data-icon="terminal"></span><span>运行与部署</span></a>
+    </nav>
+    <div class="sidebar-foot">
+      本机运行 · 仅监听 127.0.0.1<br>配置修改在点击「保存」后写入 config.json
+    </div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <div class="topbar-left">
+        <h1 class="page-title" id="page-title">总览看板</h1>
+        <span class="status-pill" id="global-fetch-pill"><span class="dot"></span><span id="global-fetch-text">空闲</span></span>
+        <span class="dirty-pill" id="dirty-pill" hidden>有未保存的草稿修改</span>
+      </div>
+      <div class="topbar-actions">
+        <label for="profile-select" class="muted" style="font-size:12.5px">方案</label>
+        <select id="profile-select" class="inline-input" style="width:auto;max-width:230px" aria-label="切换已保存方案"></select>
+        <button type="button" class="btn btn-sm" id="profile-save-btn">存为方案</button>
+        <button type="button" class="btn btn-sm btn-ghost" id="profile-del-btn" title="删除当前选中的方案">删除方案</button>
+        <button type="button" class="btn btn-sm btn-ghost" id="theme-btn" aria-label="切换深浅色主题"><span data-icon="sun"></span><span id="theme-label">浅色</span></button>
+        <a class="btn btn-sm" href="/board/local.html" target="_blank" rel="noopener"><span data-icon="external"></span><span>离线看板</span></a>
+        <button type="button" class="btn btn-sm btn-primary" id="top-save-btn"><span data-icon="check"></span><span>保存全部修改</span></button>
+      </div>
+    </header>
+
+    <main class="content" id="main-content" tabindex="-1">
+      <div id="error-summary" class="alert alert-err" role="alert" tabindex="-1" hidden></div>
+      <div id="notice-bar" class="alert alert-ok" role="status" hidden></div>
+
+      <section class="view" id="view-overview" aria-label="总览看板"></section>
+      <section class="view" id="view-planner" aria-label="时间与地点修改" hidden></section>
+      <section class="view" id="view-rules" aria-label="规则与推送设置" hidden></section>
+      <section class="view" id="view-ops" aria-label="运行与部署" hidden></section>
+    </main>
+  </div>
+</div>
+
+<datalist id="city-datalist"></datalist>
+<div class="toast-region" id="toasts" aria-live="polite"></div>
+<dialog id="profile-dialog" class="profile-dlg" aria-labelledby="profile-dlg-title">
+  <h3 id="profile-dlg-title" style="margin:0 0 8px">保存为新方案</h3>
+  <p class="card-desc" style="margin-bottom:12px">保存当前草稿里的时间窗口、出发地/目的地、航线与规则参数（不会包含密钥），并把当前配置同步切到该方案。</p>
+  <div class="field">
+    <label for="profile-name-input">方案名称（例如：春节回家、广深比价、珠海本地）</label>
+    <input type="text" id="profile-name-input" maxlength="40" placeholder="请输入方案名" aria-describedby="err-profile-name">
+    <p class="field-error" data-error-for="profile_name" id="err-profile-name"></p>
+  </div>
+  <div class="inline-form" style="justify-content:flex-end;margin-top:14px">
+    <button type="button" class="btn" id="profile-cancel-btn">取消</button>
+    <button type="button" class="btn btn-primary" id="profile-confirm-btn">保存方案</button>
+  </div>
+</dialog>
+
+<script>
+'use strict';
+
+const ICONS = {
+  plane: '<path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z"/>',
+  dashboard: '<rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/>',
+  calendar: '<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
+  map: '<path d="M12 21s-6-5.2-6-10a6 6 0 1 1 12 0c0 4.8-6 10-6 10z"/><circle cx="12" cy="11" r="2.2"/>',
+  bell: '<path d="M18 8a6 6 0 0 0-12 0c0 7-3 8-3 8h18s-3-1-3-8"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/>',
+  terminal: '<path d="M4 17l6-5-6-5M12 19h8"/><rect x="2" y="3" width="20" height="18" rx="2"/>',
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/>',
+  moon: '<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>',
+  external: '<path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6M15 3h6v6M10 14L21 3"/>',
+  check: '<path d="M20 6L9 17l-5-5"/>',
+  warning: '<path d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/>',
+  info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>',
+  refresh: '<path d="M21 12a9 9 0 1 1-2.64-6.36M21 3v6h-6"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  trash: '<path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v5M14 11v5"/>',
+  play: '<path d="M6 4l14 8-14 8z"/>',
+  stop: '<rect x="5" y="5" width="14" height="14" rx="2"/>',
+  swap: '<path d="M7 17l-4-4 4-4M3 13h18M17 7l4 4-4 4"/>'
+};
+function icon(name, label) {
+  const inner = ICONS[name] || ICONS.info;
+  const aria = label ? `role="img" aria-label="${esc(label)}"` : 'aria-hidden="true"';
+  return `<svg ${aria} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="width:18px;height:18px;display:inline-block;vertical-align:-3px">${inner}</svg>`;
+}
+document.getElementById('brand-icon').innerHTML = icon('plane');
+document.querySelectorAll('[data-icon]').forEach(el => { el.innerHTML = icon(el.dataset.icon); });
+
+const state = {
+  loaded: false,
+  view: 'overview',
+  theme: localStorage.getItem('fw-theme') || 'dark',
+  today: '',
+  cityMap: {},
+  cityNameToCode: {},
+  draft: null,          // 用户正在编辑的配置草稿；跨视图切换保留，不丢输入
+  savedSnapshot: '',
+  secrets: { pushplus_set: false, pushplus_mask: '', wecom_set: false },
+  local: { auto_enabled: false, auto_interval_min: 30 },
+  board: { exists: false },
+  git: { origin: '', branch: 'main', is_upstream: true },
+  fetch: { running: false },
+  lastLogSeq: 0,
+  autoScrollLog: true,
+  opsRendered: false,
+  routeFilter: '',
+  editedLabels: new Set(),
+  rulesTestToken: '',
+  rulesTestWebhook: '',
+  profiles: [],
+  activeProfile: '',
+  cooldown: {},
+  trendMode: localStorage.getItem('fw-trend-mode') || 'by_date',
+  matrix: { o: '', d: '', data: null, picked: null }
+};
+const VIEW_TITLES = { overview: '总览看板', planner: '时间与地点修改', rules: '规则与推送设置', ops: '运行与部署' };
+
+function esc(v) {
+  return String(v == null ? '' : v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function fmtLocalDate(d) {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+function weekCn(dateStr) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(dateStr || ''))) return '';
+  const d = new Date(dateStr + 'T00:00:00');
+  if (Number.isNaN(d.getTime())) return '';
+  return '周' + '日一二三四五六'.charAt(d.getDay());
+}
+function spanDays(b, e) {
+  const d1 = new Date(b + 'T00:00:00'), d2 = new Date(e + 'T00:00:00');
+  return Math.round((d2 - d1) / 86400000) + 1;
+}
+function isDirty() {
+  return state.draft && JSON.stringify(state.draft) !== state.savedSnapshot;
+}
+function syncDirtyUI() {
+  document.getElementById('dirty-pill').hidden = !isDirty();
+}
+function toast(msg, isErr = false) {
+  const box = document.getElementById('toasts');
+  const el = document.createElement('div');
+  el.className = 'toast' + (isErr ? ' err' : '');
+  el.innerHTML = icon(isErr ? 'warning' : 'check') + '<div>' + esc(msg) + '</div>';
+  box.appendChild(el);
+  setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 220); }, isErr ? 6500 : 3800);
+}
+function showNotice(msg, type = 'ok') {
+  const bar = document.getElementById('notice-bar');
+  bar.className = 'alert alert-' + type;
+  bar.innerHTML = icon(type === 'ok' ? 'check' : 'info') + '<div>' + esc(msg) + '</div>';
+  bar.hidden = false;
+  clearTimeout(showNotice._t);
+  showNotice._t = setTimeout(() => { bar.hidden = true; }, 6000);
+}
+
+// 错误摘要 + 字段级错误：只增删错误提示，绝不清空用户输入草稿
+function clearErrors() {
+  const sum = document.getElementById('error-summary');
+  sum.hidden = true;
+  sum.innerHTML = '';
+  document.querySelectorAll('.field-error').forEach(e => { e.textContent = ''; });
+  document.querySelectorAll('[aria-invalid="true"]').forEach(e => e.removeAttribute('aria-invalid'));
+}
+function applyErrors(err) {
+  clearErrors();
+  const fields = err.fields || {};
+  const keys = Object.keys(fields);
+  const sum = document.getElementById('error-summary');
+  const listHtml = keys.length
+    ? '<ul style="margin:4px 0 0;padding-left:20px">' + keys.map(k => `<li>${esc(fields[k])}</li>`).join('') + '</ul>'
+    : `<div>${esc(err.error || '操作失败')}</div>`;
+  sum.innerHTML = icon('warning') + '<div><strong>' + esc(err.error || '请检查填写内容') + '</strong>' + listHtml + '</div>';
+  sum.hidden = false;
+
+  keys.forEach(key => {
+    // 1) 静态表单按 data-err-key / data-field 定位
+    document.querySelectorAll(`[data-field="${key}"]`).forEach(inp => inp.setAttribute('aria-invalid', 'true'));
+    // 2) 航线行按 data-idx 精确匹配，筛选视图也不串行
+    const m = key.match(/^(from|to)_(\d+)$/);
+    if (m) {
+      const idx = Number(m[2]);
+      const wrap = document.querySelector(`.route-row[data-idx="${idx}"] [data-route-col="${m[1]}"]`);
+      if (wrap) wrap.setAttribute('aria-invalid', 'true');
+    }
+    const holder = document.querySelector(`[data-error-for="${key}"]`);
+    if (holder) holder.textContent = fields[key];
+  });
+  sum.focus({ preventScroll: false });
+}
+
+async function apiGet(path) {
+  const r = await fetch(path, { cache: 'no-store' });
+  const j = await r.json().catch(() => ({ ok: false, error: '服务响应异常' }));
+  if (!r.ok) { const e = new Error(j.error || ('HTTP ' + r.status)); e.fields = j.fields || {}; throw e; }
+  return j;
+}
+async function apiPost(path, body) {
+  const r = await fetch(path, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body)
+  });
+  const j = await r.json().catch(() => ({ ok: false, error: '服务响应异常' }));
+  if (!r.ok) { const e = new Error(j.error || ('HTTP ' + r.status)); e.fields = j.fields || {}; throw e; }
+  return j;
+}
+
+function buildCityMaps(cityMap) {
+  state.cityMap = cityMap || {};
+  state.cityNameToCode = {};
+  Object.entries(state.cityMap).forEach(([code, name]) => {
+    if (!state.cityNameToCode[name]) state.cityNameToCode[name] = code;
+  });
+  const dl = document.getElementById('city-datalist');
+  const names = Object.keys(state.cityNameToCode).sort((a, b) => a.localeCompare(b, 'zh'));
+  dl.innerHTML = names.map(n => `<option value="${esc(n)}">${esc(state.cityNameToCode[n])}</option>`).join('');
+}
+function cityCodePreview(val) {
+  const s = String(val || '').trim();
+  if (!s) return '';
+  if (state.cityMap[s.toUpperCase()]) return s.toUpperCase();
+  if (state.cityNameToCode[s]) return state.cityNameToCode[s];
+  return '';
+}
+function routeFromVal(r) { return state.cityMap[r.from] || r.from_name || r.from || ''; }
+function routeToVal(r) { return state.cityMap[r.to] || r.to_name || r.to || ''; }
+
+// ======================= 视图渲染 =======================
+
+function renderOverviewShell() {
+  const b = state.board || {};
+  const cfg = state.draft || {};
+  const win = (cfg && cfg.monitor_window) || {};
+  const enabled = (cfg.routes || []).filter(r => r.enabled !== false).length;
+  const best = b.best;
+  const cool = state.cooldown || {};
+  const coolTxt = Object.keys(cool).filter(k => cool[k] > 0).map(k => (k === 'tongcheng' ? '同程' : '携程') + ` 约 ${cool[k]} 分钟`).join('、');
+  if (!state.matrix.o && (cfg.routes || []).length) {
+    state.matrix.o = cfg.routes[0].from;
+    state.matrix.d = cfg.routes[0].to;
+  }
+  const el = document.getElementById('view-overview');
+  el.innerHTML = `
+    ${coolTxt ? `<div class="alert alert-warn">${icon('info')}<div>防风控冷却保护中：${esc(coolTxt)}内自动跳过对应接口，剩余启用源继续工作，冷却结束后自动恢复。</div></div>` : ''}
+    <div class="grid-4">
+      <div class="card">
+        <div class="kpi-label">监控日期窗口</div>
+        <div class="kpi-value" style="font-size:17px">${esc(win.begin || '—')} ~ ${esc(win.end || '—')}</div>
+        <div class="kpi-sub">${esc(weekCn(win.begin))} 至 ${esc(weekCn(win.end))}${win.begin && win.end ? ' · 共 ' + spanDays(win.begin, win.end) + ' 天' : ''}</div>
+      </div>
+      <div class="card">
+        <div class="kpi-label">启用监控航线</div>
+        <div class="kpi-value">${enabled} <span style="font-size:13px;color:var(--muted)">/ ${(cfg.routes || []).length} 条</span></div>
+        <div class="kpi-sub">修改航线请到「时间与地点」页</div>
+      </div>
+      <div class="card">
+        <div class="kpi-label">窗口内最低含税价</div>
+        <div class="kpi-value" style="color:var(--accent)">${best && best.total_min ? '¥' + esc(best.total_min) : '—'}</div>
+        <div class="kpi-sub">${best ? esc(best.route) + ' · ' + esc(best.date) + '（裸票 ¥' + esc(best.bare) + '）' : esc(b.message || '抓取后自动计算')}</div>
+      </div>
+      <div class="card">
+        <div class="kpi-label">最近看板生成</div>
+        <div class="kpi-value mono" style="font-size:15px">${b.exists ? esc((b.generated_at || '').replace('T', ' ').slice(0, 19)) : '尚未生成'}</div>
+        <div class="kpi-sub">${b.exists ? `数据源失败 ${esc(b.failed_count)} 个 · 当前提醒 ${esc(b.alert_count)} 条` : '点「立即抓取」获取实时票价'}</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <h2 class="card-title">${icon('calendar')} 各航线含税价格趋势</h2>
+          <p class="card-desc" id="trend-summary">加载趋势数据中…</p>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+          <div class="seg-wrap" role="group" aria-label="趋势横轴口径">
+            <button type="button" class="seg-btn ${state.trendMode === 'by_date' ? 'on' : ''}" data-trend-mode="by_date">按起飞日期</button>
+            <button type="button" class="seg-btn ${state.trendMode === 'by_fetch' ? 'on' : ''}" data-trend-mode="by_fetch">按抓取日期</button>
+          </div>
+          <button type="button" class="btn btn-sm" id="ov-fetch-btn">${icon('refresh')} 立即抓取最新票价</button>
+          <button type="button" class="btn btn-sm" id="ov-goto-planner">修改时间 / 出发地</button>
+        </div>
+      </div>
+      <div id="trend-box" class="chart-box" aria-live="polite"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <h2 class="card-title">${icon('dashboard')} 逐航班明细与单日历史快照</h2>
+          <p class="card-desc" id="fh-desc">查看具体出行日的航班号、起降时刻、折扣、平台差价与历史抓取变化（同程航班明细随抓取持续积累）。</p>
+        </div>
+        <button type="button" class="btn btn-sm" id="fh-refresh">${icon('refresh')} 刷新明细</button>
+      </div>
+      <div class="inline-form" style="margin-bottom:12px">
+        <div class="field" style="flex:1 1 210px">
+          <label for="fh-route">航线</label>
+          <select id="fh-route" style="width:100%"></select>
+        </div>
+        <div class="field" style="flex:1 1 180px">
+          <label for="fh-date">出行日期</label>
+          <select id="fh-date" style="width:100%"></select>
+        </div>
+      </div>
+      <div id="fh-box" aria-live="polite"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <h2 class="card-title">${icon('dashboard')} 往返日期组合热力图（门到门往返总价）</h2>
+          <p class="card-desc">行是出发日期、列是返程日期，单元格为「去程含税接驳总价 + 返程含税接驳总价」。绿色越深越便宜；点击格子或采用最优组合可直接设为监控窗口。</p>
+        </div>
+        <button type="button" class="btn btn-sm" id="matrix-fetch-btn">${icon('refresh')} 先抓取最新往返票价</button>
+      </div>
+      <div class="inline-form" style="margin-bottom:12px">
+        <div class="field" style="flex:1 1 170px">
+          <label for="mx-o">出发城市</label>
+          <input type="text" id="mx-o" list="city-datalist" value="${esc(state.matrix.o || '')}" aria-label="热力图出发城市">
+          <p class="field-error" data-error-for="matrix_o"></p>
+        </div>
+        <div class="field" style="flex:1 1 170px">
+          <label for="mx-d">往返目的地</label>
+          <input type="text" id="mx-d" list="city-datalist" value="${esc(state.matrix.d || '')}" aria-label="热力图目的地">
+          <p class="field-error" data-error-for="matrix_d"></p>
+        </div>
+        <button type="button" class="btn btn-primary" id="btn-matrix-load">查询往返组合</button>
+        <button type="button" class="btn btn-sm" id="btn-matrix-swap">互换起讫</button>
+      </div>
+      <div id="matrix-box"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <h2 class="card-title">${icon('dashboard')} 实时看板（内嵌本地 HTTP 版）</h2>
+          <p class="card-desc">同源 HTTP 加载，不会出现 file:// 协议拦截问题。右侧按钮可打开纯离线双击版。</p>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button type="button" class="btn btn-sm" id="board-reload-btn">${icon('refresh')} 刷新看板</button>
+          <a class="btn btn-sm" href="/board/" target="_blank" rel="noopener">${icon('external')} 新标签页打开</a>
+        </div>
+      </div>
+      <iframe class="board-frame" id="board-frame" src="/board/" title="机票价格实时看板"></iframe>
+    </div>
+  `;
+  document.getElementById('ov-fetch-btn').addEventListener('click', triggerFetch);
+  document.getElementById('ov-goto-planner').addEventListener('click', () => { location.hash = '#planner'; });
+  el.querySelectorAll('[data-trend-mode]').forEach(btn => btn.addEventListener('click', () => {
+    state.trendMode = btn.dataset.trendMode;
+    localStorage.setItem('fw-trend-mode', state.trendMode);
+    renderOverviewShell();
+  }));
+  document.getElementById('matrix-fetch-btn').addEventListener('click', triggerFetch);
+  document.getElementById('btn-matrix-swap').addEventListener('click', () => {
+    const o = document.getElementById('mx-o').value;
+    state.matrix.o = document.getElementById('mx-d').value;
+    state.matrix.d = o;
+    document.getElementById('mx-o').value = state.matrix.o;
+    document.getElementById('mx-d').value = state.matrix.d;
+    loadMatrix();
+  });
+  document.getElementById('btn-matrix-load').addEventListener('click', () => {
+    state.matrix.o = document.getElementById('mx-o').value.trim();
+    state.matrix.d = document.getElementById('mx-d').value.trim();
+    loadMatrix(true);
+  });
+  loadMatrix(false);
+  document.getElementById('board-reload-btn').addEventListener('click', () => {
+    document.getElementById('board-frame').contentWindow.location.reload();
+    loadTrendChart();
+  });
+  loadTrendChart();
+  document.getElementById('fh-route').addEventListener('change', e => {
+    state.fh.route = e.target.value;
+    state.fh.date = '';
+    loadFlightHistory();
+  });
+  document.getElementById('fh-date').addEventListener('change', e => {
+    state.fh.date = e.target.value;
+    loadFlightHistory();
+  });
+  document.getElementById('fh-refresh').addEventListener('click', loadFlightHistory);
+  loadFlightHistory();
+}
+
+async function loadTrendChart() {
+  const box = document.getElementById('trend-box');
+  const sumEl = document.getElementById('trend-summary');
+  if (!box) return;
+  try {
+    const d = await apiGet('/api/chart?mode=' + encodeURIComponent(state.trendMode));
+    if (!d.available) {
+      box.innerHTML = `<div class="alert alert-warn">${icon('info')}<div>${esc(d.message || '暂无足够价格数据绘制趋势。点上方「立即抓取最新票价」即可生成。')}</div></div>`;
+      if (sumEl) sumEl.textContent = '暂无数据';
+      return;
+    }
+    if (sumEl) sumEl.textContent = d.summary_text || d.title;
+    box.innerHTML = buildLineChartSvg(d) + buildChartTable(d);
+  } catch (e) {
+    box.innerHTML = `<div class="muted">趋势图加载失败：${esc(e.message)}</div>`;
+  }
+}
+
+function buildLineChartSvg(d) {
+  const W = 980, H = 300, ml = 56, mr = 120, mt = 22, mb = 42;
+  const dates = d.dates, series = d.series;
+  const vals = series.flatMap(s => s.points).filter(v => typeof v === 'number' && v > 0);
+  const lo = vals.length ? Math.floor((Math.min(...vals) - 80) / 100) * 100 : 0;
+  const hi = vals.length ? Math.ceil((Math.max(...vals) + 80) / 100) * 100 : 1000;
+  const span = Math.max(100, hi - lo);
+  const x = i => ml + (dates.length <= 1 ? (W - ml - mr) / 2 : i * (W - ml - mr) / (dates.length - 1));
+  const y = v => mt + (1 - (v - lo) / span) * (H - mt - mb);
+  let svg = `<svg viewBox="0 0 ${W} ${H}" width="100%" height="300" style="min-width:680px" role="img" aria-label="${esc(d.title)}">`;
+  for (let g = 0; g <= 4; g++) {
+    const price = Math.round(lo + span * g / 4);
+    const yy = y(price);
+    svg += `<line x1="${ml}" y1="${yy}" x2="${W - mr}" y2="${yy}" stroke="currentColor" stroke-opacity="0.14" stroke-dasharray="3 4"/>`;
+    svg += `<text x="${ml - 8}" y="${yy + 4}" text-anchor="end" fill="currentColor" font-size="11" opacity="0.75">¥${price}</text>`;
+  }
+  dates.forEach((dt, i) => {
+    const step = Math.ceil(dates.length / 8);
+    if (i % step === 0 || i === dates.length - 1) {
+      svg += `<text x="${x(i)}" y="${H - 14}" text-anchor="middle" fill="currentColor" font-size="11" opacity="0.8">${esc(dt.slice(5))}</text>`;
+    }
+  });
+  series.forEach(s => {
+    const pts = s.points.map((v, i) => (typeof v === 'number' ? [x(i), y(v), v, dates[i]] : null)).filter(Boolean);
+    if (!pts.length) return;
+    const pathD = pts.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(' ');
+    const dash = s.dash === 'dashed' ? 'stroke-dasharray="7 4"' : s.dash === 'dotted' ? 'stroke-dasharray="2 4"' : '';
+    svg += `<path d="${pathD}" fill="none" stroke="${s.color}" stroke-width="2.4" ${dash}/>`;
+    pts.forEach(p => {
+      svg += `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="3.5" fill="${s.color}"><title>${esc(s.label)} ${esc(p[3])}：¥${p[2]}</title></circle>`;
+    });
+    const last = pts[pts.length - 1];
+    svg += `<text x="${Math.min(W - 4, last[0] + 8)}" y="${last[1] + 4}" fill="${s.color}" font-size="12" font-weight="600">${esc(s.label)}</text>`;
+  });
+  svg += '</svg>';
+  const legend = `<div class="chart-legend" aria-label="航线图例">` + series.map(s =>
+    `<span class="legend-item" style="color:${s.color}"><span class="legend-line ${s.dash}"></span><span style="color:var(--text)">${esc(s.label)}</span><span class="muted mono">(${s.dash === 'solid' ? '实线' : s.dash === 'dashed' ? '虚线' : '点线'})</span></span>`
+  ).join('') + '</div>';
+  return legend + svg;
+}
+function buildChartTable(d) {
+  let html = `<details style="margin-top:8px"><summary style="cursor:pointer;color:var(--muted);font-size:12.5px">展开查看精确价格数据表（无障碍回退）</summary><div class="table-wrap" style="margin-top:8px"><table><thead><tr><th>日期</th>${d.series.map(s => `<th>${esc(s.label)}</th>`).join('')}</tr></thead><tbody>`;
+  d.dates.forEach((dt, i) => {
+    html += `<tr><td class="mono">${esc(dt)}</td>` + d.series.map(s => `<td class="mono">${s.points[i] != null ? '¥' + esc(s.points[i]) : '—'}</td>`).join('') + '</tr>';
+  });
+  return html + '</tbody></table></div></details>';
+}
+
+// ---------- 往返热力图逻辑 ----------
+
+async function loadMatrix(showErr) {
+  const box = document.getElementById('matrix-box');
+  if (!box) return;
+  const o = (state.matrix.o || '').trim(), d = (state.matrix.d || '').trim();
+  if (!o || !d) { box.innerHTML = `<p class="muted">请填写出发城市与目的地后点「查询往返组合」。</p>`; return; }
+  box.innerHTML = `<p class="muted">正在计算往返日期组合…</p>`;
+  try {
+    const res = await apiGet('/api/matrix?o=' + encodeURIComponent(o) + '&d=' + encodeURIComponent(d));
+    state.matrix.data = res;
+    renderMatrixBox();
+  } catch (e) {
+    box.innerHTML = `<div class="alert alert-warn">${icon('warning')}<div>${esc(e.message)}</div></div>`;
+    if (showErr) applyErrors(e);
+  }
+}
+
+function renderMatrixBox() {
+  const box = document.getElementById('matrix-box');
+  if (!box) return;
+  const m = state.matrix.data;
+  if (!m) { box.innerHTML = ''; return; }
+  if (!m.available) {
+    box.innerHTML = `
+      <div class="alert alert-warn">${icon('info')}<div><div>${esc(m.message)}</div>
+      <div class="muted" style="font-size:12px;margin-top:4px">需要已抓取的航线：${(m.missing_routes || []).map(r => esc(r.label)).join('；')}</div></div></div>
+      <div class="inline-form" style="margin-top:10px">
+        <button type="button" class="btn btn-primary" id="btn-mx-fill">补齐往返航线 → 保存 → 立即抓取</button>
+      </div>`;
+    document.getElementById('btn-mx-fill').addEventListener('click', fillAndFetchRoundtrip);
+    return;
+  }
+  const cells = m.cells || {};
+  let minT = m.min_total || 0, maxT = m.max_total || minT || 1;
+  const span = Math.max(1, maxT - minT);
+  const bgFor = t => {
+    const ratio = (t - minT) / span;  // 0 = 最便宜
+    const alpha = (0.30 - 0.24 * ratio).toFixed(3);
+    return state.theme === 'dark' ? `background:rgba(34,197,94,${alpha})` : `background:rgba(22,163,74,${(0.36 - 0.28 * ratio).toFixed(3)})`;
+  };
+  let html = '';
+  if (m.stale) html += `<p class="field-hint" style="margin-top:0">提示：部分航线快照日期早于当前窗口（旧数据），建议点「先抓取最新往返票价」刷新。</p>`;
+  html += `<div class="heatmap-scroll" role="region" aria-label="往返日期价格热力图" tabindex="0"><table class="heatmap-table"><thead><tr>
+    <th class="hm-row" title="行：去程日期；列：返程日期">去程 \ 返程</th>`;
+  html += m.dates_ret.map(dr => `<th>${esc(dr.slice(5))}</th>`).join('') + '</tr></thead><tbody>';
+  m.dates_out.forEach(doDate => {
+    html += `<tr><th class="hm-row">${esc(doDate.slice(5))} ${esc(weekCn(doDate))}</th>`;
+    m.dates_ret.forEach(dr => {
+      const v = cells[doDate] && cells[doDate][dr];
+      if (v == null) { html += `<td class="hm-cell na">·</td>`; return; }
+      const isBest = m.best && m.best.d_out === doDate && m.best.d_ret === dr;
+      const isPick = state.matrix.picked && state.matrix.picked.d_out === doDate && state.matrix.picked.d_ret === dr;
+      html += `<td class="hm-cell${isBest ? ' best' : ''}${isPick ? ' picked' : ''}" style="${bgFor(v)}" data-hm-do="${doDate}" data-hm-dr="${dr}" data-hm-t="${v}" title="去 ${doDate} → 返 ${dr}，门到门往返 ¥${v}">${v}${isBest ? ' ★' : ''}</td>`;
+    });
+    html += '</tr>';
+  });
+  html += '</tbody></table></div>';
+  const best = m.best;
+  const pick = state.matrix.picked;
+  html += `<div class="inline-form" style="margin-top:12px;justify-content:space-between">
+    <div style="font-size:12.5px">
+      ${best ? `<div>★ 当前最优组合：<b>去 ${esc(best.d_out)} → 返 ${esc(best.d_ret)}</b>（住 ${best.stay_days} 晚），往返门到门 <b style="color:var(--accent)">¥${best.total}</b> <span class="muted">（仅含票价+机建+接驳估算，不含其他费用）</span></div>` : ''}
+      <div class="muted" style="margin-top:4px">当前选中：${pick ? `<b>去 ${esc(pick.d_out)} → 返 ${esc(pick.d_ret)} · ¥${pick.total}</b>` : '点击上方任意有色格子选择日期对'}</div>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button type="button" class="btn btn-sm" id="btn-mx-pick-best" ${best ? '' : 'disabled'}>采用最优日期对</button>
+      <button type="button" class="btn btn-sm btn-primary" id="btn-mx-apply" ${pick ? '' : 'disabled'}>设为监控窗口</button>
+    </div>
+  </div>`;
+  box.innerHTML = html;
+  box.querySelectorAll('[data-hm-do]').forEach(td => td.addEventListener('click', () => {
+    state.matrix.picked = { d_out: td.dataset.hmDo, d_ret: td.dataset.hmDr, total: Number(td.dataset.hmT) };
+    renderMatrixBox();
+  }));
+  document.getElementById('btn-mx-pick-best').addEventListener('click', () => {
+    if (m.best) { state.matrix.picked = { d_out: m.best.d_out, d_ret: m.best.d_ret, total: m.best.total }; renderMatrixBox(); }
+  });
+  document.getElementById('btn-mx-apply').addEventListener('click', async () => {
+    const pk = state.matrix.picked;
+    if (!pk) return;
+    clearErrors();
+    try {
+      const res = await apiPost('/api/preview-op', {
+        config: { ...collectDraft(), monitor_window: { begin: pk.d_out, end: pk.d_ret } },
+        op: 'shift', days: 0
+      });
+      state.draft = res.config;
+      syncDirtyUI();
+      showNotice(`已把监控窗口设为 ${pk.d_out} ~ ${pk.d_ret} 并同步接口截止日期（仍在草稿中，点顶部「保存全部修改」生效；启用航线仍按各自出发地抓取）。`);
+      renderOverviewShell();
+    } catch (e) { applyErrors(e); }
+  });
+}
+
+async function fillAndFetchRoundtrip() {
+  clearErrors();
+  const m = state.matrix.data;
+  if (!m) return;
+  try {
+    const res = await apiPost('/api/preview-op', { config: collectDraft(), op: 'ensure_roundtrip', origin: m.o, dest: m.d });
+    state.draft = res.config;
+    state.editedLabels = new Set();
+    syncDirtyUI();
+    await saveAll();
+    toast('往返航线已保存，开始抓取票价…');
+    await triggerFetch();
+  } catch (e) { applyErrors(e); }
+}
+
+// ---------- 时间与地点视图 ----------
+
+function renderPlanner() {
+  const cfg = state.draft;
+  const win = cfg.monitor_window;
+  const qEnd = (cfg.query && cfg.query.end_date) || 'auto';
+  const el = document.getElementById('view-planner');
+  el.innerHTML = `
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <h2 class="card-title">${icon('calendar')} 监控时间窗口</h2>
+          <p class="card-desc">修改下方开始/结束日期，或用快捷按钮与平移功能。点击顶部「保存全部修改」后立即对下次抓取生效。</p>
+        </div>
+        <div class="status-pill ok" id="win-summary-pill"></div>
+      </div>
+      <div class="grid-3">
+        <div class="field">
+          <label for="in-begin">开始日期（含当天）</label>
+          <input type="date" id="in-begin" data-field="begin" aria-describedby="err-begin" value="${esc(win.begin)}">
+          <span class="field-hint" id="hint-begin">${esc(weekCn(win.begin))}；早于今天会自动对齐到今天</span>
+          <p class="field-error" data-error-for="begin" id="err-begin"></p>
+        </div>
+        <div class="field">
+          <label for="in-end">结束日期（含当天）</label>
+          <input type="date" id="in-end" data-field="end" aria-describedby="err-end" value="${esc(win.end)}">
+          <span class="field-hint" id="hint-end">${esc(weekCn(win.end))}；须晚于或等于今天</span>
+          <p class="field-error" data-error-for="end" id="err-end"></p>
+        </div>
+        <div class="field">
+          <label for="in-enddate">抓取接口截止日期 query.end_date</label>
+          <input type="text" id="in-enddate" data-field="end_date" list="enddate-presets" value="${esc(qEnd)}" placeholder="auto 或 YYYY-MM-DD">
+          <span class="field-hint">填 auto 自动跟随窗口结束日；也可填指定日期</span>
+          <p class="field-error" data-error-for="end_date" id="err-end_date"></p>
+        </div>
+      </div>
+      <datalist id="enddate-presets"><option value="auto"></option></datalist>
+      <div class="inline-form" style="margin-top:14px">
+        <button type="button" class="btn btn-sm" data-win-days="30">从明天起 30 天</button>
+        <button type="button" class="btn btn-sm" data-win-days="60">未来 60 天</button>
+        <button type="button" class="btn btn-sm" data-win-days="90">未来 90 天</button>
+        <button type="button" class="btn btn-sm" data-shift="-7">整体提前 7 天</button>
+        <button type="button" class="btn btn-sm" data-shift="7">整体顺延 7 天</button>
+        <div class="field" style="flex:0 1 210px">
+          <label for="shift-custom" class="field-hint" style="font-weight:500">自定义平移天数（可负）</label>
+          <input type="number" id="shift-custom" value="3" step="1">
+        </div>
+        <button type="button" class="btn btn-sm" id="btn-shift-custom">按天数平移</button>
+      </div>
+      <p class="field-error" data-error-for="routes" style="margin-top:6px"></p>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <h2 class="card-title">${icon('map')} 一键修改出发地（地点批量替换）</h2>
+          <p class="card-desc">输入中文城市名、三字码或拼音（例如「珠海」「玉林」「广州」）。只替换启用中的航线；若新出发地与原目的地相同会自动停用并提示，避免抓废票。</p>
+        </div>
+      </div>
+      <div class="inline-form">
+        <div class="field" style="flex:1 1 260px">
+          <label for="bulk-origin">新的统一出发地</label>
+          <input type="text" id="bulk-origin" list="city-datalist" placeholder="例如：珠海" value="${esc(state.lastBulkOrigin || '')}">
+          <p class="field-error" data-error-for="bulk_origin"></p>
+        </div>
+        <button type="button" class="btn btn-primary" id="btn-bulk-origin">${icon('swap')} 替换草稿出发地</button>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;padding-bottom:2px">
+          <span class="muted" style="font-size:12px">快捷填入：</span>
+          ${['珠海','杭州','广州','深圳','上海','北京'].map(c => `<button type="button" class="btn btn-sm" data-quick-origin="${c}">${c}</button>`).join('')}
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <h2 class="card-title">${icon('map')} 多出发地比价组（同一目的地，多个邻近机场比总价）</h2>
+          <p class="card-desc">例如目的地填「成都」，出发地填「珠海,广州,深圳,澳门」，一次生成多条比价航线，并自动套用下方对应机场的接驳模板成本。比价统一看「门到门总价 = 裸票 + 机建燃油 + 接驳」。</p>
+        </div>
+      </div>
+      <div class="inline-form">
+        <div class="field" style="flex:1 1 170px">
+          <label for="cg-dest">比价目的地</label>
+          <input type="text" id="cg-dest" list="city-datalist" value="${esc(state.lastCgDest || (cfg.routes[0] && cfg.routes[0].to) || '')}" placeholder="如：成都 或 TFU">
+          <p class="field-error" data-error-for="compare_dest"></p>
+        </div>
+        <div class="field" style="flex:2 1 320px">
+          <label for="cg-origins">候选出发地（逗号或空格分隔，中文/三字码均可）</label>
+          <input type="text" id="cg-origins" value="${esc(state.lastCgOrigins ?? '珠海,广州,深圳')}" placeholder="例如：珠海,广州,深圳,澳门">
+          <p class="field-error" data-error-for="compare_origins"></p>
+        </div>
+      </div>
+      <div class="inline-form" style="margin-top:10px">
+        ${['珠海','广州','深圳','澳门','香港'].map(c => `<button type="button" class="btn btn-sm" data-cg-city="${c}">+${c}</button>`).join('')}
+        <label class="switch-row" style="font-size:12.5px;color:var(--muted)"><input type="checkbox" id="cg-replace"> 用比价组替换现有草稿航线（默认追加合并、同对去重）</label>
+        <button type="button" class="btn btn-primary" id="btn-cg-build">${icon('plus')} 生成比价组</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <h2 class="card-title">${icon('map')} 地面接驳模板（跨城出发比价更真实）</h2>
+          <p class="card-desc">把常用出发机场的大巴/高铁/船票成本预设成模板，新增航线、比价组和「一键套用」时自动填入，避免把便宜的裸票价误判为总成本最低。</p>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button type="button" class="btn btn-sm" id="btn-tpl-add">${icon('plus')} 加模板</button>
+          <button type="button" class="btn btn-sm btn-primary" id="btn-apply-tpl">套用模板到全部草稿航线</button>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table aria-label="接驳模板编辑表">
+          <thead><tr><th style="width:90px">机场代码</th><th>模板名称</th><th style="width:110px">接驳参考成本 ¥</th><th>说明（时长/方式/注意事项）</th><th style="width:60px">操作</th></tr></thead>
+          <tbody>
+            ${(cfg.transfer_templates || []).map((t, ti) => `<tr>
+              <td><input type="text" class="inline-input" data-ti="${ti}" data-tf="from_airport" value="${esc(t.from_airport)}" maxlength="3" style="text-transform:uppercase"></td>
+              <td><input type="text" class="inline-input" data-ti="${ti}" data-tf="label" value="${esc(t.label)}"></td>
+              <td><input type="number" min="0" class="inline-input" data-ti="${ti}" data-tf="cost" value="${esc(t.cost ?? 0)}"></td>
+              <td><input type="text" class="inline-input" data-ti="${ti}" data-tf="note" value="${esc(t.note || '')}"></td>
+              <td><button type="button" class="btn btn-sm btn-danger" data-tpl-del="${ti}" aria-label="删除该模板">${icon('trash')}</button></td>
+            </tr>`).join('')}
+          </tbody>
+        </table>
+      </div>
+      <p class="field-error" data-error-for="transfer_templates"></p>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <h2 class="card-title">${icon('plane')} 航线列表（每行出发地、目的地可直接改）</h2>
+          <p class="card-desc">直接在下表输入城市中文名或机场三字码；改动即时记入草稿。行内「加返程」会自动补反向航线并去重。</p>
+        </div>
+        <div class="inline-form">
+          <div class="field" style="flex:0 1 220px">
+            <input type="search" id="route-filter" class="inline-input" placeholder="筛选城市 / 代码…" aria-label="筛选航线">
+          </div>
+          <button type="button" class="btn btn-sm btn-primary" id="btn-add-row">${icon('plus')} 添加航线</button>
+        </div>
+      </div>
+      <div class="inline-form" id="add-route-bar" style="margin-bottom:12px" hidden>
+        <div class="field" style="flex:1 1 160px">
+          <label for="new-from">出发地</label>
+          <input type="text" id="new-from" list="city-datalist" value="珠海">
+        </div>
+        <div class="field" style="flex:1 1 160px">
+          <label for="new-to">目的地</label>
+          <input type="text" id="new-to" list="city-datalist" placeholder="例如：成都">
+        </div>
+        <button type="button" class="btn btn-primary" id="btn-confirm-add">加入草稿</button>
+      </div>
+      <div class="table-wrap">
+        <table aria-label="监控航线编辑表">
+          <thead><tr>
+            <th>启用</th><th>出发地</th><th>目的地</th><th style="min-width:130px">自定义标签（可空）</th>
+            <th>机建燃油 ¥</th><th>接驳成本 ¥</th><th style="min-width:140px">接驳说明</th><th>操作</th>
+          </tr></thead>
+          <tbody id="route-tbody"></tbody>
+        </table>
+      </div>
+      <p class="field-error" data-error-for="routes" style="margin-top:8px"></p>
+    </div>
+  `;
+  document.getElementById('in-begin').addEventListener('input', e => {
+    cfg.monitor_window.begin = e.target.value;
+    document.getElementById('hint-begin').textContent = weekCn(e.target.value) || '';
+    updateWinPill(); syncDirtyUI();
+  });
+  document.getElementById('in-end').addEventListener('input', e => {
+    cfg.monitor_window.end = e.target.value;
+    document.getElementById('hint-end').textContent = weekCn(e.target.value) || '';
+    updateWinPill(); syncDirtyUI();
+  });
+  ['in-begin', 'in-end'].forEach(id => {
+    document.getElementById(id).addEventListener('blur', e => {
+      const v = e.target.value, key = id === 'in-begin' ? 'begin' : 'end';
+      if (v && v < state.today) {
+        const errEl = document.querySelector(`[data-error-for="${key}"]`);
+        if (key === 'end') { e.target.setAttribute('aria-invalid', 'true'); errEl.textContent = '结束日期早于今天，票价接口无法查询过去日期'; }
+      }
+    });
+  });
+  document.getElementById('in-enddate').addEventListener('input', e => {
+    cfg.query = cfg.query || {};
+    cfg.query.end_date = e.target.value.trim() || 'auto';
+    syncDirtyUI();
+  });
+  el.querySelectorAll('[data-win-days]').forEach(btn => btn.addEventListener('click', async () => {
+    clearErrors();
+    const tomorrow = new Date((state.today || new Date().toISOString().slice(0, 10)) + 'T00:00:00');
+    tomorrow.setDate(tomorrow.getDate() + 1);
+    const b = fmtLocalDate(tomorrow);
+    const endD = new Date(tomorrow.getFullYear(), tomorrow.getMonth(), tomorrow.getDate() + Number(btn.dataset.winDays) - 1);
+    const e = fmtLocalDate(endD);
+    cfg.monitor_window = { begin: b, end: e };
+    await syncWindowFromDraft(b, e);
+  }));
+  el.querySelectorAll('[data-shift]').forEach(btn => btn.addEventListener('click', () => runPreview('shift', { days: Number(btn.dataset.shift) })));
+  document.getElementById('btn-shift-custom').addEventListener('click', () => runPreview('shift', { days: Number(document.getElementById('shift-custom').value || 0) }));
+  document.getElementById('btn-bulk-origin').addEventListener('click', () => {
+    const v = document.getElementById('bulk-origin').value.trim();
+    state.lastBulkOrigin = v;
+    runPreview('bulk_origin', { origin: v });
+  });
+  el.querySelectorAll('[data-quick-origin]').forEach(btn => btn.addEventListener('click', () => {
+    document.getElementById('bulk-origin').value = btn.dataset.quickOrigin;
+  }));
+  document.getElementById('route-filter').addEventListener('input', e => {
+    state.routeFilter = e.target.value.trim();
+    applyRouteFilter();
+  });
+  document.getElementById('btn-add-row').addEventListener('click', () => {
+    const bar = document.getElementById('add-route-bar');
+    bar.hidden = !bar.hidden;
+    if (!bar.hidden) document.getElementById('new-to').focus();
+  });
+  document.getElementById('btn-confirm-add').addEventListener('click', async () => {
+    const f = document.getElementById('new-from').value.trim();
+    const t = document.getElementById('new-to').value.trim();
+    if (!t) { toast('请填写新航线的目的地城市', true); document.getElementById('new-to').focus(); return; }
+    clearErrors();
+    try {
+      const res = await apiPost('/api/preview-op', { config: collectDraft(), op: 'add_route', from: f, to: t });
+      state.draft = res.config;
+      document.getElementById('add-route-bar').hidden = true;
+      document.getElementById('new-to').value = '';
+      renderRouteRows();
+      updateWinPill();
+      syncDirtyUI();
+      showNotice(res.notes.join(' ') || '已加入航线草稿');
+    } catch (e) {
+      applyErrors(e);
+    }
+  });
+  el.querySelectorAll('[data-cg-city]').forEach(btn => btn.addEventListener('click', () => {
+    const inp = document.getElementById('cg-origins');
+    const cur = inp.value.split(/[,，、\s]+/).map(x => x.trim()).filter(Boolean);
+    if (!cur.includes(btn.dataset.cgCity)) cur.push(btn.dataset.cgCity);
+    inp.value = cur.join(',');
+    state.lastCgOrigins = inp.value;
+  }));
+  document.getElementById('btn-cg-build').addEventListener('click', () => {
+    const dest = document.getElementById('cg-dest').value.trim();
+    const origins = document.getElementById('cg-origins').value.trim();
+    const replace = document.getElementById('cg-replace').checked;
+    state.lastCgDest = dest;
+    state.lastCgOrigins = origins;
+    runPreview('compare_group', { dest, origins, replace });
+  });
+  el.querySelectorAll('[data-tf]').forEach(inp => inp.addEventListener('input', () => {
+    const ti = Number(inp.dataset.ti), f = inp.dataset.tf;
+    const t = (state.draft.transfer_templates || [])[ti];
+    if (!t) return;
+    t[f] = f === 'cost' ? (inp.value === '' ? 0 : Number(inp.value)) : (f === 'from_airport' ? inp.value.trim().toUpperCase() : inp.value);
+    syncDirtyUI();
+  }));
+  el.querySelectorAll('[data-tpl-del]').forEach(btn => btn.addEventListener('click', () => {
+    state.draft.transfer_templates.splice(Number(btn.dataset.tplDel), 1);
+    renderPlanner(); syncDirtyUI();
+  }));
+  document.getElementById('btn-tpl-add').addEventListener('click', () => {
+    state.draft.transfer_templates = state.draft.transfer_templates || [];
+    state.draft.transfer_templates.push({ from_airport: 'CAN', label: '新接驳机场', cost: 100, note: '' });
+    renderPlanner(); syncDirtyUI();
+  });
+  document.getElementById('btn-apply-tpl').addEventListener('click', () => {
+    runPreview('apply_transfer', { indices: null });
+  });
+  renderRouteRows();
+  updateWinPill();
+}
+
+async function syncWindowFromDraft(b, e) {
+  try {
+    const res = await apiPost('/api/preview-op', {
+      config: { ...collectDraft(), monitor_window: { begin: b, end: e } },
+      op: 'shift', days: 0
+    });
+    state.draft.monitor_window = res.config.monitor_window;
+    document.getElementById('in-begin').value = state.draft.monitor_window.begin;
+    document.getElementById('in-end').value = state.draft.monitor_window.end;
+    document.getElementById('hint-begin').textContent = weekCn(state.draft.monitor_window.begin);
+    document.getElementById('hint-end').textContent = weekCn(state.draft.monitor_window.end);
+    document.getElementById('in-enddate').value = state.draft.query.end_date;
+    updateWinPill(); syncDirtyUI();
+  } catch (err) {
+    applyErrors(err);
+  }
+}
+
+function updateWinPill() {
+  const pill = document.getElementById('win-summary-pill');
+  if (!pill || !state.draft) return;
+  const { begin, end } = state.draft.monitor_window;
+  const n = spanDays(begin, end);
+  pill.className = 'status-pill ' + (n > 0 ? 'ok' : 'err');
+  pill.textContent = `${weekCn(begin)} ~ ${weekCn(end)} · 共 ${n} 天`;
+}
+
+function renderRouteRows() {
+  const tbody = document.getElementById('route-tbody');
+  if (!tbody) return;
+  const routes = state.draft.routes || [];
+  tbody.innerHTML = routes.map((r, i) => `
+    <tr class="route-row" data-idx="${i}">
+      <td><input type="checkbox" data-ri="${i}" data-rf="enabled" ${r.enabled !== false ? 'checked' : ''} aria-label="启用第 ${i+1} 条航线"></td>
+      <td>
+        <div class="city-cell">
+          <input type="text" class="inline-input" list="city-datalist" data-ri="${i}" data-rf="from" data-route-col="from" value="${esc(routeFromVal(r))}" aria-label="第 ${i+1} 行出发地">
+          <span class="code-tag" data-code-for="from">${esc(cityCodePreview(routeFromVal(r)))}</span>
+        </div>
+        <p class="field-error" data-error-for="from_${i}"></p>
+      </td>
+      <td>
+        <div class="city-cell">
+          <input type="text" class="inline-input" list="city-datalist" data-ri="${i}" data-rf="to" data-route-col="to" value="${esc(routeToVal(r))}" aria-label="第 ${i+1} 行目的地">
+          <span class="code-tag" data-code-for="to">${esc(cityCodePreview(routeToVal(r)))}</span>
+        </div>
+        <p class="field-error" data-error-for="to_${i}"></p>
+      </td>
+      <td><input type="text" class="inline-input" data-ri="${i}" data-rf="label" value="${esc(r.label || '')}" placeholder="留空自动生成" aria-label="第 ${i+1} 行标签"></td>
+      <td style="width:92px"><input type="number" min="0" class="inline-input" data-ri="${i}" data-rf="surcharge" value="${esc(r.surcharge ?? 70)}" aria-label="第 ${i+1} 行机建燃油"></td>
+      <td style="width:92px"><input type="number" min="0" class="inline-input" data-ri="${i}" data-rf="connect_cost" value="${esc(r.connect_cost ?? 0)}" aria-label="第 ${i+1} 行接驳成本"></td>
+      <td><input type="text" class="inline-input" data-ri="${i}" data-rf="connect_note" value="${esc(r.connect_note || '')}" placeholder="如：高铁接驳 / 直飞" aria-label="第 ${i+1} 行接驳说明"></td>
+      <td>
+        <div class="row-actions">
+          <button type="button" class="btn btn-sm btn-ghost" data-inv="${i}" title="添加反向航线">加返程</button>
+          <button type="button" class="btn btn-sm btn-danger" data-del="${i}" aria-label="删除第 ${i+1} 条航线">${icon('trash')}</button>
+        </div>
+      </td>
+    </tr>
+  `).join('');
+
+  tbody.querySelectorAll('[data-rf]').forEach(inp => {
+    const handler = e => {
+      const i = Number(inp.dataset.ri), f = inp.dataset.rf, r = state.draft.routes[i];
+      if (!r) return;
+      if (f === 'enabled') r.enabled = inp.checked;
+      else if (f === 'surcharge' || f === 'connect_cost') r[f] = inp.value === '' ? 0 : Number(inp.value);
+      else if (f === 'label') {
+        if (inp.value.trim()) { r.label = inp.value.trim(); state.editedLabels.add(i); }
+        else { delete r.label; state.editedLabels.delete(i); }
+      } else {
+        r[f] = inp.value.trim();
+        if (f === 'from' || f === 'to') {
+          if (!state.editedLabels.has(i)) delete r.label;  // 未手改过标签则随新城市自动重算
+          const cell = inp.closest('td');
+          cell.querySelector('[data-code-for]').textContent = cityCodePreview(inp.value);
+          inp.removeAttribute('aria-invalid');
+          const errEl = cell.querySelector('.field-error');
+          if (errEl) errEl.textContent = '';
+        }
+      }
+      syncDirtyUI();
+    };
+    inp.addEventListener('input', handler);
+    inp.addEventListener('change', handler);
+  });
+  tbody.querySelectorAll('[data-inv]').forEach(btn => btn.addEventListener('click', () => {
+    runPreview('invert_add', { index: Number(btn.dataset.inv) });
+  }));
+  tbody.querySelectorAll('[data-del]').forEach(btn => btn.addEventListener('click', () => {
+    const i = Number(btn.dataset.del);
+    state.draft.routes.splice(i, 1);
+    renderRouteRows(); syncDirtyUI();
+  }));
+  applyRouteFilter();
+}
+
+function applyRouteFilter() {
+  const kw = (state.routeFilter || '').toLowerCase();
+  document.querySelectorAll('.route-row').forEach(tr => {
+    const i = Number(tr.dataset.idx);
+    const r = state.draft.routes[i];
+    if (!r) { tr.hidden = true; return; }
+    const hay = `${r.from} ${r.to} ${routeFromVal(r)} ${routeToVal(r)} ${r.label || ''}`.toLowerCase();
+    tr.hidden = kw ? !hay.includes(kw) : false;
+  });
+}
+
+function collectDraft() {
+  return JSON.parse(JSON.stringify(state.draft));
+}
+
+async function runPreview(op, extra) {
+  clearErrors();
+  try {
+    const res = await apiPost('/api/preview-op', { config: collectDraft(), op, ...(extra || {}) });
+    state.draft = res.config;
+    state.editedLabels = new Set();
+    renderPlanner();
+    syncDirtyUI();
+    if (res.notes && res.notes.length) showNotice(res.notes.join(' '));
+    else toast('已应用到草稿');
+    return true;
+  } catch (e) {
+    applyErrors(e);
+    return false;
+  }
+}
+
+// ---------- 规则与推送视图 ----------
+
+function renderRules() {
+  const cfg = state.draft;
+  const rules = cfg.rules || {};
+  const s = state.secrets;
+  const el = document.getElementById('view-rules');
+  el.innerHTML = `
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h2 class="card-title">${icon('bell')} 降价 / 涨价 / 目标价提醒规则</h2>
+            <p class="card-desc">比例用小数表示：0.10 = 10%，0.15 = 15%。这些阈值会写进 config.json，网页抓取和本地推送共用同一口径。</p>
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="field">
+            <label for="r-below">默认目标裸票价（元）</label>
+            <input type="number" min="0" id="r-below" data-rkey="below_price" value="${esc(rules.below_price ?? 1000)}" aria-describedby="e-r-below">
+            <span class="field-hint">航线未单独设置 below_price 时使用此值</span>
+            <p class="field-error" data-error-for="below_price" id="e-r-below"></p>
+          </div>
+          <div class="field">
+            <label for="r-dmin">最小降价金额（元）</label>
+            <input type="number" min="0" id="r-dmin" data-rkey="drop_min" value="${esc(rules.drop_min ?? 30)}">
+            <p class="field-error" data-error-for="drop_min"></p>
+          </div>
+          <div class="field">
+            <label for="r-dpct">降价提醒比例</label>
+            <input type="text" id="r-dpct" data-rkey="drop_pct" value="${esc(rules.drop_pct ?? 0.1)}">
+            <span class="field-hint">较历史最低再跌 10% 即提醒：填 0.1</span>
+            <p class="field-error" data-error-for="drop_pct"></p>
+          </div>
+          <div class="field">
+            <label for="r-rmin">最小涨价金额（元）</label>
+            <input type="number" min="0" id="r-rmin" data-rkey="rise_min" value="${esc(rules.rise_min ?? 50)}">
+            <p class="field-error" data-error-for="rise_min"></p>
+          </div>
+          <div class="field">
+            <label for="r-rpct">涨价提醒比例</label>
+            <input type="text" id="r-rpct" data-rkey="rise_pct" value="${esc(rules.rise_pct ?? 0.15)}">
+            <span class="field-hint">较历史最低上涨 15% 即提醒：填 0.15</span>
+            <p class="field-error" data-error-for="rise_pct"></p>
+          </div>
+          <div class="field">
+            <label for="r-pct">历史低分位提醒阈值（0~100）</label>
+            <input type="number" min="0" max="100" id="r-pct" data-rkey="alert_percentile" value="${esc(rules.alert_percentile ?? 20)}">
+            <span class="field-hint">分位 = 历史报价中低于当前价的比例，20 表示当前价比 80% 的历史报价便宜；样本不足 5 次不触发</span>
+            <p class="field-error" data-error-for="alert_percentile"></p>
+          </div>
+          <div class="field">
+            <label for="r-push-int">推送最小间隔（分钟）</label>
+            <input type="number" min="0" max="720" id="r-push-int" data-rkey="push_min_interval_min" value="${esc(rules.push_min_interval_min ?? 0)}">
+            <span class="field-hint">防轰炸降噪：0 = 有提醒就推；设如 60 后，非每日摘要的普通提醒在 60 分钟内只记看板不重复发微信</span>
+            <p class="field-error" data-error-for="push_min_interval_min"></p>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h2 class="card-title">${icon('dashboard')} 品牌与推送落地链接</h2>
+            <p class="card-desc">品牌名会出现在网页看板标题、推送标题和摘要里，替换原作者写死的「飞比」。</p>
+          </div>
+        </div>
+        <div class="field" style="margin-bottom:12px">
+          <label for="r-brand">品牌名称</label>
+          <input type="text" id="r-brand" value="${esc(cfg.brand_name || '飞比')}" placeholder="例如：阿强的机票雷达">
+        </div>
+        <div class="field">
+          <label for="r-site">线上看板地址 site_url（可选）</label>
+          <input type="url" id="r-site" value="${esc(cfg.site_url || '')}" placeholder="https://你的用户名.github.io/flight-watch/">
+          <span class="field-hint">配置后推送消息中的「查看完整看板」会跳到你的 GitHub Pages</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <h2 class="card-title">${icon('bell')} 推送密钥（仅存本机 .local_secrets.json，不上传 GitHub）</h2>
+          <p class="card-desc">此前 Tkinter 版只把 Token 存文件而抓取脚本只读环境变量，导致本地推送不生效；新版会在抓取时自动把本地密钥注入子进程环境。</p>
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="field">
+          <label for="sec-token">PushPlus Token
+            <span class="badge ${s.pushplus_set ? 'badge-ok' : ''}" style="margin-left:6px">${s.pushplus_set ? '已配置 ' + esc(s.pushplus_mask) : '未配置'}</span>
+          </label>
+          <input type="password" id="sec-token" autocomplete="off" placeholder="${s.pushplus_set ? '留空表示保持原 Token 不变' : '粘贴你的 PushPlus Token'}" value="${esc(state.rulesTestToken)}">
+          <span class="field-hint">到 pushplus.plus 个人中心复制 Token</span>
+          <p class="field-error" data-error-for="pushplus_token"></p>
+        </div>
+        <div class="field">
+          <label for="sec-wecom">企业微信群机器人 Webhook
+            <span class="badge ${s.wecom_set ? 'badge-ok' : ''}" style="margin-left:6px">${s.wecom_set ? '已配置' : '未配置'}</span>
+          </label>
+          <input type="password" id="sec-wecom" autocomplete="off" placeholder="${s.wecom_set ? '留空表示保持原 Webhook 不变' : 'https://qyapi.weixin.qq.com/cgi-bin/webhook/send?key=...'}" value="${esc(state.rulesTestWebhook)}">
+          <span class="field-hint">选填；两个渠道同时填写会同时推送</span>
+          <p class="field-error" data-error-for="wecom_webhook"></p>
+        </div>
+      </div>
+      <p class="field-hint" style="margin-top:10px">推送已升级为 Markdown 卡片表格（PushPlus 自动切 markdown 模板，企业微信原生 markdown 表格），并带历史分位与「低分位」标签；同航线同日同类型提醒仍自动去重。</p>
+      <div class="inline-form" style="margin-top:14px">
+        <button type="button" class="btn btn-primary" id="btn-test-push">${icon('plane')} 发送测试推送</button>
+        <label class="switch-row" style="font-size:13px;color:var(--muted)"><input type="checkbox" id="clear-pushplus"> 保存时清除已存的 PushPlus Token</label>
+        <label class="switch-row" style="font-size:13px;color:var(--muted)"><input type="checkbox" id="clear-wecom"> 保存时清除已存的企微 Webhook</label>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <h2 class="card-title">${icon('info')} 抓取节流与防风控冷却（3、8 项）</h2>
+          <p class="card-desc">同程与携程手机接口在短时间高频请求时会限流封禁。开启礼貌随机间隔后，抓取略慢几分钟但更稳定；某接口连续 2 次整轮全败会自动进入冷却（30→60→120 分钟递增，封顶 4 小时），冷却期间自动跳过该源并复用另一源。</p>
+        </div>
+      </div>
+      <div class="grid-3">
+        <div class="field">
+          <label for="fp-min">请求间隔下限（秒）</label>
+          <input type="number" min="0" max="30" step="0.5" id="fp-min" data-fpkey="polite_min_s" value="${esc((cfg.fetch_policy && cfg.fetch_policy.polite_min_s) ?? 1.5)}">
+          <p class="field-error" data-error-for="polite_min_s"></p>
+        </div>
+        <div class="field">
+          <label for="fp-max">请求间隔上限（秒）</label>
+          <input type="number" min="0" max="60" step="0.5" id="fp-max" data-fpkey="polite_max_s" value="${esc((cfg.fetch_policy && cfg.fetch_policy.polite_max_s) ?? 3.5)}">
+          <p class="field-error" data-error-for="polite_max_s"></p>
+        </div>
+        <div class="field">
+          <label for="fp-bo">退避基础分钟数</label>
+          <input type="number" min="1" max="240" step="1" id="fp-bo" data-fpkey="backoff_base_min" value="${esc((cfg.fetch_policy && cfg.fetch_policy.backoff_base_min) ?? 30)}">
+          <p class="field-error" data-error-for="backoff_base_min"></p>
+        </div>
+      </div>
+    </div>
+  `;
+  el.querySelectorAll('[data-fpkey]').forEach(inp => inp.addEventListener('input', () => {
+    state.draft.fetch_policy = state.draft.fetch_policy || {};
+    state.draft.fetch_policy[inp.dataset.fpkey] = inp.value === '' ? '' : Number(inp.value);
+    inp.removeAttribute('aria-invalid');
+    syncDirtyUI();
+  }));
+  el.querySelectorAll('[data-rkey]').forEach(inp => inp.addEventListener('input', () => {
+    const k = inp.dataset.rkey;
+    const raw = inp.value.trim();
+    state.draft.rules = state.draft.rules || {};
+    if (k === 'drop_pct' || k === 'rise_pct') {
+      state.draft.rules[k] = raw === '' ? raw : Number(raw);
+    } else {
+      state.draft.rules[k] = raw === '' ? '' : Number(raw);
+    }
+    inp.removeAttribute('aria-invalid');
+    syncDirtyUI();
+  }));
+  document.getElementById('r-brand').addEventListener('input', e => {
+    state.draft.brand_name = e.target.value;
+    document.getElementById('brand-title').textContent = (e.target.value.trim() || '飞比') + ' · 机票监控';
+    syncDirtyUI();
+  });
+  document.getElementById('r-site').addEventListener('input', e => { state.draft.site_url = e.target.value.trim(); syncDirtyUI(); });
+  document.getElementById('sec-token').addEventListener('input', e => { state.rulesTestToken = e.target.value; });
+  document.getElementById('sec-wecom').addEventListener('input', e => { state.rulesTestWebhook = e.target.value; });
+  document.getElementById('btn-test-push').addEventListener('click', async () => {
+    const btn = document.getElementById('btn-test-push');
+    btn.disabled = true;
+    clearErrors();
+    try {
+      // 若用户在输入框里填了新 token，测试时优先用框里的；没填则用已保存的
+      const res = await apiPost('/api/test-push', { token: state.rulesTestToken.trim(), webhook: state.rulesTestWebhook.trim() });
+      toast('测试推送成功：' + res.detail);
+    } catch (e) {
+      applyErrors(e);
+    } finally {
+      btn.disabled = false;
+    }
+  });
+}
+
+// ---------- 运行与部署视图 ----------
+
+// ---------- 逐航班明细与单日历史快照 ----------
+async function loadFlightHistory() {
+  const box = document.getElementById('fh-box');
+  if (!box) return;
+  if (!state.fh) state.fh = { route: '', date: '' };
+  const seq = (state._fhSeq || 0) + 1;
+  state._fhSeq = seq;
+  box.innerHTML = '<div class="muted">正在读取航班明细与历史快照…</div>';
+  try {
+    const qs = new URLSearchParams();
+    if (state.fh.route) qs.set('route', state.fh.route);
+    if (state.fh.date) qs.set('date', state.fh.date);
+    const d = await apiGet('/api/flight-history?' + qs.toString());
+    if (seq !== state._fhSeq) return;
+    if (!d.available) {
+      box.innerHTML = `<div class="alert alert-warn">${icon('info')}<div>${esc(d.message || '暂无数据')}</div></div>`;
+      return;
+    }
+    state.fh.route = d.selected_route;
+    state.fh.date = d.selected_date;
+    const selR = document.getElementById('fh-route');
+    const selD = document.getElementById('fh-date');
+    const rSig = d.route_options.map(r => r.key).join(',');
+    if (selR.dataset.sig !== rSig) {
+      selR.innerHTML = d.route_options.map(r => `<option value="${esc(r.key)}">${esc(r.label)}（${esc(r.key)}）</option>`).join('');
+      selR.dataset.sig = rSig;
+    }
+    selR.value = d.selected_route;
+    const dSig = d.dates.join(',');
+    if (selD.dataset.sig !== dSig) {
+      selD.innerHTML = d.dates.map(x => `<option value="${esc(x)}">${esc(x)} ${weekCn(x)}</option>`).join('');
+      selD.dataset.sig = dSig;
+    }
+    selD.value = d.selected_date;
+    const desc = document.getElementById('fh-desc');
+    if (desc) desc.textContent = `${d.route_label} · ${d.selected_date || '—'} · 该日已积累 ${d.snapshot_count || 0} 条直飞抓取记录`;
+    box.innerHTML = renderFlightHistoryInner(d);
+  } catch (e) {
+    if (seq === state._fhSeq) box.innerHTML = `<div class="muted">航班明细加载失败：${esc(e.message)}</div>`;
+  }
+}
+
+function renderFlightHistoryInner(d) {
+  let html = '';
+  if (d.offers && d.offers.length) {
+    html += `<h3 style="font-size:13.5px;margin:4px 0 8px;color:var(--text)">最新抓取平台与航班明细${d.offers[0].fallback ? '（取自最近一次历史快照）' : ''}</h3>
+      <div class="table-wrap" style="margin-bottom:14px"><table><thead><tr><th>平台</th><th>航班号</th><th>起降时刻</th><th>折扣</th><th>裸票价</th><th>含税+接驳总价</th><th>类型</th></tr></thead><tbody>`;
+    d.offers.forEach(o => {
+      const time = (o.dep || o.arr) ? `${esc(o.dep || '—')} → ${esc(o.arr || '—')}` : '以平台为准';
+      html += `<tr><td>${esc(o.name || o.source)}</td><td class="mono">${esc(o.flightno || '未提供')}${o.star ? '<span class="muted" title="参考同程同航线航班号">*</span>' : ''}</td><td class="mono">${time}</td><td>${esc(o.discount || '—')}</td><td class="mono">¥${esc(o.price)}</td><td class="mono" style="font-weight:600;color:var(--accent)">¥${esc(o.total)}</td><td>${o.transit ? '中转' : '直飞'}</td></tr>`;
+    });
+    html += '</tbody></table></div>';
+  }
+  if (d.flights && d.flights.length) {
+    html += `<h3 style="font-size:13.5px;margin:4px 0 8px;color:var(--text)">按航班号统计（该出行日已抓取历史）</h3>
+      <div class="table-wrap" style="margin-bottom:14px"><table><thead><tr><th>航班号</th><th>起降时刻</th><th>折扣</th><th>快照次数</th><th>最低裸票价</th><th>最低含税总价</th><th>最近一次裸票价</th></tr></thead><tbody>`;
+    d.flights.forEach(f => {
+      html += `<tr><td class="mono" style="font-weight:600">${esc(f.flightno)}</td><td class="mono">${esc(f.dep || '—')} → ${esc(f.arr || '—')}</td><td>${esc(f.discount || '—')}</td><td class="mono">${esc(f.count)}</td><td class="mono">¥${esc(f.min_price)}</td><td class="mono">¥${esc(f.min_total)}</td><td class="mono">¥${esc(f.last_price)}</td></tr>`;
+    });
+    html += '</tbody></table></div>';
+  }
+  const sd = d.series_data || {};
+  if (sd.available && sd.dates && sd.dates.length) {
+    html += `<p class="muted" style="font-size:12.5px;margin-bottom:6px">${esc(sd.summary_text)}</p><div class="chart-box">${buildLineChartSvg(sd)}</div>`;
+  } else {
+    html += `<div class="alert alert-warn" style="margin-bottom:10px">${icon('info')}<div>该日期还没有多次抓取的直飞历史点。每次抓取都会记录当次最低票对应的航班号与价格，积累几次后即可看到曲线。</div></div>`;
+  }
+  if (d.snapshots && d.snapshots.length) {
+    html += `<details style="margin-top:8px"><summary style="cursor:pointer;color:var(--muted);font-size:12.5px">展开最近 ${d.snapshots.length} 次抓取明细</summary>
+      <div class="table-wrap" style="margin-top:8px"><table><thead><tr><th>抓取时间</th><th>平台</th><th>航班号</th><th>起降</th><th>裸票价</th><th>含税总价</th></tr></thead><tbody>`;
+    d.snapshots.forEach(sn => {
+      html += `<tr><td class="mono">${esc(sn.ts)}</td><td>${esc(sn.source)}</td><td class="mono">${esc(sn.flightno)}</td><td class="mono">${esc(sn.dep || '—')}→${esc(sn.arr || '—')}</td><td class="mono">¥${esc(sn.price)}</td><td class="mono">¥${esc(sn.total)}</td></tr>`;
+    });
+    html += '</tbody></table></div></details>';
+  }
+  if (!html) html = '<p class="muted">暂无该日期的航班明细。</p>';
+  return html;
+}
+
+function renderOps() {
+  const el = document.getElementById('view-ops');
+  const b = state.board || {};
+  const g = state.git || {};
+  const loc = state.local || {};
+  el.innerHTML = `
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <h2 class="card-title">${icon('play')} 立即抓取票价与生成看板</h2>
+          <p class="card-desc">后台子进程执行 web_fetch.py，抓取同程 + 携程真实数据并自动刷新上方看板。可同时只运行一次，支持中途取消。</p>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+          <span class="status-pill" id="ops-fetch-status"></span>
+          <button type="button" class="btn btn-primary" id="ops-fetch-btn">${icon('play')} 立即抓取</button>
+          <button type="button" class="btn btn-danger" id="ops-cancel-btn" hidden>${icon('stop')} 取消抓取</button>
+        </div>
+      </div>
+      <div id="ops-fetch-msg" class="muted" style="font-size:13px;margin-bottom:12px"></div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;flex-wrap:wrap;gap:8px">
+        <span class="muted" style="font-size:12.5px">实时抓取日志（每秒增量刷新）</span>
+        <label class="switch-row" style="font-size:12px;color:var(--muted)"><input type="checkbox" id="auto-scroll-log" ${state.autoScrollLog ? 'checked' : ''}> 自动滚动到底部</label>
+      </div>
+      <div class="terminal" id="log-box" role="log" aria-live="off" aria-label="抓取运行日志"></div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h2 class="card-title">${icon('calendar')} 控制台驻留定时（需保持窗口运行）</h2>
+            <p class="card-desc">保持本控制台窗口运行期间，按设定间隔自动抓取；关闭控制台即停止。关窗口也想继续抓请用下方「Windows 系统定时」。</p>
+          </div>
+        </div>
+        <div class="field" style="margin-bottom:12px">
+          <label class="switch-row"><input type="checkbox" id="auto-enabled" ${loc.auto_enabled ? 'checked' : ''}> 开启本机定时抓取</label>
+        </div>
+        <div class="inline-form">
+          <div class="field" style="flex:0 1 200px">
+            <label for="auto-interval">抓取间隔（分钟，5~720）</label>
+            <input type="number" id="auto-interval" min="5" max="720" value="${esc(loc.auto_interval_min)}">
+            <p class="field-error" data-error-for="auto_interval_min"></p>
+          </div>
+          <button type="button" class="btn btn-primary" id="btn-save-local">保存定时设置</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h2 class="card-title">${icon('swap')} GitHub Pages 同步推送</h2>
+            <p class="card-desc">把本地改动推到你自己的 GitHub 仓库，触发 Actions 更新线上看板。已内置原作者仓库防误推保护。</p>
+          </div>
+        </div>
+        ${g.is_upstream ? `<div class="alert alert-warn" style="margin-bottom:12px">${icon('warning')}<div>当前仓库 origin 是 <span class="mono">${esc(g.origin || '未设置')}</span>，直接 push 会被拒绝或误推。请在下面填你自己的仓库地址。</div></div>` : `<div class="muted" style="margin-bottom:10px;font-size:12.5px">当前 origin：<span class="mono">${esc(g.origin)}</span>（分支 ${esc(g.branch)}）</div>`}
+        <div class="field" style="margin-bottom:12px">
+          <label for="remote-url">你自己的 GitHub 仓库地址</label>
+          <input type="text" id="remote-url" placeholder="https://github.com/你的用户名/flight-watch.git">
+          <p class="field-error" data-error-for="remote_url"></p>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button type="button" class="btn btn-primary" id="btn-git-push">${icon('external')} 打开安全推送终端</button>
+          <a class="btn" href="https://github.com/new" target="_blank" rel="noopener">去 GitHub 新建仓库 ${icon('external')}</a>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <h2 class="card-title">${icon('calendar')} Windows 系统定时抓取（关闭控制台也能后台跑）</h2>
+          <p class="card-desc">注册到 Windows「任务计划程序」，由系统服务托管，静默后台运行不弹黑窗；与手动抓取共用文件锁，绝不并发写坏数据。日志在 data/scheduled_fetch.log。</p>
+        </div>
+        <span class="status-pill" id="sys-sched-badge">查询中…</span>
+      </div>
+      <div id="sys-sched-info" class="muted" style="font-size:13px;margin-bottom:12px">正在读取任务计划程序状态…</div>
+      <div class="inline-form" style="align-items:flex-end;flex-wrap:wrap;gap:10px">
+        <div class="field" style="flex:0 1 210px;margin-bottom:0">
+          <label for="sys-sched-interval">系统抓取间隔</label>
+          <select id="sys-sched-interval" style="width:100%">
+            <option value="20">每 20 分钟</option>
+            <option value="30" selected>每 30 分钟（推荐）</option>
+            <option value="60">每 60 分钟</option>
+          </select>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button type="button" class="btn btn-primary" id="btn-sys-sched-install">${icon('play')} 开启 / 更新系统定时</button>
+          <button type="button" class="btn" id="btn-sys-sched-run">${icon('refresh')} 立即后台跑一次</button>
+          <button type="button" class="btn btn-danger" id="btn-sys-sched-remove">关闭系统定时</button>
+        </div>
+      </div>
+    </div>
+  `;
+  document.getElementById('btn-sys-sched-install').addEventListener('click', () => doSysSchedule('install'));
+  document.getElementById('btn-sys-sched-run').addEventListener('click', () => doSysSchedule('run_now'));
+  document.getElementById('btn-sys-sched-remove').addEventListener('click', () => doSysSchedule('remove'));
+  refreshSysSchedule();
+  document.getElementById('ops-fetch-btn').addEventListener('click', triggerFetch);
+  document.getElementById('ops-cancel-btn').addEventListener('click', cancelFetch);
+  document.getElementById('auto-scroll-log').addEventListener('change', e => { state.autoScrollLog = e.target.checked; });
+  document.getElementById('btn-save-local').addEventListener('click', async () => {
+    clearErrors();
+    try {
+      const res = await apiPost('/api/local', {
+        auto_enabled: document.getElementById('auto-enabled').checked,
+        auto_interval_min: Number(document.getElementById('auto-interval').value)
+      });
+      state.local = res.local;
+      toast('定时抓取设置已保存');
+    } catch (e) { applyErrors(e); }
+  });
+  document.getElementById('btn-git-push').addEventListener('click', async () => {
+    clearErrors();
+    try {
+      const res = await apiPost('/api/git-push', { remote_url: document.getElementById('remote-url').value });
+      toast(res.message);
+    } catch (e) { applyErrors(e); }
+  });
+  state.opsRendered = true;
+  updateFetchUI();
+}
+
+
+function renderSysScheduleBox(sc) {
+  const badge = document.getElementById('sys-sched-badge');
+  const info = document.getElementById('sys-sched-info');
+  if (!badge || !info) return;
+  if (!sc) { badge.textContent = '状态读取失败'; return; }
+  if (sc.supported === false) {
+    badge.textContent = '仅 Windows 支持';
+    info.textContent = sc.message || '当前系统请使用控制台驻留定时。';
+    return;
+  }
+  if (!sc.ok) {
+    badge.textContent = '状态异常';
+    info.textContent = sc.error || '读取失败';
+    return;
+  }
+  badge.textContent = sc.installed ? `已开启 · 每 ${sc.interval_min || '?'} 分钟` : '未开启';
+  const lastRes = (sc.last_result === 0 || sc.last_result === 267009 || sc.last_result === 267011)
+    ? `上次结果正常（${sc.last_result === 0 ? '0x0' : '运行中/未运行'}）` : `上次返回码 ${sc.last_result}`;
+  info.innerHTML = sc.installed
+    ? `任务名 <span class="mono">${esc(sc.task_name)}</span> · 状态 ${esc(sc.state || '—')}<br>上次运行：<span class="mono">${esc(sc.last_run || '尚未运行')}</span>（${esc(lastRes)}） · 下次运行：<span class="mono">${esc(sc.next_run || '—')}</span>`
+    : '当前未注册系统计划任务。点「开启 / 更新系统定时」即可让本机按间隔后台静默抓价（不再受 GitHub Actions 定时延迟影响）。';
+  if (sc.interval_min) {
+    const sel = document.getElementById('sys-sched-interval');
+    if (sel) sel.value = String(sc.interval_min);
+  }
+}
+
+async function refreshSysSchedule() {
+  try {
+    const sc = await apiGet('/api/schedule');
+    renderSysScheduleBox(sc);
+  } catch (e) { renderSysScheduleBox({ ok: false, error: e.message }); }
+}
+
+async function doSysSchedule(action) {
+  const iv = Number((document.getElementById('sys-sched-interval') || {}).value || 30);
+  try {
+    const res = await apiPost('/api/schedule', { action, interval_min: iv });
+    if (!res.ok) throw new Error(res.error || '操作未完成');
+    toast(res.message || '已执行');
+    renderSysScheduleBox(res.schedule);
+  } catch (e) {
+    toast('操作失败：' + e.message, true);
+    applyErrors(e);
+  }
+}
+
+// ---------- 抓取、日志轮询、保存 ----------
+
+async function triggerFetch() {
+  clearErrors();
+  try {
+    await apiPost('/api/fetch', {});
+    toast('已开始抓取，正在拉取同程与携程实时报价');
+    state.fetch.running = true;
+    updateFetchUI();
+    pollLogs(true);
+  } catch (e) { applyErrors(e); }
+}
+async function cancelFetch() {
+  try {
+    await apiPost('/api/cancel', {});
+    toast('已发送取消指令');
+    pollLogs(true);
+  } catch (e) { applyErrors(e); }
+}
+
+function updateFetchUI() {
+  const f = state.fetch || {};
+  const pill = document.getElementById('global-fetch-pill');
+  const txt = document.getElementById('global-fetch-text');
+  if (f.running) {
+    pill.className = 'status-pill run';
+    txt.textContent = '正在抓取…';
+  } else if (f.ok === true) {
+    pill.className = 'status-pill ok';
+    txt.textContent = '上次抓取成功';
+  } else if (f.ok === false) {
+    pill.className = 'status-pill err';
+    txt.textContent = f.cancelled ? '抓取已取消' : '上次抓取失败';
+  } else {
+    pill.className = 'status-pill';
+    txt.textContent = '空闲';
+  }
+  const opsBtn = document.getElementById('ops-fetch-btn');
+  const opsCancel = document.getElementById('ops-cancel-btn');
+  const opsStatus = document.getElementById('ops-fetch-status');
+  const opsMsg = document.getElementById('ops-fetch-msg');
+  if (opsBtn) { opsBtn.disabled = !!f.running; }
+  if (opsCancel) { opsCancel.hidden = !f.running; }
+  if (opsStatus) {
+    opsStatus.className = 'status-pill ' + (f.running ? 'run' : f.ok === true ? 'ok' : f.ok === false ? 'err' : '');
+    opsStatus.textContent = f.running ? '抓取进行中' : f.finished_at ? ('最近结束 ' + f.finished_at.replace('T', ' ')) : '尚未运行';
+  }
+  if (opsMsg) opsMsg.textContent = f.message || '';
+}
+
+let logTimer = null, logBusy = false;
+async function pollLogs(force = false) {
+  if (logBusy) return;
+  logBusy = true;
+  try {
+    const d = await apiGet('/api/logs?since=' + (state.lastLogSeq || 0));
+    state.lastLogSeq = d.next_seq || state.lastLogSeq;
+    state.fetch = d.fetch || state.fetch;
+    updateFetchUI();
+    if (d.entries && d.entries.length) {
+      const box = document.getElementById('log-box');
+      if (box) {
+        const atBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 60;
+        box.insertAdjacentHTML('beforeend', d.entries.map(e =>
+          `<div class="terminal-line"><span class="t">${esc(e.ts)}</span>${esc(e.text)}</div>`
+        ).join(''));
+        while (box.children.length > 900) box.removeChild(box.firstChild);
+        if (state.autoScrollLog && (atBottom || force)) box.scrollTop = box.scrollHeight;
+      }
+    }
+    if (state.fetch && !state.fetch.running && state.fetch.finished_at && state.fetch.finished_at !== state.lastDoneSeen) {
+      state.lastDoneSeen = state.fetch.finished_at;
+      if (state.loaded) {
+        const ov = await apiGet('/api/state');
+        state.board = ov.board;
+        state.secrets = ov.secrets;
+        state.local = ov.local;
+        state.cooldown = ov.cooldown || {};
+        state.profiles = ov.profiles || state.profiles;
+        state.activeProfile = ov.active_profile || '';
+        renderProfileSelect();
+        if (state.view === 'overview') {
+          const frame = document.getElementById('board-frame');
+          if (frame) frame.contentWindow.location.reload();
+          renderOverviewShell();
+        }
+      }
+    }
+  } catch (_) {
+    // 临时断连静默重试，下一轮再试
+  } finally {
+    logBusy = false;
+  }
+}
+
+async function saveAll() {
+  clearErrors();
+  const btn = document.getElementById('top-save-btn');
+  btn.disabled = true;
+  try {
+    const cfg = collectDraft();
+    // 同步保存当前视图可见的输入（用户在别的页签改过未 blur 也已在 input 事件入 draft）
+    const body = {
+      config: cfg,
+      secrets: {
+        pushplus_token: state.rulesTestToken || '',
+        wecom_webhook: state.rulesTestWebhook || '',
+        clear_pushplus: !!(document.getElementById('clear-pushplus') && document.getElementById('clear-pushplus').checked),
+        clear_wecom: !!(document.getElementById('clear-wecom') && document.getElementById('clear-wecom').checked)
+      }
+    };
+    const res = await apiPost('/api/config', body);
+    state.draft = res.config;
+    state.editedLabels = new Set();
+    state.savedSnapshot = JSON.stringify(state.draft);
+    state.rulesTestToken = '';
+    state.rulesTestWebhook = '';
+    document.getElementById('brand-title').textContent = (state.draft.brand_name || '飞比') + ' · 机票监控';
+    syncDirtyUI();
+    toast('全部修改已保存并生成 config.json.bak 备份');
+    if (res.notes && res.notes.length) showNotice(res.notes.join(' '));
+    const curView = state.view;
+    renderCurrentView();
+    if (curView === 'overview') loadTrendChart();
+  } catch (e) {
+    applyErrors(e);
+    if (state.view !== 'planner' && e.fields && Object.keys(e.fields).some(k => /^(begin|end|end_date|from_|to_)/.test(k))) {
+      // 跳到时间与地点视图让用户看到具体哪个字段错，同时草稿不丢
+      location.hash = '#planner';
+      setTimeout(() => applyErrors(e), 60);
+    } else if (state.view !== 'rules' && e.fields && Object.keys(e.fields).some(k => /^(below_price|drop_|rise_|alert_percentile|push_min_interval_min|polite_|backoff_|pushplus_token|wecom_webhook)/.test(k))) {
+      location.hash = '#rules';
+      setTimeout(() => applyErrors(e), 60);
+    }
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+// ---------- Profiles 方案切换 ----------
+
+function renderProfileSelect() {
+  const sel = document.getElementById('profile-select');
+  if (!sel) return;
+  const opts = [`<option value="">（未命名当前配置${state.profiles.length ? '' : ' · 暂无已存方案'}）</option>`];
+  state.profiles.forEach(p => {
+    const label = `${p.name}（${p.window || '自定义窗口'}）`;
+    opts.push(`<option value="${esc(p.name)}" ${p.name === state.activeProfile ? 'selected' : ''}>${esc(label)}</option>`);
+  });
+  sel.innerHTML = opts.join('');
+  sel.value = state.profiles.some(p => p.name === state.activeProfile) ? state.activeProfile : '';
+  document.getElementById('profile-del-btn').disabled = !state.activeProfile;
+}
+
+async function switchProfileTo(name) {
+  if (!name || name === state.activeProfile) return;
+  if (isDirty() && !window.confirm('当前有未保存的草稿修改，切换方案会丢弃这些草稿改动。确定切换吗？')) {
+    renderProfileSelect();
+    return;
+  }
+  clearErrors();
+  try {
+    const res = await apiPost('/api/profiles/load', { name });
+    state.draft = res.config;
+    state.savedSnapshot = JSON.stringify(state.draft);
+    state.editedLabels = new Set();
+    state.profiles = res.profiles || state.profiles;
+    state.activeProfile = res.active_profile || name;
+    renderProfileSelect();
+    renderCurrentView();
+    showNotice(res.notes.join(' ') || `已切换到方案「${name}」`);
+  } catch (e) {
+    applyErrors(e);
+    renderProfileSelect();
+  }
+}
+
+async function confirmSaveProfile() {
+  clearErrors();
+  const name = document.getElementById('profile-name-input').value.trim();
+  try {
+    const res = await apiPost('/api/profiles/save', { name, config: collectDraft() });
+    state.draft = res.config;
+    state.savedSnapshot = JSON.stringify(state.draft);
+    state.editedLabels = new Set();
+    state.profiles = res.profiles || [];
+    state.activeProfile = res.active_profile || name;
+    document.getElementById('profile-dialog').close();
+    renderProfileSelect();
+    syncDirtyUI();
+    showNotice(res.notes.join(' '));
+  } catch (e) {
+    const pErr = document.querySelector('[data-error-for="profile_name"]');
+    const msg = (e.fields && e.fields.profile_name) || e.message;
+    if (pErr) pErr.textContent = msg;
+    else applyErrors(e);
+  }
+}
+
+async function deleteActiveProfile() {
+  if (!state.activeProfile) { toast('请先在上方选择一个已保存方案', true); return; }
+  if (!window.confirm(`确定删除方案「${state.activeProfile}」？只删除该方案存档，不会修改当前正在使用的配置。`)) return;
+  try {
+    const res = await apiPost('/api/profiles/delete', { name: state.activeProfile });
+    state.profiles = res.profiles || [];
+    state.activeProfile = res.active_profile || '';
+    renderProfileSelect();
+    toast(res.message);
+  } catch (e) { applyErrors(e); }
+}
+
+// ---------- 路由与初始化 ----------
+
+function renderCurrentView() {
+  document.querySelectorAll('.nav-item').forEach(a => {
+    const on = a.dataset.view === state.view;
+    a.classList.toggle('active', on);
+    if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+  });
+  document.getElementById('page-title').textContent = VIEW_TITLES[state.view] || '总览看板';
+  const ids = { overview: 'view-overview', planner: 'view-planner', rules: 'view-rules', ops: 'view-ops' };
+  Object.entries(ids).forEach(([k, id]) => { document.getElementById(id).hidden = k !== state.view; });
+  if (state.view === 'overview') renderOverviewShell();
+  else if (state.view === 'planner') renderPlanner();
+  else if (state.view === 'rules') renderRules();
+  else if (state.view === 'ops') { renderOps(); pollLogs(true); }
+  syncDirtyUI();
+}
+
+function handleRoute() {
+  const raw = (location.hash || '#overview').replace('#', '');
+  state.view = VIEW_TITLES[raw] ? raw : 'overview';
+  if (state.loaded) renderCurrentView();
+}
+
+function applyTheme() {
+  document.documentElement.dataset.theme = state.theme;
+  document.getElementById('theme-label').textContent = state.theme === 'dark' ? '浅色' : '深色';
+  const holder = document.querySelector('#theme-btn [data-icon]');
+  if (holder) holder.innerHTML = icon(state.theme === 'dark' ? 'sun' : 'moon');
+}
+
+async function init() {
+  applyTheme();
+  document.getElementById('theme-btn').addEventListener('click', () => {
+    state.theme = state.theme === 'dark' ? 'light' : 'dark';
+    localStorage.setItem('fw-theme', state.theme);
+    applyTheme();
+    if (state.view === 'overview') loadTrendChart();
+  });
+  document.getElementById('top-save-btn').addEventListener('click', saveAll);
+  document.getElementById('profile-select').addEventListener('change', e => switchProfileTo(e.target.value));
+  document.getElementById('profile-save-btn').addEventListener('click', () => {
+    document.getElementById('err-profile-name').textContent = '';
+    document.getElementById('profile-name-input').value = state.activeProfile || (state.draft.brand_name || '') + '方案';
+    document.getElementById('profile-dialog').showModal();
+    setTimeout(() => document.getElementById('profile-name-input').focus(), 40);
+  });
+  document.getElementById('profile-cancel-btn').addEventListener('click', () => document.getElementById('profile-dialog').close());
+  document.getElementById('profile-confirm-btn').addEventListener('click', confirmSaveProfile);
+  document.getElementById('profile-name-input').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); confirmSaveProfile(); } });
+  document.getElementById('profile-del-btn').addEventListener('click', deleteActiveProfile);
+  window.addEventListener('hashchange', handleRoute);
+  handleRoute();
+
+  try {
+    const ov = await apiGet('/api/state');
+    state.today = ov.today;
+    buildCityMaps(ov.city_map);
+    state.draft = ov.config;
+    state.savedSnapshot = JSON.stringify(state.draft);
+    state.secrets = ov.secrets;
+    state.local = ov.local;
+    state.board = ov.board;
+    state.git = ov.git;
+    state.fetch = ov.fetch;
+    state.cooldown = ov.cooldown || {};
+    state.profiles = ov.profiles || [];
+    state.activeProfile = ov.active_profile || '';
+    renderProfileSelect();
+    document.getElementById('brand-title').textContent = (state.draft.brand_name || '飞比') + ' · 机票监控';
+    state.loaded = true;
+    renderCurrentView();
+    updateFetchUI();
+    await pollLogs(true);
+    logTimer = setInterval(pollLogs, 1200);
+  } catch (e) {
+    document.getElementById('main-content').insertAdjacentHTML('afterbegin',
+      `<div class="alert alert-err">${icon('warning')}<div>无法连接本地服务：${esc(e.message)}。请通过 启动机票监控.bat 或 python app.py 启动后再打开本页。</div></div>`);
+  }
+}
+init();
+</script>
+</body>
+</html>

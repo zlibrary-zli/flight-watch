@@ -19,37 +19,23 @@
 import argparse
 import json
 import os
-import random
 import sqlite3
 import sys
-import time
-import urllib.request
 import webbrowser
 from datetime import date, datetime, timedelta, timezone
-from html import escape
 from pathlib import Path
+
+BASE_DIR = Path(__file__).resolve().parent
+if str(BASE_DIR) not in sys.path:
+    sys.path.insert(0, str(BASE_DIR))
+from flight_core import config as config_tool, rules as domain_rules, sources, notify, board  # noqa: E402
+from flight_core.airports import city_name  # noqa: E402
 
 if hasattr(sys.stdout, "reconfigure"):
     try:
         sys.stdout.reconfigure(encoding="utf-8")
     except Exception:
         pass
-
-TONGCHENG_API = "https://www.ly.com/flights/api/getpricecalendar"
-CTRIP_API = ("https://m.ctrip.com/restapi/soa2/15380/bjjson/"
-             "FlightIntlAndInlandLowestPriceSearch")
-# 携程 H5 会话参数：从真实页面请求中抓取；若失效，脚本会明确报"抓取失败"
-CTRIP_CID = "09031067315704423432"
-CTRIP_SESSION = "b8e5fed-8a5b-436b-825a-199debca49ce"
-CTRIP_VID = "1795746728273.b458PdcktgR9"
-CTRIP_VERSION = "2026.11.26"
-
-UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
-      "(KHTML, like Gecko) Chrome/124.0 Safari/537.36")
-BASE_DIR = Path(__file__).resolve().parent
-
-SOURCE_NAMES = {"tongcheng": "同程", "ctrip": "携程"}
-WEEK_CN = "一二三四五六日"
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS price_history (
@@ -84,140 +70,40 @@ def log(msg=""):
     print(msg, flush=True)
 
 
-def load_config(path):
+def load_config(path, normalize=True, today=None):
     with open(path, encoding="utf-8") as f:
-        return json.load(f)
+        raw = json.load(f)
+    if not normalize:
+        return raw
+    cfg, notes = config_tool.normalize_config(raw, today=today)
+    for n in notes:
+        log(f"  [配置提示] {n}")
+    return cfg
 
 
-def source_name(source):
-    return SOURCE_NAMES.get(source, source)
+def save_config(path, cfg, backup=True):
+    """原子写入 config.json（先写临时文件再替换，避免写一半损坏）。"""
+    path = Path(path)
+    if backup and path.exists():
+        (path.parent / (path.name + ".bak")).write_text(
+            path.read_text(encoding="utf-8"), encoding="utf-8")
+    clean = config_tool.clean_for_save(cfg)
+    tmp = path.with_suffix(path.suffix + ".tmp")
+    tmp.write_text(json.dumps(clean, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    os.replace(tmp, path)
+    return path
 
 
 def week_cn(iso_date):
-    return "周" + WEEK_CN[date.fromisoformat(iso_date).weekday()]
+    return domain_rules.week_cn(iso_date)
 
-
-def post_json(url, payload, headers=None, timeout=25):
-    data = json.dumps(payload, ensure_ascii=False).encode("utf-8")
-    h = {"Content-Type": "application/json;charset=utf-8", "User-Agent": UA}
-    if headers:
-        h.update(headers)
-    req = urllib.request.Request(url, data=data, headers=h, method="POST")
-    with urllib.request.urlopen(req, timeout=timeout) as resp:
-        return json.loads(resp.read().decode("utf-8", "replace"))
-
-
-# ---------- 数据源：同程 ----------
 
 def fetch_tongcheng(route, cfg):
-    payload = {
-        "StartPort": route["from"],
-        "EndPort": route["to"],
-        "QueryBegDate": date.today().isoformat(),
-        "QueryEndDate": cfg["query"]["end_date"],
-        "QueryType": 1,
-        "travelTypes": [1],
-        "flat": 1,
-        "plat": 1,
-        "isFromKylin": 1,
-        "refid": "0",
-    }
-    headers = {"Origin": "https://www.ly.com", "Referer": "https://www.ly.com/flights/"}
-    last_err = None
-    for attempt in range(1, 4):
-        try:
-            data = post_json(TONGCHENG_API, payload, headers)
-            if data.get("resCode") != 0:
-                raise RuntimeError(f"resCode={data.get('resCode')} {data.get('resDesc')}")
-            rows = (data.get("body") or {}).get("fzpriceinfos") or []
-            log(f"  {route['label']} / 同程：返回 {len(rows)} 个有航班的日期")
-            return rows
-        except Exception as e:  # noqa: BLE001
-            last_err = e
-            log(f"  同程第 {attempt} 次请求失败：{e}")
-            time.sleep(2 * attempt)
-    raise RuntimeError(f"{route['label']} / 同程抓取失败：{last_err}")
-
-
-# ---------- 数据源：携程 ----------
-
-def _ctrip_date(value):
-    try:
-        ms = int(str(value).split("(")[1].split("+")[0])
-        return datetime.fromtimestamp(ms / 1000, tz=timezone(timedelta(hours=8))).date().isoformat()
-    except Exception:  # noqa: BLE001
-        return None
-
-
-def _ctrip_head():
-    return {
-        "cid": CTRIP_CID, "ctok": "", "cver": "", "lang": "01", "sid": "8888",
-        "syscode": "09", "auth": "", "xsid": "",
-        "extension": [
-            {"name": "Flt_SubChannel", "value": ""},
-            {"name": "mystery", "value": "MDkwMzEwNjczMTU3MDQ0MjM0MzIu"},
-            {"name": "sessionId", "value": CTRIP_SESSION},
-            {"name": "Flt_SessionId", "value": "1"},
-            {"name": "vid", "value": CTRIP_VID},
-            {"name": "pageName", "value": "FIRST"},
-            {"name": "aId", "value": ""},
-            {"name": "sId", "value": ""},
-            {"name": "ouId", "value": ""},
-            {"name": "sourceId", "value": ""},
-            {"name": "exmktID", "value": ""},
-            {"name": "env", "value": "h5"},
-            {"name": "version", "value": CTRIP_VERSION},
-            {"name": "platform.source", "value": "H5"},
-            {"name": "aid"},
-            {"name": "sid"},
-            {"name": "protocal", "value": "https"},
-            {"name": "flt_app_session_transactionId", "value": ""},
-        ],
-    }
+    return sources.fetch_tongcheng(route, cfg)
 
 
 def fetch_ctrip(route, cfg):
-    payload = {
-        "searchType": 1,
-        "departNewCityCode": route["from"],
-        "arriveNewCityCode": route["to"],
-        "passengerList": [{"passengerCount": 1, "passengerType": "Adult"}],
-        "grade": 1,
-        "calendarSelections": [{"selectionType": 8, "selectionContent": ["1"]}],
-        "startDate": date.today().isoformat(),
-        "flag": 0,
-        "channelName": "MobileH5",
-        "lowPriceExtendInfo": [],
-        "head": _ctrip_head(),
-    }
-    url = (f"{CTRIP_API}?_fxpcqlniredt={CTRIP_CID}"
-           f"&x-traceID={CTRIP_CID}-{int(time.time() * 1000)}-{random.randint(100000, 999999)}")
-    headers = {"Origin": "https://m.ctrip.com",
-               "Referer": "https://m.ctrip.com/html5/flight/taro/first"}
-    last_err = None
-    for attempt in range(1, 4):
-        try:
-            data = post_json(url, payload, headers)
-            ack = (data.get("responseStatus") or {}).get("Ack")
-            if ack != "Success":
-                raise RuntimeError(f"Ack={ack}")
-            rows = []
-            for item in data.get("priceList") or []:
-                d = _ctrip_date(item.get("departDate"))
-                p = parse_price(item.get("price"))
-                if not d or p is None:
-                    continue
-                rows.append({
-                    "flydate": d, "week": week_cn(d), "price": p,
-                    "flightno": "", "flytime": "", "arrtime": "", "discount": None,
-                })
-            log(f"  {route['label']} / 携程：返回 {len(rows)} 天价格")
-            return rows
-        except Exception as e:  # noqa: BLE001
-            last_err = e
-            log(f"  携程第 {attempt} 次请求失败：{e}")
-            time.sleep(2 * attempt)
-    raise RuntimeError(f"{route['label']} / 携程抓取失败：{last_err}")
+    return sources.fetch_ctrip(route, cfg)
 
 
 # ---------- 存储 ----------
@@ -258,33 +144,8 @@ def db_connect(cfg, config_dir):
     return con, db_path
 
 
-def route_key(route):
-    return f"{route['from']}-{route['to']}"
-
-
 def parse_price(value):
-    try:
-        p = int(round(float(value)))
-    except (TypeError, ValueError):
-        return None
-    return p if p > 0 else None  # 0 价是接口的空值/占位，不能当真实报价
-
-
-def discount_text(value):
-    try:
-        d = float(value)
-    except (TypeError, ValueError):
-        return ""
-    if d > 10:
-        d = d / 10.0
-    return f"{d:.1f}折"
-
-
-def clock(value):
-    if not value:
-        return ""
-    parts = str(value).split()
-    return parts[-1][:5] if parts else ""
+    return domain_rules.parse_price(value)
 
 
 def store_rows(con, key, source, fetched_at, rows):
@@ -348,7 +209,7 @@ def record_alert(con, key, source, fly_date, kind, price):
 
 def analyze_route(con, route, source, data, fetched_at, cfg):
     """单一来源：记录基线并触发规则提醒，返回窗口内明细。"""
-    key = route_key(route)
+    key = domain_rules.route_key(route)
     win = cfg["monitor_window"]
     rules = cfg["rules"]
     prev = previous_snapshot(con, key, source, fetched_at)
@@ -365,30 +226,29 @@ def analyze_route(con, route, source, data, fetched_at, cfg):
             "date": d,
             "week": r.get("week") or week_cn(d),
             "flightno": r.get("flightno", ""),
-            "dep": clock(r.get("flytime")),
-            "arr": clock(r.get("arrtime")),
+            "dep": domain_rules.clock(r.get("flytime")),
+            "arr": domain_rules.clock(r.get("arrtime")),
             "price": p,
-            "discount": discount_text(r.get("discount")),
+            "discount": domain_rules.discount_text(r.get("discount")),
         }
 
     window = {d: v for d, v in sorted(by_date.items()) if win["begin"] <= d <= win["end"]}
     below = route.get("below_price", rules["below_price"])
-    rise_pct = rules.get("rise_pct")
     alerts = []
     alerted_dates = set()
     for d, item in (window.items() if not baseline else []):
         p = item["price"]
-        if p <= below:
+        if domain_rules.match_target(p, below):
             if record_alert(con, key, source, d, "target", p):
                 alerts.append({**item, "source": source, "kind": "target",
                                "desc": f"低于目标价 ¥{below}"})
                 alerted_dates.add(d)
-        if d in prev and prev[d] > p and p <= prev[d] * (1 - rules["drop_pct"]):
+        if domain_rules.match_drop(prev.get(d), p, rules):
             if record_alert(con, key, source, d, "drop", p):
                 alerts.append({**item, "source": source, "kind": "drop",
                                "desc": f"较上次下降 ¥{prev[d] - p}（原 ¥{prev[d]}）"})
                 alerted_dates.add(d)
-        if rise_pct and d in prev and p >= prev[d] * (1 + rise_pct):
+        if domain_rules.match_rise(prev.get(d), p, rules):
             if record_alert(con, key, source, d, "rise", p):
                 alerts.append({**item, "source": source, "kind": "rise",
                                "desc": f"较上次上涨 ¥{p - prev[d]}（原 ¥{prev[d]}）"})
@@ -414,40 +274,15 @@ def analyze_route(con, route, source, data, fetched_at, cfg):
 
 # ---------- 汇总与展示 ----------
 
-def merge_sources(latest):
-    """{source: window_dict} -> {date: {prices: {source: price}, ...}}"""
-    merged = {}
-    for source, window in latest.items():
-        for d, it in window.items():
-            m = merged.setdefault(d, {"date": d, "week": it["week"], "flightno": it["flightno"],
-                                      "dep": it["dep"], "arr": it["arr"],
-                                      "prices": {}, "discounts": {}})
-            m["prices"][source] = it["price"]
-            if it["discount"]:
-                m["discounts"][source] = it["discount"]
-            if source == "tongcheng":
-                m.update({"week": it["week"], "flightno": it["flightno"],
-                          "dep": it["dep"], "arr": it["arr"]})
-    return dict(sorted(merged.items()))
-
-
-def best_of(merged_item, sources):
-    avail = [(merged_item["prices"][s], s) for s in sources if s in merged_item["prices"]]
-    if not avail:
-        return None, []
-    low = min(p for p, _ in avail)
-    return low, [s for p, s in avail if p == low]
-
-
 def est_total(route, price):
-    return price + route.get("surcharge", 200) + route.get("connect_cost", 0)
+    return domain_rules.est_total(route, price)
 
 
 def fmt_console(route, merged, alerts, cfg):
     win = cfg["monitor_window"]
     srcs = route.get("sources", ["tongcheng"])
-    names = [source_name(s) for s in srcs]
-    lines = [f"\n=== {route['label']}（{route_key(route)}） 窗口 {win['begin']} ~ {win['end']} ==="]
+    names = [domain_rules.source_name(s) for s in srcs]
+    lines = [f"\n=== {route['label']}（{domain_rules.route_key(route)}） 窗口 {win['begin']} ~ {win['end']} ==="]
     if not merged:
         lines.append("  窗口期内没有可用航班。")
         return "\n".join(lines)
@@ -456,25 +291,25 @@ def fmt_console(route, merged, alerts, cfg):
     for d, m in merged.items():
         cells = "".join(
             f"{('¥' + str(m['prices'][s])) if s in m['prices'] else '—':>7}" for s in srcs)
-        low, winners = best_of(m, srcs)
+        low, winners = domain_rules.best_of(m, srcs)
         if low is None:
             best_txt = "—"
         elif len(winners) == len(srcs) and len(srcs) > 1:
             best_txt = "持平"
         elif len(winners) > 1:
-            best_txt = "持平(" + "/".join(source_name(s) for s in winners) + ")"
+            best_txt = "持平(" + "/".join(domain_rules.source_name(s) for s in winners) + ")"
         else:
-            best_txt = source_name(winners[0])
+            best_txt = domain_rules.source_name(winners[0])
         lines.append(f"  {d}  {m['week']}  {(m['flightno'] or ''):<8} {m['dep'] or '--:--'}  "
                      f"{m['arr'] or '--:--'}  {cells}   {best_txt}")
     low_all = None
     for m in merged.values():
-        p, winners = best_of(m, srcs)
+        p, winners = domain_rules.best_of(m, srcs)
         if p is not None and (low_all is None or p < low_all[0]):
             low_all = (p, winners, m["date"])
     if low_all:
         p, winners, d = low_all
-        who = "/".join(source_name(s) for s in winners)
+        who = "/".join(domain_rules.source_name(s) for s in winners)
         note = f"  窗口最低：{d} ¥{p}（{who}），总价约 ¥{est_total(route, p)}"
         if route.get("connect_note"):
             note += f"，另加{route['connect_note']}约 ¥{route.get('connect_cost', 0)}"
@@ -484,7 +319,7 @@ def fmt_console(route, merged, alerts, cfg):
         for a in alerts:
             price_txt = f"¥{a['price']}  " if a["kind"] != "gone" else ""
             week_txt = f"（{a['week']}）" if a["week"] else ""
-            lines.append(f"    - [{source_name(a['source'])}] {a['date']}{week_txt}{price_txt}{a['desc']}")
+            lines.append(f"    - [{domain_rules.source_name(a['source'])}] {a['date']}{week_txt}{price_txt}{a['desc']}")
     else:
         lines.append("  本次无新提醒。")
     return "\n".join(lines)
@@ -502,18 +337,18 @@ def fmt_push(all_results, cfg):
             continue
         low_all = None
         for m in merged.values():
-            p, winners = best_of(m, srcs)
+            p, winners = domain_rules.best_of(m, srcs)
             if p is not None and (low_all is None or p < low_all[0]):
                 low_all = (p, winners, m)
         if low_all:
             p, winners, m = low_all
-            who = "/".join(source_name(s) for s in winners)
+            who = "/".join(domain_rules.source_name(s) for s in winners)
             lines.append(f"窗口最低 ¥{p}（{m['date']} {m['week']} · {who}，"
                          f"总价约 ¥{est_total(route, p)}）")
         for a in alerts[:6]:
             any_alert = True
             price_txt = f"¥{a['price']}，" if a["kind"] != "gone" else ""
-            lines.append(f"> [{source_name(a['source'])}] {a['date']} {price_txt}{a['desc']}")
+            lines.append(f"> [{domain_rules.source_name(a['source'])}] {a['date']} {price_txt}{a['desc']}")
         if len(alerts) > 6:
             any_alert = True
             lines.append(f"> 另有 {len(alerts) - 6} 条提醒，用 --report 查看")
@@ -524,23 +359,8 @@ def fmt_push(all_results, cfg):
 
 # ---------- 推送 ----------
 
-def push_wecom(webhook, text):
-    body = {"msgtype": "markdown", "markdown": {"content": text}}
-    req = urllib.request.Request(
-        webhook, data=json.dumps(body, ensure_ascii=False).encode("utf-8"),
-        headers={"Content-Type": "application/json"}, method="POST")
-    with urllib.request.urlopen(req, timeout=20) as resp:
-        return resp.read().decode("utf-8", "replace")
-
-
 def push_pushplus(token, title, text):
-    body = {"token": token, "title": title, "content": text, "template": "txt"}
-    req = urllib.request.Request(
-        "https://www.pushplus.plus/send",
-        data=json.dumps(body, ensure_ascii=False).encode("utf-8"),
-        headers={"Content-Type": "application/json"}, method="POST")
-    with urllib.request.urlopen(req, timeout=20) as resp:
-        return resp.read().decode("utf-8", "replace")
+    return notify.push_pushplus(token, title, text)
 
 
 def maybe_push(cfg, text, has_alerts, no_push):
@@ -553,7 +373,7 @@ def maybe_push(cfg, text, has_alerts, no_push):
     title = "机票提醒"
     if wecom:
         try:
-            log(f"  企业微信推送：{push_wecom(wecom, text)}")
+            log(f"  企业微信推送：{notify.push_wecom(wecom, text)}")
         except Exception as e:  # noqa: BLE001
             log(f"  企业微信推送失败：{e}")
     if token:
@@ -567,47 +387,9 @@ def maybe_push(cfg, text, has_alerts, no_push):
 
 # ---------- HTML 看板 ----------
 
-KIND_LABEL = {"target": "低于目标价", "drop": "降价", "low": "新低", "gone": "航班消失"}
-
-CSS = """
-.fw{max-width:1000px;margin:0 auto;padding:28px 20px 60px;background:#f4f6fa;color:#1f2733;
-    font:14px/1.6 -apple-system,'Segoe UI',Roboto,'PingFang SC','Microsoft YaHei',sans-serif;border-radius:16px}
-.fw *{box-sizing:border-box}
-.fw h1{font-size:22px;margin:0 0 6px}
-.fw h2{font-size:17px;margin:0}
-.fw .meta{color:#6b7684;font-size:13px}
-.fw .card{background:#fff;border:1px solid #e6ebf2;border-radius:14px;padding:18px 20px;
-    margin-top:18px;box-shadow:0 1px 2px rgba(16,24,40,.04)}
-.fw .card-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
-.fw .pill{font-size:12px;color:#3154a5;background:#eef3ff;border:1px solid #dbe6ff;border-radius:999px;padding:2px 10px}
-.fw .snap{font-size:12px;color:#8894a6;margin-left:auto}
-.fw .summary{margin:6px 0 10px;color:#3d4a5c}
-.fw .summary b{color:#111827}
-.fw table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
-.fw th,.fw td{padding:7px 8px;border-bottom:1px solid #edf1f6;text-align:left;white-space:nowrap}
-.fw th{font-weight:600;color:#6b7684;font-size:12px}
-.fw tr:last-child td{border-bottom:0}
-.fw .num{text-align:right}
-.fw .price{font-weight:700}
-.fw .wk{color:#8894a6;font-size:12px}
-.fw .best{background:#f2fbf6}
-.fw .tag{display:inline-block;font-size:12px;color:#0e9f6e;background:#eafaf2;border-radius:6px;padding:0 6px}
-.fw .tie{display:inline-block;font-size:12px;color:#8894a6}
-.fw .plus{display:inline-block;font-size:12px;color:#b45309}
-.fw .note{color:#8894a6;font-size:12px;margin:10px 0 0}
-.fw .empty{color:#8894a6;padding:6px 0;margin:0}
-.fw svg{width:100%;height:auto;margin-top:12px}
-.fw .tick{font-size:11px;fill:#8894a6}
-.fw .tickx{font-size:11px;fill:#8894a6}
-.fw .bandlabel{font-size:11px;fill:#b45309}
-.fw .spring{font-size:11px;fill:#d33}
-.fw .minlabel{font-size:11px;fill:#0e9f6e}
-.fw .foot{color:#8894a6;font-size:12px;margin-top:26px;text-align:center}
-"""
 
 
-def esc(value):
-    return escape(str(value if value is not None else ""))
+
 
 
 def _latest_two(con, key, source):
@@ -632,225 +414,29 @@ def _latest_two(con, key, source):
     return ts, rows, prev
 
 
-def _svg_chart(points, win_begin, win_end, spring="2027-01-22"):
-    if len(points) < 2:
-        return ""
-    W, H, L, R, T, B = 920, 300, 58, 18, 20, 46
-    d0 = date.fromisoformat(points[0][0])
-    d1 = date.fromisoformat(points[-1][0])
-    span = max((d1 - d0).days, 1)
-    prices = [p for _, p in points]
-    lo, hi = min(prices), max(prices)
-    pad = max(50, int((hi - lo) * 0.15))
-    lo2, hi2 = max(0, lo - pad), hi + pad
-
-    def x_of(s):
-        return L + (date.fromisoformat(s) - d0).days / span * (W - L - R)
-
-    def y_of(p):
-        return T + (1 - (p - lo2) / (hi2 - lo2)) * (H - T - B)
-
-    out = [f'<svg viewBox="0 0 {W} {H}" role="img" aria-label="价格走势">']
-    out.append(f'<rect x="{L}" y="{T}" width="{W - L - R}" height="{H - T - B}" fill="#fbfcfe" stroke="#e6ebf2"/>')
-    for i in range(5):
-        p = lo2 + (hi2 - lo2) * i / 4
-        y = y_of(p)
-        out.append(f'<line x1="{L}" y1="{y:.1f}" x2="{W - R}" y2="{y:.1f}" stroke="#eef2f7"/>')
-        out.append(f'<text x="{L - 8}" y="{y + 4:.1f}" text-anchor="end" class="tick">¥{int(round(p))}</text>')
-
-    win_start = max(d0, date.fromisoformat(win_begin))
-    win_end_d = min(d1, date.fromisoformat(win_end))
-    if win_end_d >= win_start:
-        x1, x2 = x_of(win_start.isoformat()), x_of(win_end_d.isoformat())
-        out.append(f'<rect x="{x1:.1f}" y="{T}" width="{max(x2 - x1, 2):.1f}" height="{H - T - B}" '
-                   f'fill="#f59e0b" opacity="0.08"/>')
-        out.append(f'<text x="{x1 + 4:.1f}" y="{T + 14}" class="bandlabel">监控窗口</text>')
-
-    try:
-        spring_d = date.fromisoformat(spring)
-        if d0 <= spring_d <= d1:
-            sx = x_of(spring)
-            out.append(f'<line x1="{sx:.1f}" y1="{T}" x2="{sx:.1f}" y2="{H - B}" '
-                       f'stroke="#e02424" stroke-dasharray="4 4" opacity="0.6"/>')
-            out.append(f'<text x="{sx + 4:.1f}" y="{T + 28}" class="spring">春运约 {spring_d.strftime("%m-%d")}</text>')
-    except ValueError:
-        pass
-
-    pts = " ".join(f"{x_of(d):.1f},{y_of(p):.1f}" for d, p in points)
-    out.append(f'<polyline points="{pts}" fill="none" stroke="#2f6bff" stroke-width="2"/>')
-    for d, p in points:
-        out.append(f'<circle cx="{x_of(d):.1f}" cy="{y_of(p):.1f}" r="2.6" fill="#2f6bff">'
-                   f'<title>{d} ¥{p}</title></circle>')
-
-    min_d, min_p = min(points, key=lambda item: item[1])
-    out.append(f'<circle cx="{x_of(min_d):.1f}" cy="{y_of(min_p):.1f}" r="5" fill="none" '
-               f'stroke="#0e9f6e" stroke-width="2"/>')
-    out.append(f'<text x="{x_of(min_d) + 8:.1f}" y="{y_of(min_p) - 8:.1f}" class="minlabel">'
-               f'最低 ¥{min_p}（{min_d[5:]}）</text>')
-
-    n = len(points)
-    step = max(1, n // 6)
-    for i in range(0, n, step):
-        if n - 1 - i < max(1, step // 2):
-            continue
-        d = points[i][0]
-        out.append(f'<text x="{x_of(d):.1f}" y="{H - B + 18}" text-anchor="middle" class="tickx">{d[5:]}</text>')
-    last = points[-1][0]
-    out.append(f'<text x="{x_of(last):.1f}" y="{H - B + 18}" text-anchor="middle" class="tickx">{last[5:]}</text>')
-    out.append("</svg>")
-    return "".join(out)
 
 
-def _route_section(route, key, con, cfg):
-    win = cfg["monitor_window"]
-    srcs = route.get("sources", ["tongcheng"])
-    names = [source_name(s) for s in srcs]
-    latest = {}
-    stamps = []
-    chart_points = []
-    for source in srcs:
-        ts, rows, prev = _latest_two(con, key, source)
-        if not ts:
-            continue
-        stamps.append(ts)
-        latest[source] = {r[0]: {"date": r[0], "week": week_cn(r[0]), "flightno": r[2],
-                                 "dep": clock(r[3]), "arr": clock(r[4]), "price": r[1],
-                                 "discount": discount_text(r[5])}
-                          for r in rows if win["begin"] <= r[0] <= win["end"]}
-        if source == "tongcheng":
-            chart_points = [(r[0], r[1]) for r in rows if r[0] >= date.today().isoformat()]
-
-    merged = merge_sources(latest)
-    ts_txt = max(stamps) if stamps else "—"
-    parts = [f'<section class="card"><div class="card-head"><h2>{esc(route["label"])}</h2>'
-             f'<span class="pill">{esc(route.get("tag", ""))}</span>'
-             f'<span class="snap">快照 {esc(ts_txt)}</span></div>']
-    if merged:
-        low_all = None
-        for m in merged.values():
-            p, winners = best_of(m, srcs)
-            if p is not None and (low_all is None or p < low_all[0]):
-                low_all = (p, winners, m["date"])
-        if low_all:
-            p, winners, d = low_all
-            who = "/".join(source_name(s) for s in winners)
-            parts.append(f'<p class="summary">窗口最低 <b>¥{p}</b>（{d[5:]} {week_cn(d)} · {who}），'
-                         f'总价约 <b>¥{est_total(route, p)}</b></p>')
-        parts.append('<table><thead><tr><th>日期</th><th>平台</th><th>航班</th><th>时刻</th>'
-                     '<th class="num">裸票价</th><th>折扣</th><th class="num">总价约</th><th>对比</th>'
-                     '</tr></thead><tbody>')
-        low_price = low_all[0] if low_all else None
-        tg_detail = latest.get("tongcheng", {})
-        for d, m in merged.items():
-            avail = [s for s in srcs if s in m["prices"]]
-            if not avail:
-                continue
-            minp = min(m["prices"][s] for s in avail)
-            tie = sum(1 for s in avail if m["prices"][s] == minp) > 1
-            first = True
-            for s in avail:
-                detail = latest.get(s, {}).get(d) or {}
-                fno = detail.get("flightno") or ""
-                dep = detail.get("dep") or ""
-                arr = detail.get("arr") or ""
-                disc = detail.get("discount") or ""
-                star = ""
-                if not fno and route.get("single_flight") and d in tg_detail:
-                    fb = tg_detail[d]
-                    fno, dep, arr, disc = (fb.get("flightno") or "", fb.get("dep") or "",
-                                           fb.get("arr") or "", fb.get("discount") or "")
-                    star = "*"
-                p = m["prices"][s]
-                if p == minp:
-                    cmp_txt = '<span class="tie">持平</span>' if tie else '<span class="tag">最低</span>'
-                else:
-                    cmp_txt = f'<span class="plus">+¥{p - minp}</span>'
-                row_cls = ' class="best"' if low_price is not None and p == low_price else ""
-                date_td = (f'<td rowspan="{len(avail)}">{d}<br>'
-                           f'<span class="wk">{m["week"]}</span></td>' if first else "")
-                first = False
-                if fno or dep:
-                    flight_td = f'<td>{esc(fno)}{star}</td><td>{esc(dep)} → {esc(arr)}</td>'
-                else:
-                    flight_td = '<td>—</td><td>—</td>'
-                parts.append(
-                    f'<tr{row_cls}>{date_td}<td>{esc(source_name(s))}</td>{flight_td}'
-                    f'<td class="num price">¥{p}</td><td>{esc(disc) or "—"}</td>'
-                    f'<td class="num">¥{est_total(route, p)}</td><td>{cmp_txt}</td></tr>')
-        parts.append('</tbody></table>')
-        extra_desc = f"票价 + 机建燃油约 ¥{route.get('surcharge', 200)}"
-        if route.get("connect_cost"):
-            extra_desc += f" + 动车约 ¥{route['connect_cost']}"
-        note_extra = ("带 * 的航班/时刻取自同程（该航线每日一班）；" if route.get("single_flight")
-                      else "— 表示该平台日历未提供航班明细；")
-        parts.append(f'<p class="note">总价约 = {extra_desc}；{note_extra}'
-                     f'各平台价格为当日渠道最低价，燃油费以出票时为准。</p>')
-    else:
-        parts.append('<p class="empty">窗口期内没有可用航班。</p>')
-
-    if chart_points:
-        chart = _svg_chart(chart_points, win["begin"], win["end"])
-        if chart:
-            parts.append('<p class="note">曲线：同程整季每日最低价</p>')
-            parts.append(chart)
-    parts.append("</section>")
-    return "".join(parts)
 
 
-def _alerts_section(con, cfg):
-    rows = con.execute(
-        "SELECT route, source, fly_date, kind, price, sent_at FROM alerts "
-        "ORDER BY id DESC LIMIT 14").fetchall()
-    parts = ['<section class="card"><div class="card-head"><h2>最近提醒</h2></div>']
-    if not rows:
-        parts.append('<p class="empty">暂无提醒记录。首次运行只记录基线，之后价格变化才会提醒。</p>')
-    else:
-        labels = {route_key(r): r["label"] for r in cfg["routes"]}
-        parts.append('<table><thead><tr><th>时间</th><th>航线</th><th>来源</th><th>日期</th>'
-                     '<th>类型</th><th class="num">价格</th></tr></thead><tbody>')
-        for key, source, fly_date, kind, p, sent in rows:
-            price_txt = f"¥{p}" if kind != "gone" else "—"
-            parts.append(
-                f'<tr><td>{esc(sent)}</td><td>{esc(labels.get(key, key))}</td>'
-                f'<td>{esc(source_name(source))}</td><td>{esc(fly_date)}</td>'
-                f'<td>{esc(KIND_LABEL.get(kind, kind))}</td><td class="num">{price_txt}</td></tr>')
-        parts.append('</tbody></table>')
-    parts.append("</section>")
-    return "".join(parts)
 
 
-def build_report(cfg, con):
-    now = datetime.now().strftime("%Y-%m-%d %H:%M")
-    win = cfg["monitor_window"]
-    content = [
-        f'<div class="fw"><header><h1>机票监控看板</h1>'
-        f'<div class="meta">更新 {now} · 数据源 同程 + 携程 · 监控窗口 {win["begin"]} ~ {win["end"]} · '
-        f'提醒阈值 ¥{cfg["rules"]["below_price"]} / 单日降幅 ≥{int(cfg["rules"]["drop_pct"] * 100)}%</div></header>'
-    ]
-    for route in cfg["routes"]:
-        if not route.get("enabled", True):
-            continue
-        content.append(_route_section(route, route_key(route), con, cfg))
-    content.append(_alerts_section(con, cfg))
-    content.append('<p class="foot">flight-watch · 自用工具 · 各平台价格均为其渠道展示价，以实际下单为准</p></div>')
-    body = "".join(content)
-    fragment = f"<style>{CSS}</style>{body}"
-    full = ('<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">'
-            '<meta name="viewport" content="width=device-width,initial-scale=1">'
-            f'<title>机票监控看板</title><style>{CSS}</style></head><body style="margin:0;background:#f4f6fa">'
-            f'{body}</body></html>')
-    return full, fragment
 
 
-def write_report(cfg, con, config_dir):
-    full, fragment = build_report(cfg, con)
-    path = config_dir / "report.html"
-    path.write_text(full, encoding="utf-8")
-    (config_dir / "report_fragment.html").write_text(fragment, encoding="utf-8")
-    return path
 
 
 # ---------- 命令 ----------
+
+def _refresh_local_board(config_dir):
+    """统一刷新内联数据看板 docs/local.html（不再维护旧版 report.html 两套样式）。"""
+    docs_dir = Path(config_dir) / "docs"
+    if not (docs_dir / "data.json").exists():
+        log(f"\n提示：{docs_dir / 'data.json'} 尚不存在（新架构看板由 web_fetch.py 生成）。"
+            f"可运行 python web_fetch.py 或在控制台点「立即抓取」后查看 local.html；本次控制台与 SQLite 历史已更新。")
+        return None
+    p = render_inline_board(docs_dir=docs_dir)
+    log(f"\n统一本地看板已刷新：{p}")
+    return p
+
 
 def cmd_once(cfg, config_dir, no_push):
     con, db_path = db_connect(cfg, config_dir)
@@ -860,7 +446,7 @@ def cmd_once(cfg, config_dir, no_push):
     for route in cfg["routes"]:
         if not route.get("enabled", True):
             continue
-        key = route_key(route)
+        key = domain_rules.route_key(route)
         srcs = route.get("sources", ["tongcheng"])
         latest = {}
         all_alerts = []
@@ -885,22 +471,21 @@ def cmd_once(cfg, config_dir, no_push):
                     log(f"  未知数据源 {source}，跳过")
                     continue
             except Exception as e:  # noqa: BLE001
-                log(f"  [{source_name(source)}] {e}")
+                log(f"  [{domain_rules.source_name(source)}] {e}")
                 continue
             n = store_rows(con, key, source, fetched_at, data)
-            log(f"  {route['label']} / {source_name(source)}：入库 {n} 条")
+            log(f"  {route['label']} / {domain_rules.source_name(source)}：入库 {n} 条")
             window, alerts = analyze_route(con, route, source, data, fetched_at, cfg)
             latest[source] = window
             all_alerts.extend(alerts)
 
-        merged = merge_sources(latest)
+        merged = domain_rules.merge_sources(latest)
         log(fmt_console(route, merged, all_alerts, cfg))
         if merged or all_alerts:
             results.append((route, merged, all_alerts))
 
-    report_path = write_report(cfg, con, config_dir)
-    log(f"\n看板已生成：{report_path}")
     con.close()
+    report_path = _refresh_local_board(config_dir)
     if results:
         text = fmt_push(results, cfg)
         has_alerts = any(a for _, _, a in results)
@@ -914,7 +499,7 @@ def cmd_report(cfg, config_dir):
     for route in cfg["routes"]:
         if not route.get("enabled", True):
             continue
-        key = route_key(route)
+        key = domain_rules.route_key(route)
         srcs = route.get("sources", ["tongcheng"])
         latest = {}
         for source in srcs:
@@ -923,14 +508,12 @@ def cmd_report(cfg, config_dir):
                 continue
             win = cfg["monitor_window"]
             latest[source] = {r[0]: {"date": r[0], "week": week_cn(r[0]), "flightno": r[2],
-                                     "dep": clock(r[3]), "arr": clock(r[4]), "price": r[1],
-                                     "discount": discount_text(r[5])}
+                                     "dep": domain_rules.clock(r[3]), "arr": domain_rules.clock(r[4]), "price": r[1],
+                                     "discount": domain_rules.discount_text(r[5])}
                               for r in rows if win["begin"] <= r[0] <= win["end"]}
-        log(fmt_console(route, merge_sources(latest), [], cfg))
-    path = write_report(cfg, con, config_dir)
-    log(f"\n看板已生成：{path}")
+        log(fmt_console(route, domain_rules.merge_sources(latest), [], cfg))
     con.close()
-    return path
+    return _refresh_local_board(config_dir)
 
 
 def cmd_history(cfg, config_dir, key, fly_date):
@@ -940,14 +523,20 @@ def cmd_history(cfg, config_dir, key, fly_date):
         "WHERE route=? AND fly_date=? ORDER BY source, fetched_at", (key, fly_date))
     log(f"{key} {fly_date} 的历史：")
     for source, ts, p, fno in rows:
-        log(f"  [{source_name(source)}] {ts}  ¥{p}  {fno or ''}")
+        log(f"  [{domain_rules.source_name(source)}] {ts}  ¥{p}  {fno or ''}")
     con.close()
+
+
+def render_inline_board(data=None, docs_dir=None, out_path=None):
+    """把 data.json 内联进 docs/index.html，生成双击即可打开的本地看板 local.html。"""
+    return board.render_inline_board(data=data, docs_dir=docs_dir, out_path=out_path)
 
 
 def main():
     ap = argparse.ArgumentParser(description="机票价格监控（多平台）")
     ap.add_argument("--config", default=str(BASE_DIR / "config.json"))
     ap.add_argument("--report", action="store_true", help="只看本地最新快照")
+    ap.add_argument("--board", action="store_true", help="生成/刷新内联数据的完整本地看板 docs/local.html")
     ap.add_argument("--history", nargs=2, metavar=("ROUTE", "DATE"),
                     help="查看价格历史，如 HGH-YLX 2027-01-28")
     ap.add_argument("--no-push", action="store_true", help="本次只打印不推送")
@@ -958,6 +547,13 @@ def main():
     cfg_path = Path(args.config)
     cfg = load_config(cfg_path)
     config_dir = cfg_path.resolve().parent
+
+    if args.board:
+        p = render_inline_board()
+        log(f"本地看板已生成：{p}")
+        if args.open:
+            webbrowser.open(p.as_uri())
+        return
 
     if args.test_push:
         text = ("### 机票监控测试\n\n收到这条消息说明推送配置成功了。\n\n"

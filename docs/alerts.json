@@ -1,5 +1,113 @@
 [
  {
+  "ts": "2026-12-29T17:03:02",
+  "route": "ZUH-PEK",
+  "source": "tongcheng",
+  "date": "2027-02-02",
+  "kind": "drop",
+  "price": 779,
+  "desc": "较上次下降 ¥98（原 ¥877）"
+ },
+ {
+  "ts": "2026-12-29T17:03:02",
+  "route": "ZUH-PEK",
+  "source": "tongcheng",
+  "date": "2027-02-02",
+  "kind": "target",
+  "price": 779,
+  "desc": "低于目标价 ¥1000"
+ },
+ {
+  "ts": "2026-12-29T16:33:01",
+  "route": "ZUH-PEK",
+  "source": "tongcheng",
+  "date": "2027-02-04",
+  "kind": "drop",
+  "price": 676,
+  "desc": "较上次下降 ¥103（原 ¥779）"
+ },
+ {
+  "ts": "2026-12-29T16:33:01",
+  "route": "ZUH-PEK",
+  "source": "tongcheng",
+  "date": "2027-02-04",
+  "kind": "target",
+  "price": 676,
+  "desc": "低于目标价 ¥1000"
+ },
+ {
+  "ts": "2026-12-29T16:03:55",
+  "route": "ZUH-SJW",
+  "source": "ctrip",
+  "date": "2027-02-04",
+  "kind": "target",
+  "price": 1020,
+  "desc": "低于目标价 ¥1200"
+ },
+ {
+  "ts": "2026-12-29T16:03:55",
+  "route": "ZUH-SJW",
+  "source": "ctrip",
+  "date": "2027-02-03",
+  "kind": "target",
+  "price": 1120,
+  "desc": "低于目标价 ¥1200"
+ },
+ {
+  "ts": "2026-12-29T14:41:09",
+  "route": "ZUH-PEK",
+  "source": "tongcheng",
+  "date": "2027-02-03",
+  "kind": "target",
+  "price": 890,
+  "desc": "低于目标价 ¥1000"
+ },
+ {
+  "ts": "2026-12-29T14:41:09",
+  "route": "ZUH-PEK",
+  "source": "tongcheng",
+  "date": "2027-02-02",
+  "kind": "target",
+  "price": 877,
+  "desc": "低于目标价 ¥1000"
+ },
+ {
+  "ts": "2026-12-29T14:36:57",
+  "route": "HGH-YLX",
+  "source": "ctrip",
+  "date": "2027-01-28",
+  "kind": "gone",
+  "price": 0,
+  "desc": "该日期已查不到航班（可能售罄或调整）"
+ },
+ {
+  "ts": "2026-12-29T14:36:57",
+  "route": "HGH-YLX",
+  "source": "ctrip",
+  "date": "2027-01-26",
+  "kind": "low_pct",
+  "price": 1100,
+  "desc": "进入历史低分位（分位 0%，越低越便宜）"
+ },
+ {
+  "ts": "2026-12-29T14:36:57",
+  "route": "HGH-YLX",
+  "source": "tongcheng",
+  "date": "2027-01-28",
+  "kind": "low_pct",
+  "price": 1099,
+  "desc": "进入历史低分位（分位 0%，越低越便宜）"
+ },
+ {
+  "ts": "2026-12-29T14:36:57",
+  "route": "HGH-YLX",
+  "source": "tongcheng",
+  "date": "2027-01-23",
+  "kind": "low_pct",
+  "price": 929,
+  "desc": "进入历史低分位（分位 0%，越低越便宜）"
+ },
+ {
   "ts": "2026-12-29T11:20:18",
   "route": "HGH-NNG",
   "source": "ctrip",

@@ -2,9 +2,28 @@ name: update-prices
 
 on:
   schedule:
-    # 避开整点高峰：GitHub 会在高负载时延迟甚至丢弃 schedule 事件
-    - cron: "7,27,47 * * * *"
+    # 借鉴原版 24h 覆盖优点并兼顾防风控：白天（北京时间 08:09–23:39）每 30 分钟一次；
+    # 夜间（北京时间 00:19–07:19）降为每小时一次，消除凌晨 8 小时放票盲区（分钟 9/39/19 均避开整点高峰）。
+    - cron: "9,39 0-15 * * *"
+    - cron: "19 16-23 * * *"
   workflow_dispatch:
+    inputs:
+      begin_date:
+        description: "临时监控开始日期 YYYY-MM-DD（留空用 config.json）"
+        required: false
+        type: string
+      end_date:
+        description: "临时监控结束日期 YYYY-MM-DD（留空用 config.json）"
+        required: false
+        type: string
+      from_city:
+        description: "临时把所有启用航线出发地改为该城市（中文或三字码，如 珠海 / ZUH）"
+        required: false
+        type: string
+      pairs:
+        description: "临时指定航线（优先于出发地），逗号分隔如 ZUH-HGH,HGH-YLX"
+        required: false
+        type: string
 
 permissions:
   contents: write
@@ -29,6 +48,11 @@ jobs:
       - name: Fetch prices
         env:
           PUSHPLUS_TOKEN: ${{ secrets.PUSHPLUS_TOKEN }}
+          WECOM_WEBHOOK: ${{ secrets.WECOM_WEBHOOK }}
+          FW_BEGIN_DATE: ${{ inputs.begin_date }}
+          FW_END_DATE: ${{ inputs.end_date }}
+          FW_FROM: ${{ inputs.from_city }}
+          FW_PAIRS: ${{ inputs.pairs }}
         run: python web_fetch.py
 
       - name: Commit data
@@ -36,6 +60,7 @@ jobs:
           git config user.name "flight-watch-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add docs/data.json docs/history.jsonl docs/alerts.json
+          [ -f docs/source_cooldown.json ] && git add docs/source_cooldown.json || true
           if git diff --cached --quiet; then
             echo "no changes"
           else

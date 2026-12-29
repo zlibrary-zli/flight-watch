@@ -1,0 +1,190 @@
+# -*- coding: utf-8 -*-
+"""纯函数领域规则：不碰网络、文件、数据库，本地 CLI 与网页抓取共用同一口径。"""
+from __future__ import annotations
+
+from datetime import date, datetime, timedelta, timezone
+
+WEEK_CN = "一二三四五六日"
+SOURCE_NAMES = {"tongcheng": "同程", "ctrip": "携程"}
+
+
+def source_name(source):
+    return SOURCE_NAMES.get(source, source)
+
+
+def week_cn(iso_date):
+    return "周" + WEEK_CN[date.fromisoformat(iso_date).weekday()]
+
+
+def est_total(route, price):
+    return price + int(route.get("surcharge", 200) or 0) + int(route.get("connect_cost", 0) or 0)
+
+
+def price_percentile(hist_prices, cur_price):
+    """当前价格在历史报价序列中的分位（数值越低越便宜）。
+
+    分位定义：历史报价中严格低于当前价的比例(%)，0 表示低于全部历史记录、100 表示高于全部历史记录。
+    样本数少于 5 个时不返回分位（pct 为 None，避免小样本误导），但仍返回历史最低裸票价 hist_min。
+    返回 (pct_rank 或 None, hist_min 或 None)。
+    """
+    vals = [p for p in (hist_prices or []) if isinstance(p, (int, float)) and p > 0]
+    if not vals:
+        return None, None
+    hist_min = min(vals)
+    if len(vals) < 5 or not isinstance(cur_price, (int, float)):
+        return None, hist_min
+    pct = round(100.0 * sum(1 for v in vals if v < cur_price) / len(vals))
+    return max(0, min(100, pct)), hist_min
+
+
+def match_low_percentile(pct_rank, threshold):
+    """是否达到历史低分位提醒条件（如 threshold=20 表示分位 <=20%，属于历史便宜区间）。"""
+    return pct_rank is not None and pct_rank <= float(threshold)
+
+
+def merge_sources(latest):
+    """{source: window_dict} -> {date: {prices: {source: price}, ...}}"""
+    merged = {}
+    for source, window in latest.items():
+        for d, it in window.items():
+            m = merged.setdefault(d, {"date": d, "week": it["week"], "flightno": it["flightno"],
+                                      "dep": it["dep"], "arr": it["arr"],
+                                      "prices": {}, "discounts": {}})
+            m["prices"][source] = it["price"]
+            if it["discount"]:
+                m["discounts"][source] = it["discount"]
+            if source == "tongcheng":
+                m.update({"week": it["week"], "flightno": it["flightno"],
+                          "dep": it["dep"], "arr": it["arr"]})
+    return dict(sorted(merged.items()))
+
+
+def best_of(merged_item, sources):
+    avail = [(merged_item["prices"][s], s) for s in sources if s in merged_item["prices"]]
+    if not avail:
+        return None, []
+    low = min(p for p, _ in avail)
+    return low, [s for p, s in avail if p == low]
+
+
+def parse_price(value):
+    try:
+        p = int(round(float(value)))
+    except (TypeError, ValueError):
+        return None
+    return p if p > 0 else None  # 0 价是接口空值/占位，不当真实报价
+
+
+def discount_text(value):
+    try:
+        d = float(value)
+    except (TypeError, ValueError):
+        return ""
+    if d > 10:
+        d = d / 10.0
+    return f"{d:.1f}折"
+
+
+def clock(value):
+    if not value:
+        return ""
+    parts = str(value).split()
+    return parts[-1][:5] if parts else ""
+
+
+def route_key(route):
+    return f"{route['from']}-{route['to']}"
+
+
+def minutes_between(dep, arr):
+    """起飞/到达（"YYYY-MM-DD HH:MM"）算时长分钟数；解析不了返回 None。"""
+    try:
+        d1 = datetime.strptime(dep, "%Y-%m-%d %H:%M")
+        d2 = datetime.strptime(arr, "%Y-%m-%d %H:%M")
+        return int((d2 - d1).total_seconds() // 60)
+    except (ValueError, TypeError):
+        return None
+
+
+def is_tongcheng_direct(route, r, cfg):
+    """同程条目是否直飞：经停/中转时长为 0、单一航班号、时长不超阈值。"""
+    if r.get("lowestflyspan") not in (0, None, "0", ""):
+        return False
+    fno = str(r.get("flightno") or "").strip()
+    if not fno or any(sep in fno for sep in ("/", "+", " ", ",")):
+        return False
+    max_min = route.get("max_direct_minutes", cfg["rules"].get("max_direct_minutes", 360))
+    mins = minutes_between(r.get("flytime"), r.get("arrtime"))
+    return not (mins is not None and mins > max_min)
+
+
+def classify_ctrip(window, ref_window, cfg):
+    """携程不返回航班信息：比同程同日直飞价低出一截，就按中转处理（宁可保守）。"""
+    gap = cfg["rules"].get("transit_gap_pct", 0.10)
+    for d, it in window.items():
+        ref = ref_window.get(d)
+        if ref and ref.get("direct"):
+            it["direct"] = not (it["price"] < ref["price"] * (1 - gap))
+        else:
+            it["direct"] = True  # 没有可核对的直飞基准，暂按直飞处理
+
+
+def match_target(price, below):
+    return price <= below
+
+
+def match_drop(prev_p, p, rules):
+    """较上次降价：降幅比例与绝对额同时达标（保留 prev_p > p 严格方向判断）。"""
+    drop_min = rules.get("drop_min", 0)
+    return prev_p is not None and prev_p > p and p <= prev_p * (1 - rules["drop_pct"]) and (prev_p - p) >= drop_min
+
+
+def match_rise(prev_p, p, rules):
+    """较上次涨价：涨幅比例与绝对额同时达标。"""
+    rise_pct = rules.get("rise_pct")
+    rise_min = rules.get("rise_min", 0)
+    return bool(rise_pct and prev_p is not None and p >= prev_p * (1 + rise_pct) and (p - prev_p) >= rise_min)
+
+
+def ctrip_date_ms(value):
+    """携程时间戳（形如 /Date(176...)/）转北京日期字符串。"""
+    try:
+        ms = int(str(value).split("(")[1].split("+")[0])
+        return datetime.fromtimestamp(ms / 1000, tz=timezone(timedelta(hours=8))).date().isoformat()
+    except Exception:  # noqa: BLE001
+        return None
+
+
+
+REPEATABLE_DROP_KINDS = ("target", "drop", "low", "low_pct")
+
+
+def should_emit_alert(kind, price, prev_prices, seen_this_run=False):
+    """提醒去重口径：同轮同一 (航线,日期,类型) 只发一次；跨轮同价不重复。
+
+    原版一旦 (route,date,kind) 提醒过就永不重发，会把后来降得更低的票漏掉。
+    改进：降价类只在跌破「历史已提醒最低价」时再发；rise 只在突破「历史已提醒最高价」时再发；
+    gone 等事件类同航线同日期仍只发一次。prev_prices 为该键历史已提醒价格列表。
+    """
+    if seen_this_run:
+        return False
+    raw_list = list(prev_prices or [])
+    if not raw_list:
+        return True
+    prices = []
+    for x in raw_list:
+        try:
+            fx = float(x)
+        except (TypeError, ValueError):
+            continue
+        if fx > 0:
+            prices.append(fx)
+    if kind == "rise" and prices:
+        pass
+    elif kind in REPEATABLE_DROP_KINDS and not prices:
+        return True
+    if kind in REPEATABLE_DROP_KINDS:
+        return bool(price and price > 0 and price < min(prices))
+    if kind == "rise":
+        return bool(price is not None and price > max(prices))
+    return False

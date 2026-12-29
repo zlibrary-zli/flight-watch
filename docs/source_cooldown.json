@@ -1,0 +1,10 @@
+{
+ "tongcheng": {
+  "consec_fail": 0,
+  "cooldown_until": 0
+ },
+ "ctrip": {
+  "consec_fail": 0,
+  "cooldown_until": 0
+ }
+}

@@ -14,12 +14,15 @@ import bisect
 import json
 import os
 import sys
+import time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent
 sys.path.insert(0, str(BASE_DIR))
 import watch  # noqa: E402  复用抓取器与格式工具
+from flight_core import config as config_tool, rules as domain_rules, notify, sources as source_http  # noqa: E402
+from flight_core.airports import city_name, all_city_map  # noqa: E402
 
 DOCS = BASE_DIR / "docs"
 LOOKBACK_DAYS = 60
@@ -48,39 +51,6 @@ def load_jsonl(path):
 
 def save_json(path, obj):
     path.write_text(json.dumps(obj, ensure_ascii=False, indent=1), encoding="utf-8")
-
-
-def _minutes(dep, arr):
-    """起飞/到达（"YYYY-MM-DD HH:MM"）算时长分钟数；解析不了返回 None。"""
-    try:
-        d1 = datetime.strptime(dep, "%Y-%m-%d %H:%M")
-        d2 = datetime.strptime(arr, "%Y-%m-%d %H:%M")
-        return int((d2 - d1).total_seconds() // 60)
-    except (ValueError, TypeError):
-        return None
-
-
-def _tongcheng_direct(route, r, cfg):
-    """同程条目是否直飞：经停/中转时长为 0、单一航班号、时长不超阈值。"""
-    if r.get("lowestflyspan") not in (0, None, "0", ""):
-        return False
-    fno = str(r.get("flightno") or "").strip()
-    if not fno or any(sep in fno for sep in ("/", "+", " ", ",")):
-        return False
-    max_min = route.get("max_direct_minutes", cfg["rules"].get("max_direct_minutes", 360))
-    mins = _minutes(r.get("flytime"), r.get("arrtime"))
-    return not (mins is not None and mins > max_min)
-
-
-def _classify_ctrip(window, ref_window, cfg):
-    """携程不返回航班信息：比同程同日直飞价低出一截，就按中转处理（宁可保守）。"""
-    gap = cfg["rules"].get("transit_gap_pct", 0.10)
-    for d, it in window.items():
-        ref = ref_window.get(d)
-        if ref and ref.get("direct"):
-            it["direct"] = not (it["price"] < ref["price"] * (1 - gap))
-        else:
-            it["direct"] = True  # 没有可核对的直飞基准，暂按直飞处理
 
 
 def _ts_seconds(ts):
@@ -132,8 +102,11 @@ def _cover_days(entries):
     return len({h["ts"][:10] for h in entries})
 
 
-def main():
-    cfg = watch.load_config(BASE_DIR / "config.json")
+def _run_fetch():
+    base_cfg = watch.load_config(BASE_DIR / "config.json")
+    cfg, cfg_notes = config_tool.apply_env_overrides(base_cfg, today=now_cn().date())
+    for n in cfg_notes:
+        print(f"[配置] {n}")
     DOCS.mkdir(exist_ok=True)
     ts = now_cn().isoformat(timespec="seconds")
     history = [h for h in load_jsonl(DOCS / "history.jsonl") if h.get("price", 0) > 0]
@@ -143,7 +116,7 @@ def main():
     # 0 价是接口空值，历史上误触发过假提醒，加载时清掉
     alerts_log = [a for a in alerts_log if a.get("kind") == "gone" or a.get("price", 0) > 0]
     # 单航班航线：携程在非直飞日只给中转组合价，历史和提醒里的这类记录一并清掉
-    single = {watch.route_key(r) for r in cfg["routes"] if r.get("single_flight")}
+    single = {domain_rules.route_key(r) for r in cfg["routes"] if r.get("single_flight")}
     direct_pairs = {(h["route"], h["date"]) for h in history if h["source"] == "tongcheng"}
     history = [h for h in history
                if not (h["route"] in single and h["source"] == "ctrip"
@@ -164,6 +137,22 @@ def main():
     # 提醒去重：按 航线+日期+类型 聚合，同一航线同一天同一类型只发一条
     #（避免两个平台各发一遍、"新低"随价格反复触发）
     alert_keys = {(a["route"], a["date"], a["kind"]) for a in alerts_log}
+    seen_alert_keys = set()
+    prev_alert_prices = {}
+    for _a in alerts_log:
+        _pk = (_a.get("route"), _a.get("date"), _a.get("kind"))
+        if all(_pk):
+            prev_alert_prices.setdefault(_pk, []).append(_a.get("price") or 0)
+
+    def emit_alert(k, price):
+        """同一轮内同键只发一次；跨轮仅在更低价/更高涨幅等有效变化时再次提醒。"""
+        if not domain_rules.should_emit_alert(
+                k[2], price, prev_alert_prices.get(k), k in seen_alert_keys):
+            return False
+        seen_alert_keys.add(k)
+        alert_keys.add(k)
+        prev_alert_prices.setdefault(k, []).append(price)
+        return True
 
     prev_routes = {}
     prev_push = {}
@@ -180,7 +169,11 @@ def main():
 
     out = {
         "generated_at": ts,
+        "brand": cfg.get("brand_name") or "飞比",
+        "site_url": (cfg.get("site_url") or "").strip(),
         "window": cfg["monitor_window"],
+        "cities": all_city_map(),
+        "config_template": config_tool.clean_for_save(cfg),
         "below_price": cfg["rules"]["below_price"],
         "lookback_days": cfg["rules"].get("lookback_days", 60),
         "low_min_cover_days": cfg["rules"].get("low_min_cover_days", 7),
@@ -191,15 +184,22 @@ def main():
         "push_state": dict(prev_push),
         "runs": [],
     }
+    cooldown_path = DOCS / "source_cooldown.json"
+    cooldown_state = json.loads(cooldown_path.read_text(encoding="utf-8")) if cooldown_path.exists() else {}
+    fp = cfg.get("fetch_policy") or {}
+    cooling = source_http.source_cooldown_snapshot(cooldown_state, time.time())
+    out["cooldown"] = cooling
+    src_stats = {"tongcheng": {"ok": 0, "fail": 0}, "ctrip": {"ok": 0, "fail": 0}}
+    logged_cooldown = set()
+
     new_history = []
     new_alerts = []
     failures = []
-    rise_pct = cfg["rules"].get("rise_pct")
 
     for route in cfg["routes"]:
         if not route.get("enabled", True):
             continue
-        key = watch.route_key(route)
+        key = domain_rules.route_key(route)
         srcs = route.get("sources", ["tongcheng"])
         below = route.get("below_price", cfg["rules"]["below_price"])
         latest = {}
@@ -207,7 +207,14 @@ def main():
         seen = {}
 
         for source in srcs:
+            if cooling.get(source, 0) > 0:
+                if source not in logged_cooldown:
+                    logged_cooldown.add(source)
+                    print(f"[防风控退避] {domain_rules.source_name(source)} 接口处于冷却期（约剩 {cooling[source]} 分钟），"
+                          f"本次自动跳过该源，优先用其他源数据，冷却结束后自动恢复")
+                continue
             try:
+                source_http.polite_sleep(fp.get("polite_min_s", 1.5), fp.get("polite_max_s", 3.5))
                 if source == "tongcheng":
                     raw = watch.fetch_tongcheng(route, cfg)
                     tongcheng_dates = {r.get("flydate") for r in raw if r.get("flydate")}
@@ -226,8 +233,11 @@ def main():
                            and (not direct or r["flydate"] in direct)]
                 else:
                     continue
+                src_stats[source]["ok"] += 1
             except Exception as e:  # noqa: BLE001
-                print(f"[{watch.source_name(source)}] {e}")
+                if source in src_stats:
+                    src_stats[source]["fail"] += 1
+                print(f"[{domain_rules.source_name(source)}] {e}")
                 failures.append({"route": key, "source": source, "error": str(e)})
                 continue
 
@@ -235,21 +245,21 @@ def main():
             seen[source] = {r.get("flydate") for r in raw if r.get("flydate")}
             for r in raw:
                 d = r.get("flydate")
-                p = watch.parse_price(r.get("price"))
+                p = domain_rules.parse_price(r.get("price"))
                 if not d or p is None:
                     continue
                 window[d] = {
                     "date": d,
-                    "week": r.get("week") or watch.week_cn(d),
+                    "week": r.get("week") or domain_rules.week_cn(d),
                     "flightno": r.get("flightno", ""),
-                    "dep": watch.clock(r.get("flytime")),
-                    "arr": watch.clock(r.get("arrtime")),
+                    "dep": domain_rules.clock(r.get("flytime")),
+                    "arr": domain_rules.clock(r.get("arrtime")),
                     "price": p,
-                    "discount": watch.discount_text(r.get("discount")),
-                    "direct": _tongcheng_direct(route, r, cfg) if source == "tongcheng" else True,
+                    "discount": domain_rules.discount_text(r.get("discount")),
+                    "direct": domain_rules.is_tongcheng_direct(route, r, cfg) if source == "tongcheng" else True,
                 }
             if source == "ctrip":
-                _classify_ctrip(window, latest.get("tongcheng", {}), cfg)
+                domain_rules.classify_ctrip(window, latest.get("tongcheng", {}), cfg)
             if window:
                 latest[source] = window
 
@@ -271,28 +281,21 @@ def main():
                     continue  # 中转价不参与提醒
                 p = it["price"]
                 if not baseline:
-                    if p <= below:
+                    if domain_rules.match_target(p, below):
                         k = (key, d, "target")
-                        if k not in alert_keys:
-                            alert_keys.add(k)
+                        if emit_alert(k, p):
                             new_alerts.append({"ts": ts, "route": key, "source": source, "date": d,
                                                "kind": "target", "price": p,
                                                "desc": f"低于目标价 ¥{below}"})
-                    drop_min = cfg["rules"].get("drop_min", 0)
-                    if d in prev and prev[d] > p and p <= prev[d] * (1 - cfg["rules"]["drop_pct"]) \
-                            and (prev[d] - p) >= drop_min:
+                    if domain_rules.match_drop(prev.get(d), p, cfg["rules"]):
                         k = (key, d, "drop")
-                        if k not in alert_keys:
-                            alert_keys.add(k)
+                        if emit_alert(k, p):
                             new_alerts.append({"ts": ts, "route": key, "source": source, "date": d,
                                                "kind": "drop", "price": p,
                                                "desc": f"较上次下降 ¥{prev[d] - p}（原 ¥{prev[d]}）"})
-                    rise_min = cfg["rules"].get("rise_min", 0)
-                    if rise_pct and d in prev and p >= prev[d] * (1 + rise_pct) \
-                            and (p - prev[d]) >= rise_min:
+                    if domain_rules.match_rise(prev.get(d), p, cfg["rules"]):
                         k = (key, d, "rise")
-                        if k not in alert_keys:
-                            alert_keys.add(k)
+                        if emit_alert(k, p):
                             new_alerts.append({"ts": ts, "route": key, "source": source, "date": d,
                                                "kind": "rise", "price": p,
                                                "desc": f"较上次上涨 ¥{p - prev[d]}（原 ¥{prev[d]}）"})
@@ -302,10 +305,17 @@ def main():
                     if _cover_days(d_entries) >= cfg["rules"].get("low_min_cover_days", 7) \
                             and low_rows and p < min(low_rows):
                         k = (key, d, "low")
-                        if k not in alert_keys:
-                            alert_keys.add(k)
+                        if emit_alert(k, p):
                             new_alerts.append({"ts": ts, "route": key, "source": source, "date": d,
                                                "kind": "low", "price": p, "desc": "近段历史新低"})
+                    if len(low_rows) >= 5 and _cover_days(d_entries) >= cfg["rules"].get("low_min_cover_days", 7):
+                        pct_h, _ = domain_rules.price_percentile(low_rows, p)
+                        if domain_rules.match_low_percentile(pct_h, cfg["rules"].get("alert_percentile", 20)):
+                            k = (key, d, "low_pct")
+                            if emit_alert(k, p):
+                                new_alerts.append({"ts": ts, "route": key, "source": source, "date": d,
+                                                   "kind": "low_pct", "price": p,
+                                                   "desc": f"进入历史低分位（分位 {pct_h}%，越低越便宜）"})
 
             if not baseline and window:  # 本次该来源没拿到任何数据，不能当成"航班消失"
                 today = now_cn().date().isoformat()
@@ -315,14 +325,13 @@ def main():
                     if not (win["begin"] <= d <= win["end"]):
                         continue
                     k = (key, d, "gone")
-                    if k not in alert_keys:
-                        alert_keys.add(k)
+                    if emit_alert(k, 0):
                         new_alerts.append({"ts": ts, "route": key, "source": source, "date": d,
                                            "kind": "gone", "price": 0,
                                            "desc": "该日期已查不到航班（可能售罄或调整）"})
 
         # ---- 组装页面数据（只保留监控窗口内的日期）----
-        merged = {d: m for d, m in watch.merge_sources(latest).items()
+        merged = {d: m for d, m in domain_rules.merge_sources(latest).items()
                   if cfg["monitor_window"]["begin"] <= d <= cfg["monitor_window"]["end"]}
         days = []
         for d, m in merged.items():
@@ -341,9 +350,9 @@ def main():
                     fno, dep, arr, disc = fb["flightno"], fb["dep"], fb["arr"], fb.get("discount", "")
                     star = "*"
                 offers.append({
-                    "source": s, "name": watch.source_name(s),
+                    "source": s, "name": domain_rules.source_name(s),
                     "price": m["prices"][s],
-                    "total": watch.est_total(route, m["prices"][s]),
+                    "total": domain_rules.est_total(route, m["prices"][s]),
                     "flightno": fno, "dep": dep, "arr": arr,
                     "discount": disc, "star": star,
                     "transit": not det.get("direct", True),
@@ -369,14 +378,14 @@ def main():
             suspect = len(offers) > 1 and all_min <= all_max * 0.65
             days.append({
                 "date": d, "week": m["week"], "offers": offers,
-                "min": minp, "total_min": watch.est_total(route, minp),
+                "min": minp, "total_min": domain_rules.est_total(route, minp),
                 "min_sources": winners,
                 "suspect": suspect,
                 "has_transit": bool(transit_offers),
                 "transit_min": transit_min,
                 "transit_deal": transit_deal,
                 "summary": f"窗口最低 ¥{minp}（{d[5:]} {m['week']} · {'/'.join(winners)}），"
-                           f"总价约 ¥{watch.est_total(route, minp)}",
+                           f"总价约 ¥{domain_rules.est_total(route, minp)}",
             })
 
         for source, window in latest.items():
@@ -384,12 +393,22 @@ def main():
                 if not it.get("direct", True):
                     continue  # 中转价不进历史，避免污染走势与近 60 天区间
                 new_history.append({"ts": ts, "route": key, "source": source,
-                                    "date": d, "price": it["price"], "direct": True})
+                                    "date": d, "price": it["price"], "direct": True,
+                                    "flightno": it.get("flightno") or "",
+                                    "dep": it.get("dep") or "",
+                                    "arr": it.get("arr") or "",
+                                    "discount": it.get("discount") or "",
+                                    "surcharge": int(route.get("surcharge", 200) or 200),
+                                    "connect_cost": int(route.get("connect_cost", 0) or 0)})
 
         if days:
             out["routes"].append({
                 "key": key,
                 "label": route["label"],
+                "from": route["from"],
+                "to": route["to"],
+                "from_name": city_name(route["from"]),
+                "to_name": city_name(route["to"]),
                 "tag": route.get("tag", ""),
                 "note": route.get("connect_note", ""),
                 "connect_cost": route.get("connect_cost", 0),
@@ -436,10 +455,40 @@ def main():
             week_cut = (now_cn() - timedelta(days=7)).isoformat(timespec="seconds")
             week_ps = [min(ps) for t, ps in snaps.items() if t >= week_cut]
             d["week_low"] = min(week_ps) if week_ps else None
+            pct_now, hist_min = domain_rules.price_percentile(recent, d["min"])
+            d["pct_rank"] = pct_now
+            d["hist_low"] = hist_min
+            d["diff_low"] = (d["min"] - hist_min) if hist_min is not None else None
 
+    for r in out["routes"]:
+        ranks = [d["pct_rank"] for d in (r.get("days") or []) if d.get("pct_rank") is not None]
+        r["pct_min"] = min(ranks) if ranks else None
+
+    # 短名动态生成：默认取到达城市名；多条航线到达同一城市时带上出发地避免混淆
+    from collections import Counter
+    to_counts = Counter(r.get("to_name") or city_name(r["key"].split("-")[1]) for r in out["routes"])
+    for r in out["routes"]:
+        tn = r.get("to_name") or city_name(r["key"].split("-")[1])
+        r["short"] = tn if to_counts[tn] <= 1 else r["label"]
+
+    if src_stats["tongcheng"]["ok"] or src_stats["tongcheng"]["fail"]:
+        cooldown_state = source_http.update_source_cooldown(
+            cooldown_state, "tongcheng",
+            ok=(src_stats["tongcheng"]["ok"] > 0 and src_stats["tongcheng"]["fail"] == 0),
+            now_ts=time.time(), base_min=int(fp.get("backoff_base_min", 30)))
+    if src_stats["ctrip"]["ok"] or src_stats["ctrip"]["fail"]:
+        cooldown_state = source_http.update_source_cooldown(
+            cooldown_state, "ctrip",
+            ok=(src_stats["ctrip"]["ok"] > 0 and src_stats["ctrip"]["fail"] == 0),
+            now_ts=time.time(), base_min=int(fp.get("backoff_base_min", 30)))
+    save_json(cooldown_path, cooldown_state)
+    out["cooldown"] = source_http.source_cooldown_snapshot(cooldown_state, time.time())
     out["health"] = {"ok": not failures, "failed": failures}
     out["runs"] = (prev_runs + [{"ts": ts, "ok": not failures, "failed": len(failures)}])[-24:]
-    out["push_configured"] = bool(os.environ.get("PUSHPLUS_TOKEN", "").strip())
+    out["push_configured"] = bool(
+        os.environ.get(cfg["push"].get("pushplus_env", "PUSHPLUS_TOKEN"), "").strip()
+        or os.environ.get(cfg["push"].get("wecom_webhook_env", "WECOM_WEBHOOK"), "").strip()
+    )
 
     # ---- 落盘 ----
     out["alerts"] = (new_alerts[::-1] + alerts_log)[:30]
@@ -454,47 +503,101 @@ def main():
     print(f"数据已生成：{DOCS / 'data.json'}")
     print(f"本次新增历史 {len(new_history)} 条，新增提醒 {len(new_alerts)} 条")
 
-    # ---- 推送 ----
-    token = os.environ.get("PUSHPLUS_TOKEN", "").strip()
-    if token:
+    # ---- 推送（支持 PushPlus + 企业微信群机器人）----
+    token = os.environ.get(cfg["push"].get("pushplus_env", "PUSHPLUS_TOKEN"), "").strip()
+    wecom = os.environ.get(cfg["push"].get("wecom_webhook_env", "WECOM_WEBHOOK"), "").strip()
+    out["push_configured"] = bool(token or wecom)
+    save_json(DOCS / "data.json", out)
+    if token or wecom:
         now = now_cn()
         today = now.date().isoformat()
-        short = {"HGH-YLX": "玉林", "HGH-NNG": "南宁", "HGH-ZHA": "湛江", "HGH-HAK": "海口"}
-        route_names = {r["key"]: short.get(r["key"], r["label"]) for r in out["routes"]}
+        route_names = {r["key"]: (r.get("short") or r["label"]) for r in out["routes"]}
         quiet = cfg.get("quiet_hours") or []
         in_quiet = len(quiet) == 2 and (now.hour >= quiet[0] or now.hour < quiet[1])
         title = text = None
+        is_digest = False
+        def esc_cell(x):
+            return str(x).replace("|", "/").replace("\n", " ")
+
+        kind_cn = {"target": "目标价", "drop": "降价", "rise": "涨价", "low": "新低", "low_pct": "低分位", "gone": "无航班"}
         if new_alerts or failures:
-            lines = [f"机票提醒 {now.strftime('%m-%d %H:%M')}"]
-            for a in new_alerts[:6]:
-                price_txt = f"¥{a['price']}，" if a["kind"] != "gone" else ""
-                lines.append(f"[{watch.source_name(a['source'])}] "
-                             f"{route_names.get(a['route'], a['route'])} {a['date'][5:]} {price_txt}{a['desc']}")
+            lines = [f"**机票提醒 {now.strftime('%m-%d %H:%M')}**", "",
+                     "| 类型 | 航线 | 日期 | 裸票价 | 说明 |", "|---|---|---|---|---|"]
+            for a in new_alerts[:10]:
+                price_txt = f"¥{a['price']}" if a["kind"] != "gone" else "—"
+                desc = esc_cell(a["desc"])
+                lines.append(f"| {kind_cn.get(a['kind'], a['kind'])} | {esc_cell(route_names.get(a['route'], a['route']))} "
+                             f"| {a['date'][5:]} | {price_txt} | {desc} |")
             for f in failures[:3]:
-                lines.append(f"抓取失败：{route_names.get(f['route'], f['route'])} / "
-                             f"{watch.source_name(f['source'])}")
+                lines.append(f"| 抓取失败 | {esc_cell(route_names.get(f['route'], f['route']))} "
+                             f"| — | — | {domain_rules.source_name(f['source'])}接口异常 |")
+            if len(new_alerts) > 10:
+                lines.append(f"\n其余 {len(new_alerts) - 10} 条提醒已合并写入看板，点击查看完整列表。")
+            site_url = (cfg.get("site_url") or "").strip()
+            if site_url:
+                lines.append(f"\n[查看完整看板]({site_url})")
             title, text = "机票提醒", "\n".join(lines)
         elif cfg.get("push_daily") and prev_push.get("last_daily") != today and not in_quiet:
+            is_digest = True
             win = cfg["monitor_window"]
-            lines = [f"飞比每日摘要 {now.strftime('%m-%d %H:%M')}",
-                     f"窗口 {win['begin'][5:]}–{win['end'][5:]}，阈值 ¥{cfg['rules']['below_price']}"]
+            brand = cfg.get("brand_name") or "飞比"
+            lines = [f"**{brand}每日摘要 {now.strftime('%m-%d %H:%M')}**", "",
+                     f"监控窗口 {win['begin'][5:]}–{win['end'][5:]}，目标裸票价 ¥{cfg['rules']['below_price']}", "",
+                     "| 航线 | 最便宜日期 | 含税总价 | 裸票价 | 历史分位 |", "|---|---|---|---|---|"]
             for r in out["routes"]:
                 if r.get("stale") or not r.get("days"):
                     continue
                 best = min(r["days"], key=lambda x: x["total_min"])
-                lines.append(f"{route_names.get(r['key'], r['label'])} 最低 ¥{best['total_min']}"
-                             f"（{best['date'][5:]} {best['week']}，裸票 ¥{best['min']}）")
-            lines.append("详情 https://icecode03.github.io/flight-watch/")
-            title, text = "飞比每日摘要", "\n".join(lines)
-        if text:
+                pct_s = f"{best['pct_rank']}%" if best.get("pct_rank") is not None else "样本积累中"
+                lines.append(f"| {esc_cell(route_names.get(r['key'], r['label']))} | {best['date'][5:]} {best['week']} "
+                             f"| ¥{best['total_min']} | ¥{best['min']} | {pct_s} |")
+            site_url = (cfg.get("site_url") or "").strip()
+            if site_url:
+                lines.append(f"\n[查看完整看板]({site_url})")
+            title, text = f"{brand}每日摘要", "\n".join(lines)
+        min_interval = (cfg.get("rules") or {}).get("push_min_interval_min", 0)
+        last_push_s = prev_push.get("last_push")
+        if text and not is_digest and min_interval and last_push_s:
             try:
-                print("PushPlus:", watch.push_pushplus(token, title, text))
-                out["push_state"]["last_daily"] = today
+                elapsed_min = (now - datetime.fromisoformat(last_push_s)).total_seconds() / 60
+                if elapsed_min < min_interval:
+                    print(f"[推送降噪] 距上次推送仅 {elapsed_min:.1f} 分钟（设定最小间隔 {min_interval} 分钟），"
+                          f"本次提醒已合并记录到看板，暂不重复推送微信")
+                    text = None
+            except ValueError:
+                pass
+        if text:
+            sent_ok = False
+            if token:
+                try:
+                    print("PushPlus:", watch.push_pushplus(token, title, text))
+                    sent_ok = True
+                except Exception as e:  # noqa: BLE001
+                    print("PushPlus 推送失败:", e)
+            if wecom:
+                try:
+                    print("企业微信:", notify.push_wecom(wecom, text))
+                    sent_ok = True
+                except Exception as e:  # noqa: BLE001
+                    print("企业微信推送失败:", e)
+            if sent_ok:
+                if is_digest:
+                    out["push_state"]["last_daily"] = today
                 out["push_state"]["last_push"] = ts
                 out["push_state"]["last_push_title"] = title
                 save_json(DOCS / "data.json", out)
-            except Exception as e:  # noqa: BLE001
-                print("PushPlus 推送失败:", e)
+
+
+def main():
+    """对外入口：跨进程文件锁保证手动抓取、驻留定时与系统计划任务不会同时写 data.json/history。"""
+    from flight_core.locks import FileLock, FetchLockBusy
+    lock_path = Path(__file__).resolve().parent / "data" / ".fetch.lock"
+    try:
+        with FileLock(lock_path, blocking=False):
+            return _run_fetch()
+    except FetchLockBusy:
+        print("[跳过] 已有一个抓取任务正在运行，本次不重复抓取（防止并发覆盖数据）。")
+        raise SystemExit(3)
 
 
 if __name__ == "__main__":

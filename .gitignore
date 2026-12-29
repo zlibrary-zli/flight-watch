@@ -6,3 +6,8 @@ report_fragment.html
 watch_v1_backup.py
 preview.png
 gh_login.bat
+.local_secrets.json
+config.json.bak
+manager_error.log
+.local_settings.json
+profiles/

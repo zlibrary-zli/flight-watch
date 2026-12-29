@@ -6,6 +6,7 @@
 """
 import json
 import os
+os.environ['FW_DISABLE_THROTTLE'] = '1'
 import sys
 import tempfile
 import unittest
@@ -17,6 +18,7 @@ sys.path.insert(0, str(BASE_DIR))
 
 import watch  # noqa: E402
 import web_fetch  # noqa: E402
+from flight_core import rules as domain_rules  # noqa: E402
 
 DIRECT = ["2027-01-23", "2027-01-26", "2027-01-28", "2027-01-30"]  # 玉林直飞日（二/四/六）
 TRANSIT = ["2027-01-24", "2027-01-25", "2027-01-27", "2027-01-29"]  # 非直飞日，携程只给中转组合价
@@ -67,7 +69,14 @@ class WebFetchFlow(unittest.TestCase):
         # 固定用测试航线，避免生产 config.json 增删航线影响断言
         real_cfg = watch.load_config(web_fetch.BASE_DIR / "config.json")
         self.addCleanup(setattr, watch, "load_config", watch.load_config)
-        watch.load_config = lambda *a, **k: {**real_cfg, "routes": TEST_ROUTES}
+        watch.load_config = lambda *a, **k: {
+            **real_cfg,
+            "routes": TEST_ROUTES,
+            "monitor_window": {"begin": "2027-01-23", "end": "2027-01-31"},
+            "query": {**real_cfg.get("query", {}), "end_date": "2027-01-31"},
+            "rules": {**real_cfg.get("rules", {}), "below_price": 1000, "drop_pct": 0.1,
+                      "drop_min": 30, "rise_pct": 0.15, "rise_min": 50, "low_min_cover_days": 7},
+        }
 
         os.environ.pop("PUSHPLUS_TOKEN", None)
         self.pushed = []
@@ -177,6 +186,21 @@ class WebFetchFlow(unittest.TestCase):
         targets = [a for a in alerts if a["kind"] == "target"]
         self.assertTrue(targets)
         self.assertTrue(all(a["price"] == 950 for a in targets))
+
+    def test_target_lower_price_can_renotify(self):
+        self.run_once()  # 基线 1000
+        self.mode["price"] = 900
+        _, a1 = self.run_once()
+        t1 = [a for a in a1 if a["kind"] == "target"]
+        self.assertTrue(t1)
+        self.mode["price"] = 900  # 同价不重复提醒
+        _, a2 = self.run_once()
+        self.assertEqual(len([a for a in a2 if a["kind"] == "target"]), len(t1))
+        self.mode["price"] = 800  # 跌破已提醒最低价 -> 允许再提醒
+        _, a3 = self.run_once()
+        t3 = [a for a in a3 if a["kind"] == "target"]
+        self.assertGreater(len(t3), len(t1))
+        self.assertTrue(any(x["price"] == 800 for x in t3))
 
     def test_gone_alert_when_date_disappears(self):
         self.run_once()
@@ -305,41 +329,41 @@ class DirectTransit(unittest.TestCase):
         route = {"from": "HGH", "to": "NNG"}
         row = {"flightno": "CZ5560", "flytime": "2027-01-23 21:05",
                "arrtime": "2027-01-24 00:10", "lowestflyspan": 0}
-        self.assertTrue(web_fetch._tongcheng_direct(route, row, {"rules": self.RULES}))
+        self.assertTrue(domain_rules.is_tongcheng_direct(route, row, {"rules": self.RULES}))
 
     def test_tongcheng_transit_by_span(self):
         route = {"from": "HGH", "to": "NNG"}
         row = {"flightno": "CZ5560", "flytime": "2027-01-23 21:05",
                "arrtime": "2027-01-24 00:10", "lowestflyspan": 95}
-        self.assertFalse(web_fetch._tongcheng_direct(route, row, {"rules": self.RULES}))
+        self.assertFalse(domain_rules.is_tongcheng_direct(route, row, {"rules": self.RULES}))
 
     def test_tongcheng_transit_by_multi_flightno(self):
         route = {"from": "HGH", "to": "NNG"}
         row = {"flightno": "CZ5560/CA1234", "flytime": "2027-01-23 21:05",
                "arrtime": "2027-01-24 00:10", "lowestflyspan": 0}
-        self.assertFalse(web_fetch._tongcheng_direct(route, row, {"rules": self.RULES}))
+        self.assertFalse(domain_rules.is_tongcheng_direct(route, row, {"rules": self.RULES}))
 
     def test_tongcheng_transit_by_long_duration(self):
         route = {"from": "HGH", "to": "NNG"}
         row = {"flightno": "CZ5560", "flytime": "2027-01-23 06:00",
                "arrtime": "2027-01-23 20:00", "lowestflyspan": 0}  # 14 小时
-        self.assertFalse(web_fetch._tongcheng_direct(route, row, {"rules": self.RULES}))
+        self.assertFalse(domain_rules.is_tongcheng_direct(route, row, {"rules": self.RULES}))
 
     def test_ctrip_cheaper_is_transit(self):
         ref = {"2027-01-24": {"price": 1136, "direct": True}}
         win = {"2027-01-24": {"price": 895, "direct": True}}
-        web_fetch._classify_ctrip(win, ref, {"rules": self.RULES})
+        domain_rules.classify_ctrip(win, ref, {"rules": self.RULES})
         self.assertFalse(win["2027-01-24"]["direct"], "便宜 21% 应判为中转")
 
     def test_ctrip_similar_stays_direct(self):
         ref = {"2027-01-24": {"price": 1136, "direct": True}}
         win = {"2027-01-24": {"price": 1150, "direct": True}}
-        web_fetch._classify_ctrip(win, ref, {"rules": self.RULES})
+        domain_rules.classify_ctrip(win, ref, {"rules": self.RULES})
         self.assertTrue(win["2027-01-24"]["direct"], "同价应按直飞处理")
 
     def test_ctrip_without_reference_stays_direct(self):
         win = {"2027-01-24": {"price": 895, "direct": True}}
-        web_fetch._classify_ctrip(win, {}, {"rules": self.RULES})
+        domain_rules.classify_ctrip(win, {}, {"rules": self.RULES})
         self.assertTrue(win["2027-01-24"]["direct"], "无基准时暂按直飞")
 
     def test_history_clean_uses_nearest_tongcheng(self):

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#F2F8F7">
-<title>飞比 · 杭州出发返乡比价</title>
+<title>飞比 · 机票比价监控</title>
 <link rel="icon" href="./icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="./icons/icon-192.png">
 <link rel="manifest" href="./manifest.webmanifest">
@@ -286,6 +286,28 @@ a{text-decoration:none;color:inherit}
 .hstrip{display:flex;gap:3px}
 .hcell2{flex:1;height:22px;border-radius:3px;background:var(--mint)}
 .hcell2.bad{background:#F2B8B8}
+/* 时间与地点修改面板 */
+.tl-sub{font-size:12px;font-weight:700;color:var(--teal);margin-top:4px}
+.tl-dates{display:flex;gap:10px;flex-wrap:wrap}
+.tl-dates label{flex:1;min-width:135px;display:flex;flex-direction:column;gap:4px;font-size:11.5px;color:var(--ink-2)}
+.tl-inp,.tl-dates input{width:100%;min-width:0;border:1px solid var(--line);border-radius:10px;padding:7px 9px;font-size:12.5px;color:var(--ink);background:#FBFDFD;font-family:var(--sans)}
+.tl-dates input{font-family:var(--mono)}
+.tl-quick{display:flex;gap:6px;flex-wrap:wrap}
+.tl-quick button{padding:5px 10px;border-radius:999px;background:var(--mint-tint);color:var(--teal);font-size:11px;border:1px solid #D6EEE9}
+.tl-rhead{display:grid;grid-template-columns:24px 1fr 22px 1fr 28px;gap:6px;align-items:center;font-size:11px;color:var(--ink-3);padding:0 2px}
+.tl-rrow{display:grid;grid-template-columns:24px 1fr 22px 1fr 28px;gap:6px;align-items:center}
+.tl-rrow .arrow{text-align:center;color:var(--ink-3);font-size:12px}
+.tl-rrow .del{height:32px;border-radius:8px;background:var(--bad-bg);color:var(--bad);font-size:14px}
+.tl-rrow .ck{width:16px;height:16px;accent-color:var(--teal);margin-left:2px}
+.tl-add{display:grid;grid-template-columns:1fr 22px 1fr 64px;gap:6px;align-items:center}
+.tl-add .btnwide{padding:7px 6px;font-size:11.5px}
+.tl-btns{display:flex;gap:8px;flex-wrap:wrap}
+.tl-btns .btnwide{flex:1;min-width:130px}
+.btnwide.ghost{background:#fff;border:1px solid var(--line);color:var(--ink-2)}
+.tl-gh{display:flex;flex-direction:column;gap:8px}
+.tl-gh label{font-size:11.5px;color:var(--ink-2);display:flex;align-items:center;gap:6px}
+.tl-status{font-size:11.5px;color:var(--teal);line-height:1.6;white-space:pre-wrap}
+.tl-status.bad{color:var(--bad)}
 
 /* ================= 航线视图 ================= */
 .route-sub{font-size:12px;color:var(--ink-2);line-height:1.6}
@@ -466,7 +488,7 @@ button.mx-h.on{color:var(--teal);font-weight:700}
 <!-- 桌面端（宽屏） -->
 <div id="desktop">
   <header class="topbar">
-    <div class="l"><span class="logo"><svg viewBox="0 0 64 64" width="100%" height="100%" aria-hidden="true"><rect width="64" height="64" rx="18" fill="#5BCFC5"/><path d="M53 11L11 24L29 33Z" fill="#fff"/><path d="M53 11L29 33L30 53Z" fill="#CDEFE9"/></svg></span>飞比 · 返乡票价监控</div>
+    <div class="l"><span class="logo"><svg viewBox="0 0 64 64" width="100%" height="100%" aria-hidden="true"><rect width="64" height="64" rx="18" fill="#5BCFC5"/><path d="M53 11L11 24L29 33Z" fill="#fff"/><path d="M53 11L29 33L30 53Z" fill="#CDEFE9"/></svg></span><span id="dbrand">飞比 · 机票票价监控</span></div>
     <div class="r">
       <span id="dwin"></span>
       <span class="update-chip"><span class="dot"></span><span id="dup"></span></span>
@@ -488,7 +510,7 @@ button.mx-h.on{color:var(--teal);font-weight:700}
 
 <script>
 /* ===== 常量 ===== */
-const BRAND = '飞比';
+let BRAND = '飞比';
 /* 品牌标：薄荷绿圆角方块 + 双色纸飞机（白色受光面 + 浅薄荷折面） */
 const LOGO = '<svg viewBox="0 0 64 64" width="100%" height="100%" aria-hidden="true"><rect width="64" height="64" rx="18" fill="#5BCFC5"/><path d="M53 11L11 24L29 33Z" fill="#fff"/><path d="M53 11L29 33L30 53Z" fill="#CDEFE9"/></svg>';
 const brandHtml = (sub) => `<div class="brand"><span class="brand-mark">${LOGO}</span><span class="brand-txt"><b>${BRAND}</b><span>${esc(sub)}</span></span></div>`;
@@ -496,9 +518,10 @@ const PLATFORM = {
   tongcheng: {name: '同程', url: 'https://www.ly.com/flights/'},
   ctrip: {name: '携程', url: 'https://flights.ctrip.com/'},
 };
-const CITY = {HGH: '杭州', YLX: '玉林', NNG: '南宁', ZHA: '湛江', HAK: '海口'};
+const CITY = {HGH: '杭州', YLX: '玉林', NNG: '南宁', ZHA: '湛江', HAK: '海口', ZUH: '珠海', SJW: '石家庄', HDG: '邯郸', PEK: '北京', SHA: '上海', CAN: '广州', SZX: '深圳', CTU: '成都', TFU: '成都', TSN: '天津'};
+const CITY_DEFAULT_CODE = {北京: 'PEK', 上海: 'SHA', 成都: 'CTU', 遵义: 'ZYI', 台北: 'TPE'};
 const SHORT = {YLX: '玉林直飞', NNG: '南宁', ZHA: '湛江', HAK: '海口'};
-const KIND = {target: '低于目标价', drop: '较上次降价', low: '近段新低', rise: '较上次涨价', gone: '航班消失'};
+const KIND = {target: '低于目标价', drop: '较上次降价', low: '近段新低', low_pct: '历史低分位', rise: '较上次涨价', gone: '航班消失'};
 const FILTERS = [
   {id: 'all', name: '全部'},
   {id: 'direct', name: '直飞'},
@@ -569,8 +592,36 @@ function esc(s) {
     c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
 }
 function shortName(route) {
+  if (!route) return '';
+  if (route.short) return route.short;
+  if (route.to_name) return route.to_name;
   const code = (route.key || '').split('-')[1];
-  return SHORT[code] || route.label.replace(/^杭州→/, '').replace(/（.*$/, '');
+  return SHORT[code] || CITY[code] || route.label || code;
+}
+function originSummary(routes) {
+  const set = [];
+  (routes || []).forEach(r => {
+    const fc = r.from || (r.key || '').split('-')[0];
+    const name = r.from_name || CITY[fc] || fc;
+    if (name && set.indexOf(name) === -1) set.push(name);
+  });
+  if (!set.length) return '自选航线';
+  if (set.length === 1) return set[0] + '出发';
+  return set.slice(0, 2).join('/') + (set.length > 2 ? '等' : '') + '出发';
+}
+function connectSummary(routes) {
+  const items = (routes || []).filter(r => Number(r.connect_cost) > 0)
+    .map(r => `${shortName(r)}线接驳 +¥${r.connect_cost}${r.note ? '（' + r.note + '）' : ''}`);
+  return items.length ? items.join('；') : '无接驳费（均按纯机票口径）';
+}
+function resolveCityClient(text) {
+  const raw = String(text || '').trim();
+  if (!raw) throw new Error('出发地/目的地不能为空');
+  const up = raw.toUpperCase();
+  if (/^[A-Z]{3}$/.test(up)) return up;
+  if (CITY_DEFAULT_CODE[raw]) return CITY_DEFAULT_CODE[raw];
+  for (const code of Object.keys(CITY)) if (CITY[code] === raw) return code;
+  throw new Error(`“${raw}”不是可识别的城市名或三字码，请填准确城市名（如 珠海）或三字码（如 ZUH）`);
 }
 function weekOf(iso) {
   const d = new Date(iso + 'T00:00:00');
@@ -657,6 +708,7 @@ function refLowsText(d, route, short) {
   const parts = [];
   if (d.yday_low != null) parts.push((short ? '昨低 ' : '昨日最低 ') + yen(d.yday_low + add));
   if (d.week_low != null) parts.push((short ? '周低 ' : '近7天最低 ') + yen(d.week_low + add));
+  if (d.pct_rank != null) parts.push(short ? `分位${d.pct_rank}%` : `历史分位 ${d.pct_rank}%（0% 最低，越低越便宜）`);
   return parts.join(' · ');
 }
 function refLowsHtml(d, route, cls, short) {
@@ -681,6 +733,7 @@ function dayTags(d, opts) {
   }
   if (d.transit_deal) tags.push(`<span class="stag deal">中转特价 ¥${d.transit_min}</span>`);
   if (isLowest(d)) tags.push(`<span class="stag low">近${lookback()}天最低</span>`);
+  if (d.pct_rank != null && d.pct_rank <= 20) tags.push(`<span class="stag low" title="当前裸票价处于历史低分位 ${d.pct_rank}%">低分位</span>`);
   if (d.suspect) tags.push('<span class="stag warn">两平台价差大</span>');
   return tags.join('');
 }
@@ -763,7 +816,7 @@ function alertNames() {
   return names;
 }
 function alertColor(kind) {
-  if (kind === 'target' || kind === 'drop' || kind === 'low') return 'var(--ok)';
+  if (kind === 'target' || kind === 'drop' || kind === 'low' || kind === 'low_pct') return 'var(--ok)';
   if (kind === 'rise') return 'var(--bad)';
   if (kind === 'gone') return '#B9CCC8';
   return 'var(--amber)';
@@ -808,7 +861,12 @@ function renderSeg(seg, items, activeId) {
 function renderChrome(m) {
   const data = state.data;
   const win = data.window || {};
-  document.title = BRAND + ' · 杭州出发返乡比价';
+  BRAND = data.brand || BRAND || '飞比';
+  if (data.cities) Object.assign(CITY, data.cities);
+  const osum = originSummary(data.routes);
+  document.title = BRAND + ' · ' + osum + '票价监控';
+  const dbrand = document.getElementById('dbrand');
+  if (dbrand) dbrand.textContent = `${BRAND} · ${osum}票价监控`;
   const left = daysUntil(win.begin);
   const wtext = left == null ? '' : (left > 0
     ? `监控窗口 ${md(win.begin)} – ${md(win.end)} · 距开启 ${left} 天`
@@ -847,6 +905,12 @@ function banners(data) {
     (data.routes || []).forEach(r => { names[r.key] = shortName(r); });
     const list = h.failed.map(f => `${platformName(f.source)}·${names[f.route] || f.route}`).join('、');
     parts.push(`<div class="banner bad">本次有 ${h.failed.length} 个数据源抓取失败：${esc(list)}</div>`);
+  }
+  const cd = data.cooldown || {};
+  const cdKeys = Object.keys(cd).filter(k => cd[k] > 0);
+  if (cdKeys.length) {
+    const cdTxt = cdKeys.map(k => `${platformName(k)} 约 ${cd[k]} 分钟`).join('、');
+    parts.push(`<div class="banner">防风控保护中：${esc(cdTxt)}内自动跳过对应接口，冷却结束后自动恢复</div>`);
   }
   return parts.join('');
 }
@@ -926,8 +990,9 @@ function dCompareMain(m) {
 
   const empty = `<div class="card empty">没有符合筛选条件的日期<button type="button" data-filter="all">看全部日期</button></div>`;
   const surcharge = (m.routes[0] && m.routes[0].surcharge) || 200;
+  const cNote = m.routes.some(r => Number(r.connect_cost) > 0) ? '（' + connectSummary(m.routes) + '）' : '';
   const foot = `<div class="foot">
-    <span>含税总价 = 裸票 + ¥${surcharge} 税费（南宁线另加接驳 ¥100）· 数据每 20 分钟抓取一次</span>
+    <span>含税总价 = 裸票 + 税费（默认 ¥${surcharge}/程）${esc(cNote)} · 数据每 20 分钟抓取一次</span>
     <span>${cards.length} 个日期 · ${m.routes.length} 条线路 · 2 个平台</span>
   </div>`;
 
@@ -960,7 +1025,7 @@ function dCompareRail(m) {
   const h = data.health || {};
   const failList = h.failed && h.failed.length
     ? ` · ${h.failed.map(f => `${platformName(f.source)}·${names[f.route] || f.route}`).join('、')} 失败` : '';
-  const healthNote = `${okN}/${runs.length} 成功 · 每 20 分钟一次${failList}`;
+  const healthNote = `${okN}/${runs.length} 成功 · 定期自动更新${failList}`;
 
   return `
   <div class="card"><div class="rail-head"><b>最新提醒</b><button class="more" type="button" data-alerts>查看全部</button></div><div style="margin-top:12px">${alerts.length ? alertItems : '<div class="kvnote">暂无提醒</div>'}</div></div>
@@ -1149,7 +1214,7 @@ function mCompare(m) {
   }).join('');
 
   const empty = `<div class="empty">没有符合筛选条件的日期<button type="button" data-filter="all">看全部日期</button></div>`;
-  const header = `<header class="m-header">${brandHtml('杭州出发 · 返乡票价监控')}${chip ? `<span class="chip-count">${esc(chip)}</span>` : ''}</header>`;
+  const header = `<header class="m-header">${brandHtml(originSummary(data.routes) + ' · 机票票价监控')}${chip ? `<span class="chip-count">${esc(chip)}</span>` : ''}</header>`;
 
   return `${header}
   ${banners(data)}
@@ -1232,6 +1297,7 @@ function advice(day) {
     why.push('当前价处于近段区间的中段，没有明显方向');
   }
   if (pos == null) why.push('历史数据还太少，判断依据有限');
+  if (day.pct_rank != null) why.push(`当前历史分位 ${day.pct_rank}%（越低越便宜${day.hist_low != null ? '，近段裸票最低 ¥' + day.hist_low : ''}）`);
   const conf = n >= 10 && pos != null ? '较高' : (n >= 5 ? '中等' : '较低');
   return {kind, text, why, conf, samples: n};
 }
@@ -1372,10 +1438,175 @@ function alertsHtml() {
   </div>`;
 }
 
+function getTlDraft() {
+  const rawWin = ((state.rawData || state.data || {}).window) || {};
+  if (state.tlDraft && state.tlDraft._winKey === ((rawWin.begin || '') + '~' + (rawWin.end || ''))) {
+    return state.tlDraft;
+  }
+  return resetTlDraft();
+}
+function resetTlDraft() {
+  const d = state.rawData || state.data || {};
+  const win = d.window || {};
+  const tpl = d.config_template || {};
+  const src = (tpl.routes && tpl.routes.length) ? tpl.routes
+    : (d.routes || []).map(r => ({from: r.from, to: r.to, enabled: true, surcharge: r.surcharge, connect_cost: r.connect_cost, connect_note: r.note, single_flight: r.single_flight, below_price: r.below_price}));
+  state.tlDraft = {
+    _winKey: (win.begin || '') + '~' + (win.end || ''),
+    begin: win.begin || '', end: win.end || '',
+    routes: src.map(r => ({
+      from: r.from || '', to: r.to || '', enabled: r.enabled !== false,
+      origKey: (r.from || '') + '-' + (r.to || ''),
+      below_price: r.below_price || '', surcharge: r.surcharge != null ? r.surcharge : 200,
+      connect_cost: r.connect_cost || 0, connect_note: r.connect_note || '',
+      single_flight: !!r.single_flight, sources: r.sources || ['tongcheng', 'ctrip'],
+    })),
+  };
+  return state.tlDraft;
+}
+function renderTlRowsHtml(draft) {
+  const rows = draft.routes.map((r, i) => `<div class="tl-rrow">
+      <input type="checkbox" class="ck" data-tl-en="${i}" ${r.enabled ? 'checked' : ''} title="启用这条航线">
+      <input class="tl-inp" list="tl-city-list" data-tl-from="${i}" value="${esc(CITY[r.from] || r.from)}" placeholder="出发地 如 珠海" aria-label="第${i + 1}条出发地">
+      <span class="arrow">→</span>
+      <input class="tl-inp" list="tl-city-list" data-tl-to="${i}" value="${esc(CITY[r.to] || r.to)}" placeholder="目的地 如 玉林" aria-label="第${i + 1}条目的地">
+      <button type="button" class="del" data-tl-del="${i}" title="删除这条航线">×</button>
+    </div>`).join('');
+  const cityOpts = Object.keys(CITY).sort().map(code => `<option value="${code}">${esc(CITY[code])}（${code}）</option>`).join('');
+  return `<datalist id="tl-city-list">${cityOpts}</datalist>
+    <div class="tl-rhead"><span>启用</span><span>出发地（中文/代码）</span><span></span><span>目的地（中文/代码）</span><span></span></div>
+    ${rows || '<div class="set-note">暂无航线，请在下方添加</div>'}`;
+}
+function refreshTlRowsDom() {
+  const wrap = document.getElementById('tl-routes-wrap');
+  if (wrap) wrap.innerHTML = renderTlRowsHtml(getTlDraft());
+}
+function tlTodayIso() {
+  const now = new Date(Date.now() + 8 * 3600e3);
+  return now.toISOString().slice(0, 10);
+}
+function buildConfigFromDraft(baseCfg) {
+  const draft = getTlDraft();
+  const today = tlTodayIso();
+  let b = String(draft.begin || '').slice(0, 10), e = String(draft.end || '').slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(b) || !/^\d{4}-\d{2}-\d{2}$/.test(e)) throw new Error('请填写完整的开始和结束日期');
+  if (b > e) { const t = b; b = e; e = t; }
+  if (e < today) throw new Error('结束日期不能早于今天（票价接口查不到已过去的日期）');
+  if (b < today) b = today;
+
+  const cfg = JSON.parse(JSON.stringify(baseCfg || {}));
+  cfg.monitor_window = {begin: b, end: e};
+  cfg.query = cfg.query || {};
+  const qe = cfg.query.end_date;
+  if (!qe || qe === 'auto' || qe < e) cfg.query.end_date = e;
+
+  const outRoutes = [], seen = {};
+  for (let i = 0; i < draft.routes.length; i++) {
+    const r = draft.routes[i];
+    const fc = resolveCityClient(r.from), tc = resolveCityClient(r.to);
+    if (fc === tc) throw new Error(`第 ${i + 1} 条航线出发地和目的地不能相同（都是 ${CITY[fc] || fc}）`);
+    const key = fc + '-' + tc;
+    if (seen[key]) throw new Error(`第 ${i + 1} 条航线 ${CITY[fc] || fc}→${CITY[tc] || tc} 重复了`);
+    seen[key] = true;
+    const item = {
+      label: `${CITY[fc] || fc}→${CITY[tc] || tc}`,
+      from: fc, to: tc,
+      sources: r.sources || ['tongcheng', 'ctrip'],
+      surcharge: Number(r.surcharge) >= 0 ? Number(r.surcharge) : 200,
+      enabled: !!r.enabled,
+    };
+    // 改了起终点后不沿用旧的“单航班/非每日直飞”标记，避免误过滤携程中转日
+    if (r.single_flight && r.origKey === key) item.single_flight = true;
+    if (Number(r.connect_cost) > 0) {
+      item.connect_cost = Number(r.connect_cost);
+      if (r.connect_note) item.connect_note = r.connect_note;
+    }
+    if (r.below_price !== '' && r.below_price != null && Number(r.below_price) > 0) item.below_price = Number(r.below_price);
+    outRoutes.push(item);
+  }
+  if (!outRoutes.some(r => r.enabled)) throw new Error('至少需要勾选 1 条启用的航线');
+  cfg.routes = outRoutes;
+  return cfg;
+}
+function inferRepoSlug() {
+  const h = location.hostname || '';
+  if (h.endsWith('.github.io')) {
+    const owner = h.split('.')[0];
+    const seg = location.pathname.split('/').filter(Boolean)[0];
+    return owner + '/' + (seg || (owner + '.github.io'));
+  }
+  return '';
+}
+function tlStatusHtml() {
+  return `<div id="tl-status" class="tl-status">${esc(state.tlStatus || '')}</div>`;
+}
+function setTlStatus(msg, bad) {
+  state.tlStatus = msg || '';
+  document.querySelectorAll('#tl-status').forEach(el => {
+    el.textContent = state.tlStatus;
+    el.classList.toggle('bad', !!bad);
+  });
+}
+function timeLocationCard() {
+  const draft = getTlDraft();
+  const ghRepo = state.ghRepo != null ? state.ghRepo : (store.get('ghRepo', '') || inferRepoSlug());
+  const ghToken = state.ghToken != null ? state.ghToken : (store.get('ghRemember', false) ? store.get('ghToken', '') : '');
+  const ghRemember = store.get('ghRemember', false);
+  return `<section class="set-card">
+    <div class="set-head"><b>监控时间与地点</b><span>时间窗口 · 出发地/目的地</span></div>
+    ${state.previewWin ? `<div class="banner">正在本机预览筛选窗口 ${esc(state.previewWin.begin)} ~ ${esc(state.previewWin.end)}，后台抓取配置未变 <button type="button" data-reset-preview style="color:var(--teal);font-weight:700;margin-left:6px">恢复</button></div>` : ''}
+    <div class="tl-sub">一、临时只看某段时间（立即生效，仅本机显示）</div>
+    <div class="tl-dates">
+      <label>预览开始 <input type="date" id="pv-begin" value="${esc(state.previewWin ? state.previewWin.begin : (state.data.window || {}).begin || '')}"></label>
+      <label>预览结束 <input type="date" id="pv-end" value="${esc(state.previewWin ? state.previewWin.end : (state.data.window || {}).end || '')}"></label>
+    </div>
+    <div class="tl-btns">
+      <button type="button" class="btnwide" data-preview-window>应用本机筛选</button>
+      ${state.previewWin ? '<button type="button" class="btnwide ghost" data-reset-preview>恢复完整窗口</button>' : ''}
+    </div>
+    <div class="tl-sub">二、修改抓取任务的时间与航线（保存后重新抓取生效）</div>
+    <div class="tl-dates">
+      <label>监控开始日期 <input type="date" data-tl-date="begin" value="${esc(draft.begin)}"></label>
+      <label>监控结束日期 <input type="date" data-tl-date="end" value="${esc(draft.end)}"></label>
+    </div>
+    <div class="tl-quick">
+      <button type="button" data-shift="7">窗口顺延 7 天</button>
+      <button type="button" data-shift="-7">窗口提前 7 天</button>
+      <button type="button" data-shift="30">顺延 30 天</button>
+      <button type="button" data-win-days="7">改为未来 7 天</button>
+      <button type="button" data-win-days="14">未来 14 天</button>
+      <button type="button" data-win-days="30">未来 30 天</button>
+    </div>
+    <div id="tl-routes-wrap" class="tl-routes" style="display:flex;flex-direction:column;gap:6px">${renderTlRowsHtml(draft)}</div>
+    <div class="tl-add">
+      <input class="tl-inp" list="tl-city-list" id="tl-new-from" placeholder="新航线出发地" aria-label="新航线出发地">
+      <span class="arrow" style="text-align:center;color:var(--ink-3)">→</span>
+      <input class="tl-inp" list="tl-city-list" id="tl-new-to" placeholder="新航线目的地" aria-label="新航线目的地">
+      <button type="button" class="btnwide" data-tl-add>+ 添加</button>
+    </div>
+    <div class="tl-btns">
+      <button type="button" class="btnwide ghost" data-tl-reset>还原为当前线上配置</button>
+      <button type="button" class="btnwide" data-tl-download>下载 config.json</button>
+    </div>
+    <span class="set-note">方式 A（推荐本地使用）：下载后覆盖项目里的 config.json，或直接用项目根目录的「启动管理器.bat」可视化修改并立即抓取，无需 Token。</span>
+    <div class="tl-sub">方式 B：在线提交到 GitHub，自动重新抓取（适合手机远程改）</div>
+    <div class="tl-gh">
+      <input class="tl-inp" id="gh-repo" value="${esc(ghRepo)}" placeholder="GitHub 仓库 owner/repo" aria-label="GitHub 仓库">
+      <input class="tl-inp" id="gh-token" type="password" value="${esc(ghToken)}" placeholder="GitHub Personal Access Token（勾选记住才会保存）" aria-label="GitHub Token" autocomplete="off">
+      <label><input type="checkbox" id="gh-remember" ${ghRemember ? 'checked' : ''}> 在本浏览器记住 Token（仅自己设备可勾选）</label>
+    </div>
+    <button type="button" class="btn-main" data-tl-push>提交时间与地点并立即抓取</button>
+    <span class="set-note">需要勾选了 repo（和 workflow）权限的 Token。提交后 GitHub Actions 约 1~3 分钟抓完，届时点页面「刷新」即可看到新时间、新航线。</span>
+    ${tlStatusHtml()}
+  </section>`;
+}
+
 function settingsBody() {
   const d = state.data;
   const win = d.window || {};
+  const surText = [...new Set((d.routes || []).map(r => r.surcharge || 200))].map(x => '¥' + x).join('/');
   return `
+  ${timeLocationCard()}
   <section class="set-card">
     <div class="set-head"><b>心理价</b><span>低于它时高亮并提醒</span></div>
     <div class="stepper">
@@ -1412,9 +1643,9 @@ function settingsBody() {
   <section class="set-card">
     <div class="set-head"><b>数据口径</b><span>下单以平台实时价为准</span></div>
     <div class="kv"><span>裸票</span><b>平台当日最低票价</b></div>
-    <div class="kv"><span>机建 + 燃油</span><b>¥200（估算${d.fee_as_of ? '，口径 ' + esc(d.fee_as_of) : ''}）</b></div>
+    <div class="kv"><span>机建 + 燃油</span><b>${esc(surText || '¥200')}（估算${d.fee_as_of ? '，口径 ' + esc(d.fee_as_of) : ''}）</b></div>
     <div class="kv"><span>数据起始</span><b>${esc(d.data_start || '—')}</b></div>
-    <div class="kv"><span>接驳</span><b>仅南宁线 +¥100 动车</b></div>
+    <div class="kv"><span>接驳</span><b>${esc(connectSummary(d.routes))}</b></div>
     <div class="kv"><span>含税总价</span><b>裸票 + 机建燃油 + 接驳</b></div>
     <span class="set-note">监控窗口 ${esc(md(win.begin || ''))}–${esc(md(win.end || ''))}；数据来自同程与携程的最低价日历，每约 20 分钟抓一次，是快照不是实时价。携程不返回航班号和时刻，携程行显示「时刻以平台为准」。区间与「新低」只按直飞口径统计。</span>
   </section>
@@ -1493,6 +1724,140 @@ function renderOverlay() {
   else if (o.kind === 'alerts') el.innerHTML = alertsHtml();
   else el.innerHTML = overlaySettingsHtml();
   el.scrollTop = 0;
+}
+
+function buildFilteredData(raw, win) {
+  if (!raw || !win) return raw;
+  return Object.assign({}, raw, {
+    window: {begin: win.begin, end: win.end},
+    routes: (raw.routes || []).map(r => Object.assign({}, r, {
+      days: (r.days || []).filter(d => d.date >= win.begin && d.date <= win.end),
+    })),
+  });
+}
+function tlApplyPreview() {
+  const b = (document.getElementById('pv-begin') || {}).value || '';
+  const e = (document.getElementById('pv-end') || {}).value || '';
+  if (!b || !e) { toast('请选好预览的开始和结束日期'); return; }
+  const win = b <= e ? {begin: b, end: e} : {begin: e, end: b};
+  state.previewWin = win;
+  state.tlDraft = null;
+  state.data = buildFilteredData(state.rawData || state.data, win);
+  toast('已按 ' + win.begin + ' ~ ' + win.end + ' 筛选显示');
+  render();
+}
+function tlClearPreview() {
+  state.previewWin = null;
+  state.tlDraft = null;
+  if (state.rawData) state.data = state.rawData;
+  toast('已恢复完整监控窗口');
+  render();
+}
+function tlShiftWindow(days) {
+  const draft = getTlDraft();
+  const shiftIso = (iso, n) => {
+    const d = new Date(iso + 'T00:00:00Z');
+    if (isNaN(d.getTime())) return iso;
+    d.setUTCDate(d.getUTCDate() + n);
+    return d.toISOString().slice(0, 10);
+  };
+  const nb = shiftIso(draft.begin, days), ne = shiftIso(draft.end, days);
+  const today = tlTodayIso();
+  draft.begin = nb < today ? today : nb;
+  draft.end = ne < draft.begin ? draft.begin : ne;
+  document.querySelectorAll('[data-tl-date]').forEach(inp => { inp.value = draft[inp.dataset.tlDate]; });
+  toast('窗口已调整为 ' + draft.begin + ' ~ ' + draft.end + '（还未提交抓取）');
+}
+function tlQuickDays(n) {
+  const draft = getTlDraft();
+  const d0 = new Date(Date.now() + (8 * 3600e3) + n * 864e5);
+  draft.begin = tlTodayIso();
+  draft.end = d0.toISOString().slice(0, 10);
+  document.querySelectorAll('[data-tl-date]').forEach(inp => { inp.value = draft[inp.dataset.tlDate]; });
+  toast('窗口已设为未来 ' + n + ' 天（还未提交抓取）');
+}
+function tlAddRoute() {
+  const fEl = document.getElementById('tl-new-from'), tEl = document.getElementById('tl-new-to');
+  const f = (fEl && fEl.value || '').trim(), t = (tEl && tEl.value || '').trim();
+  if (!f || !t) { toast('请填写新航线的出发地和目的地'); return; }
+  try {
+    const fc = resolveCityClient(f), tc = resolveCityClient(t);
+    if (fc === tc) throw new Error('出发地和目的地不能相同');
+  } catch (err) { toast(err.message); return; }
+  const draft = getTlDraft();
+  draft.routes.push({from: f, to: t, enabled: true, origKey: '', below_price: '', surcharge: 200, connect_cost: 0, connect_note: '', single_flight: false, sources: ['tongcheng', 'ctrip']});
+  if (fEl) fEl.value = '';
+  if (tEl) tEl.value = '';
+  refreshTlRowsDom();
+  toast('已加入草稿列表，提交或下载后生效');
+}
+function tlDownload() {
+  try {
+    const cfg = buildConfigFromDraft((state.data && state.data.config_template) || {});
+    const blob = new Blob([JSON.stringify(cfg, null, 2) + '\n'], {type: 'application/json;charset=utf-8'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = 'config.json';
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 2000);
+    toast('已下载 config.json，覆盖项目同名文件即可');
+  } catch (e) { toast(e.message); setTlStatus(e.message, true); }
+}
+function b64Utf8(str) {
+  const bytes = new TextEncoder().encode(str);
+  let bin = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+  return btoa(bin);
+}
+function unb64Utf8(b64) {
+  const bin = atob(String(b64 || '').replace(/\s/g, ''));
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return new TextDecoder().decode(bytes);
+}
+async function tlPushToGithub() {
+  const repo = (document.getElementById('gh-repo').value || '').trim().replace(/^https?:\/\/github\.com\//i, '').replace(/\.git$/i, '').replace(/\/$/, '');
+  const token = (document.getElementById('gh-token').value || '').trim();
+  const remember = !!(document.getElementById('gh-remember') && document.getElementById('gh-remember').checked);
+  state.ghRepo = repo; state.ghToken = token;
+  if (!/^[\w.-]+\/[\w.-]+$/.test(repo)) { setTlStatus('仓库格式不对，应形如 yourname/flight-watch', true); return; }
+  if (!token) { setTlStatus('请填写 GitHub Token（Fine-grained 需 Contents 读写 + Actions 读写权限；经典 token 勾 repo 和 workflow）', true); return; }
+  let cfg;
+  try { cfg = buildConfigFromDraft((state.data && state.data.config_template) || {}); }
+  catch (e) { setTlStatus('配置校验未通过：' + e.message, true); return; }
+  if (!confirm(`确定把监控窗口改为 ${cfg.monitor_window.begin} ~ ${cfg.monitor_window.end}、共 ${cfg.routes.length} 条航线（启用 ${cfg.routes.filter(r => r.enabled).length} 条）提交到 ${repo} 并立即抓取吗？`)) return;
+
+  store.set('ghRepo', repo);
+  store.set('ghRemember', remember);
+  store.set('ghToken', remember ? token : '');
+  const headers = {'Authorization': 'Bearer ' + token, 'Accept': 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28'};
+  try {
+    setTlStatus('1/3 正在读取远端 config.json …');
+    const g = await fetch(`https://api.github.com/repos/${repo}/contents/config.json?ref=main`, {headers});
+    if (!g.ok) throw new Error(`读取仓库配置失败 HTTP ${g.status}（请检查仓库名、Token 权限及仓库分支是否为 main）`);
+    const gj = await g.json();
+    let merged = {};
+    try { merged = JSON.parse(unb64Utf8(gj.content)); } catch (e) {}
+    merged = Object.assign({}, merged, {monitor_window: cfg.monitor_window, query: cfg.query, routes: cfg.routes});
+
+    setTlStatus('2/3 正在写回 config.json …');
+    const put = await fetch(`https://api.github.com/repos/${repo}/contents/config.json`, {
+      method: 'PUT', headers: Object.assign({'Content-Type': 'application/json'}, headers),
+      body: JSON.stringify({message: `chore: update window ${cfg.monitor_window.begin}~${cfg.monitor_window.end} and routes`, content: b64Utf8(JSON.stringify(merged, null, 2) + '\n'), sha: gj.sha, branch: 'main'}),
+    });
+    if (!put.ok) { const t = await put.text(); throw new Error(`写入失败 HTTP ${put.status}：${t.slice(0, 160)}`); }
+
+    setTlStatus('3/3 正在触发 GitHub Actions 立即抓取 …');
+    const disp = await fetch(`https://api.github.com/repos/${repo}/actions/workflows/update.yml/dispatches`, {
+      method: 'POST', headers: Object.assign({'Content-Type': 'application/json'}, headers),
+      body: JSON.stringify({ref: 'main'}),
+    });
+    if (disp.status !== 204 && !disp.ok) { const t = await disp.text(); throw new Error(`触发抓取失败 HTTP ${disp.status}：${t.slice(0, 160)}`); }
+    setTlStatus(`已提交并触发抓取！\n窗口：${cfg.monitor_window.begin} ~ ${cfg.monitor_window.end}\nActions 正在运行，约 1~3 分钟后点页面「刷新」查看新时间/新航线数据。`);
+    toast('已提交并触发抓取，请稍等 1~3 分钟');
+  } catch (e) {
+    setTlStatus('提交失败：' + e.message, true);
+  }
 }
 
 /* ===== 导出 CSV ===== */
@@ -1605,7 +1970,10 @@ document.addEventListener('click', e => {
   if (open) { const p = open.dataset.open.split('|'); openDay(p[0], p[1]); return; }
 
   const filter = e.target.closest('[data-filter]');
-  if (filter) { state.filter = filter.dataset.filter; store.set('filter', state.filter); render(); return; }
+  if (filter) {
+    if (filter.dataset.filter === 'all' && state.previewWin) { tlClearPreview(); return; }
+    state.filter = filter.dataset.filter; store.set('filter', state.filter); render(); return;
+  }
 
   const sort = e.target.closest('[data-sort]');
   if (sort) { state.sort = state.sort === 'price' ? 'date' : 'price'; store.set('sort', state.sort); render(); return; }
@@ -1647,6 +2015,20 @@ document.addEventListener('click', e => {
   }
   if (e.target.closest('[data-export]')) { exportCsv(); return; }
 
+  // ---- 时间与地点修改面板事件 ----
+  if (e.target.closest('[data-preview-window]')) { tlApplyPreview(); return; }
+  if (e.target.closest('[data-reset-preview]')) { tlClearPreview(); return; }
+  const sh = e.target.closest('[data-shift]');
+  if (sh) { tlShiftWindow(Number(sh.dataset.shift)); return; }
+  const wd = e.target.closest('[data-win-days]');
+  if (wd) { tlQuickDays(Number(wd.dataset.winDays)); return; }
+  if (e.target.closest('[data-tl-add]')) { tlAddRoute(); return; }
+  const tld = e.target.closest('[data-tl-del]');
+  if (tld) { getTlDraft().routes.splice(Number(tld.dataset.tlDel), 1); refreshTlRowsDom(); return; }
+  if (e.target.closest('[data-tl-reset]')) { state.tlDraft = null; refreshTlRowsDom(); document.querySelectorAll('[data-tl-date]').forEach(inp => { const d = getTlDraft(); inp.value = d[inp.dataset.tlDate]; }); toast('已还原为当前线上配置'); return; }
+  if (e.target.closest('[data-tl-download]')) { tlDownload(); return; }
+  if (e.target.closest('[data-tl-push]')) { tlPushToGithub(); return; }
+
   const sw = e.target.closest('[data-sw]');
   if (sw) {
     if (sw.dataset.sw === 'notify') { if (state.notify) disableNotify(); else enableNotify(); }
@@ -1656,6 +2038,21 @@ document.addEventListener('click', e => {
   if (e.target.closest('[data-back]') || e.target.id === 'view-detail') { closeOverlay(); return; }
   if (e.target.closest('[data-refresh]')) { load(); return; }
   if (e.target.closest('#retry')) { load(); return; }
+});
+
+document.addEventListener('input', e => {
+  const t = e.target;
+  if (!t || !t.dataset) return;
+  const draft = getTlDraft();
+  if (t.dataset.tlFrom != null) draft.routes[Number(t.dataset.tlFrom)].from = t.value;
+  if (t.dataset.tlTo != null) draft.routes[Number(t.dataset.tlTo)].to = t.value;
+  if (t.dataset.tlDate) draft[t.dataset.tlDate] = t.value;
+  if (t.id === 'gh-token') state.ghToken = t.value;
+  if (t.id === 'gh-repo') state.ghRepo = t.value;
+});
+document.addEventListener('change', e => {
+  const t = e.target;
+  if (t && t.dataset && t.dataset.tlEn != null) getTlDraft().routes[Number(t.dataset.tlEn)].enabled = t.checked;
 });
 
 document.addEventListener('keydown', e => {
@@ -1732,7 +2129,12 @@ document.addEventListener('visibilitychange', () => {
 });
 
 async function load(silent) {
-  if (window.__INLINE_DATA__) { state.data = window.__INLINE_DATA__; render(); checkNotifications(state.data); return; }
+  if (window.__INLINE_DATA__) {
+    state.rawData = window.__INLINE_DATA__;
+    if (window.__INLINE_DATA__.cities) Object.assign(CITY, window.__INLINE_DATA__.cities);
+    state.data = state.previewWin ? buildFilteredData(state.rawData, state.previewWin) : state.rawData;
+    render(); checkNotifications(state.data); return;
+  }
   if (loading) return;
   loading = true;
   const dmain = document.getElementById('dmain');
@@ -1744,7 +2146,10 @@ async function load(silent) {
   try {
     const r = await fetch('./data.json?v=' + Date.now(), {cache: 'no-store'});
     if (!r.ok) throw new Error('HTTP ' + r.status);
-    state.data = await r.json();
+    const j = await r.json();
+    state.rawData = j;
+    if (j.cities) Object.assign(CITY, j.cities);
+    state.data = state.previewWin ? buildFilteredData(j, state.previewWin) : j;
     render();
     checkNotifications(state.data);
   } catch (e) {

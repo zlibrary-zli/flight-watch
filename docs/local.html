@@ -1,0 +1,2174 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#F2F8F7">
+<title>飞比 · 机票比价监控</title>
+<link rel="icon" href="./icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="./icons/icon-192.png">
+<link rel="manifest" href="./manifest.webmanifest">
+<style>
+:root{
+  /* ====== 设计变量（薄荷青绿 · 浅色） ====== */
+  --bg:#F2F8F7; --card:#FFFFFF;
+  --mint:#5BCFC5; --mint-soft:#DCF3F0; --mint-tint:#F0FAF8; --mint-bar:#D8E9E5;
+  --best-row:#EEF9F6; --mint-t0:#CDEFE8; --mint-t1:#E7F4F1; --mint-t2:#F3F7F6;
+  --teal:#2C7A7B;
+  --ink:#172E2B; --ink-2:#5F7A76; --ink-3:#8FA6A2; --ink-4:#9AB3AF;
+  --ok:#27946B; --ok-bg:#E3F5EC; --bad:#D95C5C; --bad-bg:#FBEAEA; --amber:#E8A33D;
+  --line:#E0ECEA; --shadow:0 2px 10px rgba(91,207,197,.14); --shadow-lg:0 4px 16px rgba(91,207,197,.18);
+  --sans:-apple-system,BlinkMacSystemFont,"PingFang SC","Noto Sans SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+[hidden]{display:none !important}
+html{-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
+body{font-family:var(--sans);background:var(--bg);color:var(--ink);font-size:14px;line-height:1.5}
+body.lock{overflow:hidden}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+button{font-family:inherit;border:none;background:none;cursor:pointer;color:inherit}
+a{text-decoration:none;color:inherit}
+:focus{outline:none}
+:focus-visible{outline:2px solid var(--teal);outline-offset:2px;border-radius:8px}
+:focus:not(:focus-visible){outline:none}
+.icon{display:inline-flex;width:18px;height:18px}
+.icon svg{width:100%;height:100%;display:block}
+
+/* ====== 响应式开关：>=900px 桌面矩阵，<900px 手机看板 ====== */
+#mobile{display:block}
+#desktop{display:none}
+#view-detail{display:none}
+
+/* ================= 通用小组件 ================= */
+.banner{padding:10px 12px;border-radius:12px;background:#FFF6E5;border:1px solid #F2E1BB;color:#8A6420;font-size:12px;line-height:1.5}
+.banner.bad{background:#FDECEC;border-color:#F3C9C9;color:#9B3B3B}
+.mtags{display:flex;flex-wrap:wrap;gap:4px}
+.stag{display:inline-flex;align-items:center;border-radius:999px;padding:1px 6px;font-size:10px;line-height:1.5;font-weight:500;white-space:nowrap;background:#EFF5F4;color:var(--ink-2);font-family:var(--sans)}
+.stag.hit{background:var(--mint-soft);color:var(--teal);font-weight:600}
+.stag.down{background:var(--ok-bg);color:var(--ok)}
+.stag.up{background:var(--bad-bg);color:var(--bad)}
+.stag.same{background:#EEF3F2;color:var(--ink-3)}
+.stag.deal{background:#FFF2DC;color:#A26B1B;font-weight:600}
+.stag.low{background:var(--mint-soft);color:var(--teal);font-weight:600}
+.stag.warn{background:var(--bad-bg);color:var(--bad)}
+.mref{display:block;font-size:11px;color:var(--ink-3);line-height:1.5;margin-top:4px}
+.empty{padding:36px 16px;text-align:center;color:var(--ink-3);font-size:13px;display:flex;flex-direction:column;gap:12px;align-items:center}
+.empty button{padding:8px 16px;border-radius:999px;background:var(--teal);color:#fff;font-size:12px}
+.error{padding:20px;border-radius:16px;background:#FDECEC;color:#9B3B3B;font-size:13px;text-align:center;display:flex;flex-direction:column;gap:12px;align-items:center}
+.error button{padding:8px 16px;border-radius:999px;background:var(--teal);color:#fff;font-size:12px}
+.skeleton{height:120px;border-radius:16px;background:linear-gradient(90deg,#EAF3F1 25%,#F4FAF8 50%,#EAF3F1 75%);background-size:200% 100%;animation:sk 1.2s infinite}
+.skeleton + .skeleton{margin-top:14px}
+@keyframes sk{to{background-position:-200% 0}}
+@keyframes viewIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes fadeOut{from{opacity:1}to{opacity:0}}
+@keyframes cardIn{from{opacity:0;transform:translateY(14px) scale(.98)}to{opacity:1;transform:none}}
+@keyframes sheetIn{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+@keyframes sheetOut{from{opacity:1;transform:none}to{opacity:0;transform:translateY(14px)}}
+@keyframes barGrow{from{transform:scaleY(.15);opacity:.4}to{transform:none;opacity:1}}
+@keyframes barGrowX{from{transform:scaleX(0)}to{transform:none}}
+/* 浮层进出场：打开时淡入 + 卡片上浮，关闭时反向收起 */
+#view-detail.active.enter{animation:fadeIn .2s ease}
+#view-detail.active.closing{animation:fadeOut .16s ease forwards}
+#view-detail.closing .detail-card{animation:sheetOut .16s ease forwards}
+.view-enter{animation:viewIn .26s cubic-bezier(.22,.61,.36,1)}
+.toast{position:fixed;left:50%;bottom:110px;transform:translate(-50%,10px);background:rgba(23,46,43,.92);color:#fff;font-size:12.5px;padding:10px 16px;border-radius:999px;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:80;white-space:nowrap;max-width:90vw}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+.foot{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:11px;color:var(--ink-3);line-height:1.6}
+/* 按压反馈 */
+.pill:active,.pill-btn:active,.btn-go:active,.btn-main:active,.tb-btn:active,.star:active,.orow:active{transform:scale(.95)}
+.fcard:active,.mx-cell.clickable:active{transform:scale(.985)}
+
+/* ================= 手机端看板 ================= */
+#mobile{min-height:100vh}
+#mmain{padding:0 16px calc(112px + env(safe-area-inset-bottom))}
+#mmain > * + *{margin-top:14px}
+
+.m-header{display:flex;justify-content:space-between;align-items:center;padding:calc(8px + env(safe-area-inset-top)) 0 0}
+.m-header .brand{display:flex;align-items:center;gap:9px;min-width:0}
+.m-header .brand-mark{flex:none;width:36px;height:36px;display:inline-flex}
+.m-header .brand-txt{display:flex;flex-direction:column;gap:3px;min-width:0}
+.m-header .brand-txt b{font-size:24px;font-weight:700;line-height:1.1}
+.m-header .brand-txt span{font-size:12px;color:var(--ink-2)}
+.chip-count{background:var(--mint-soft);border-radius:999px;padding:6px 12px;font-size:12px;font-weight:500;color:var(--teal);white-space:nowrap}
+
+.card{background:var(--card);border-radius:16px;box-shadow:var(--shadow)}
+.card-lg{border-radius:20px;box-shadow:var(--shadow-lg)}
+
+/* 最省摘要卡 */
+.hero{padding:20px}
+.hero-top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.hero-top .label{font-size:12px;color:var(--ink-2)}
+.badge-ok{background:var(--mint);color:#fff;border-radius:999px;padding:3px 10px;font-size:11px;font-weight:500;white-space:nowrap}
+.badge-ok.gray{background:#EEF3F2;color:var(--ink-2)}
+.hero-mid{display:flex;justify-content:space-between;align-items:center;margin-top:12px;gap:10px}
+.hero-price{font-family:var(--mono);font-variant-numeric:tabular-nums;font-size:40px;font-weight:700;line-height:1.1}
+.hero-meta{display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+.hero-route{font-size:12px;color:var(--ink-2);text-align:right}
+.chip-delta{display:inline-flex;align-items:center;gap:4px;border-radius:999px;padding:4px 10px 4px 8px;font-size:11px;font-weight:500;white-space:nowrap}
+.chip-delta.down{background:var(--ok-bg);color:var(--ok)}
+.chip-delta.up{background:var(--bad-bg);color:var(--bad)}
+.chip-delta.flat{background:#EEF3F2;color:var(--ink-3)}
+.chip-delta svg{width:9px;height:9px}
+.chip-delta.sm{font-size:10px;padding:3px 7px}
+.chip-delta.sm svg{width:8px;height:8px}
+
+/* 最新提醒 */
+.alert{display:flex;align-items:center;gap:10px;background:var(--mint-tint);border-radius:16px;padding:12px;width:100%;text-align:left}
+.alert .bell{flex:none}
+.alert .body{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.alert .body b{display:block;font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.alert .body span{font-size:11px;color:#7A938F}
+.alert .chev{flex:none;color:var(--ink-3);transition:transform .15s ease}
+.alert:hover .chev{transform:translateX(2px)}
+
+/* 每日最省一览 */
+.bars-card{padding:16px}
+.bars-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.bars-head b{font-size:12px;font-weight:700;color:var(--ink-2)}
+.bars-head span{font-size:11px;color:var(--ink-4)}
+.bars{display:flex;align-items:flex-end;gap:6px}
+.bar-g{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0}
+.bar-g .p{font-family:var(--mono);font-size:8px;color:var(--teal);font-weight:500;height:12px;white-space:nowrap}
+.bar-g .bar{width:100%;border-radius:4px;background:#D8EEE9;transform-origin:bottom;animation:barGrow .5s cubic-bezier(.22,.61,.36,1) both;animation-delay:calc(var(--i,0) * 28ms)}
+.bar-g.best .bar{background:var(--mint)}
+.bar-g .d{font-size:9px;color:var(--ink-4)}
+
+/* 筛选排序 */
+.filters{display:flex;gap:6px;align-items:center;overflow-x:auto;scrollbar-width:none;-ms-overflow-style:none;padding-bottom:2px}
+.filters::-webkit-scrollbar{display:none}
+.pill{flex:none;border-radius:999px;padding:7px 11px;font-size:12px;font-weight:500;color:var(--ink-2);background:var(--card);border:1px solid var(--line);transition:background .18s ease,color .18s ease,border-color .18s ease,transform .12s ease}
+.pill.active{background:var(--teal);color:#fff;border-color:var(--teal)}
+.pill.sort{background:var(--mint-soft);border:none;color:var(--teal);display:inline-flex;align-items:center;gap:5px}
+.pill.sort svg{width:12px;height:12px}
+
+/* 日期分组 */
+.day-card{padding:16px}
+.day-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:8px}
+.day-head b{font-size:14px;font-weight:700}
+.day-right{display:inline-flex;align-items:center;gap:6px}
+.day-head .min{font-family:var(--mono);font-size:11px;font-weight:500;color:var(--teal);white-space:nowrap}
+.route-row{display:flex;align-items:flex-start;gap:8px;border-radius:12px;padding:10px 12px;background:var(--card);width:100%;text-align:left;transition:background .15s ease}
+.route-row:active{background:var(--mint-t1)}
+.route-row.best{background:var(--best-row)}
+.day-card .route-row + .route-row{margin-top:4px}
+.route-info{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+.route-name{display:flex;align-items:center;gap:6px}
+.route-name b{font-size:15px;font-weight:700}
+.route-row.best .route-name b{color:var(--teal)}
+.badge-best{background:var(--mint);color:#fff;border-radius:999px;padding:2px 8px;font-size:10px;font-weight:500;white-space:nowrap}
+.tag{align-self:flex-start;border-radius:999px;padding:2px 8px;font-size:10px;font-weight:500;border:1px solid var(--line);background:#F1F5F4;color:#7A938F}
+.tag.mint{background:var(--mint-soft);color:var(--teal);border-color:transparent}
+.route-meta{font-size:11px;color:var(--ink-3)}
+.route-right{display:flex;flex-direction:column;align-items:flex-end;gap:5px;flex:none}
+.price-col{display:flex;flex-direction:column;align-items:flex-end;gap:2px}
+.price-col .p1{font-family:var(--mono);font-size:17px;font-weight:700;white-space:nowrap}
+.route-row.best .price-col .p1{color:var(--teal)}
+.price-col .p2{font-size:10px;color:var(--ink-4);white-space:nowrap;max-width:120px;overflow:hidden;text-overflow:ellipsis}
+.star{flex:none;width:18px;height:18px;padding:0;display:inline-flex;align-items:center;justify-content:center;transition:transform .12s ease,color .12s ease}
+.star svg{width:100%;height:100%;display:block}
+.list-end{text-align:center;font-size:11px;color:var(--ink-4);margin-top:12px !important}
+
+/* 底部标签栏 */
+.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:40;padding:12px 21px calc(21px + env(safe-area-inset-bottom));background:rgba(242,248,247,.92);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+.tab-pill{position:relative;display:flex;height:62px;border-radius:36px;background:var(--card);border:1px solid var(--line);padding:4px}
+.tab{position:relative;z-index:1;flex:1;border-radius:26px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:var(--ink-3);transition:color .22s ease}
+.tab.active{background:transparent;color:#fff}
+.tab .icon{width:18px;height:18px}
+.tab span{font-size:10px;font-weight:500}
+.seg-ind{position:absolute;top:4px;bottom:4px;left:0;width:0;border-radius:26px;background:var(--teal);z-index:0;pointer-events:none;opacity:0;transition:left .26s cubic-bezier(.22,.61,.36,1),width .26s cubic-bezier(.22,.61,.36,1),opacity .2s}
+
+/* ================= 详情视图 ================= */
+#view-detail{min-height:100vh;background:var(--bg)}
+.d-wrap{padding:calc(8px + env(safe-area-inset-top)) 16px 20px}
+.d-wrap > * + *{margin-top:14px}
+.d-head{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.d-head .l{display:flex;align-items:center;gap:10px;min-width:0}
+.d-head .back{padding:4px;margin-left:-4px;display:inline-flex;border-radius:8px;flex:none}
+.d-head .back:hover{background:var(--mint-t1)}
+.d-title{font-size:17px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.d-sub{font-size:12px;color:var(--ink-3);white-space:nowrap}
+.price-card{padding:20px}
+.fee-box{margin-top:12px;background:#F4FAF8;border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:8px}
+.fee-row{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.fee-row .k{font-size:12px;color:var(--ink-2)}
+.fee-row .v{font-family:var(--mono);font-size:12px;font-weight:500;text-align:right}
+.adv-card{background:var(--mint-tint);border:1px solid #CFEAE6;border-radius:16px;padding:16px}
+.adv-card > * + *{margin-top:10px}
+.adv-top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.adv-l{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;flex:none}
+.adv-chip{border-radius:999px;padding:4px 10px;font-size:11px;font-weight:500;color:#fff;text-align:center}
+.adv-chip.ok{background:var(--teal)}
+.adv-chip.wait{background:var(--amber)}
+.adv-chip.hurry{background:var(--bad)}
+.adv-text{font-size:12px;color:#43605C;line-height:20px}
+.adv-note{font-size:11px;color:var(--ink-3);line-height:1.6}
+.conf{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--ink-3)}
+.conf .track{width:64px;height:6px;border-radius:3px;background:#D8E9E5;overflow:hidden}
+.conf .fill{display:block;height:100%;border-radius:3px;background:var(--mint)}
+.plat-card{padding:4px 16px}
+.plat-row{display:flex;align-items:center;gap:10px;padding:12px 0}
+.plat-row + .plat-row{border-top:1px solid #F0F5F3}
+.plat-info{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.plat-name{display:flex;align-items:center;gap:6px;font-size:14px;font-weight:700}
+.plat-dot{width:8px;height:8px;border-radius:999px;background:#C9D6D3;flex:none}
+.plat-dot.primary{background:var(--mint)}
+.plat-note{font-size:11px;color:var(--ink-3)}
+.plat-price{font-family:var(--mono);font-size:18px;font-weight:700;white-space:nowrap}
+.plat-row.primary .plat-price{color:var(--teal)}
+.btn-go{flex:none;border-radius:999px;padding:8px 14px;font-size:12px;font-weight:500;background:var(--card);border:1px solid var(--line);color:var(--ink-2);transition:all .15s ease;white-space:nowrap}
+.btn-go:hover{border-color:var(--mint);color:var(--teal)}
+.btn-go.primary{background:var(--mint);border:none;color:#fff}
+.btn-go.primary:hover{filter:brightness(1.04)}
+.chart-card,.range-card{padding:16px}
+.chart-card > * + *{margin-top:12px}
+.chart-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.chart-head b{font-size:13px;font-weight:700}
+.legend{display:flex;align-items:center;gap:6px;font-size:10px;color:var(--bad);white-space:nowrap}
+.axis{display:flex;justify-content:space-between;font-size:10px;color:var(--ink-4)}
+.range-card > * + *{margin-top:12px}
+.range-card .title{font-size:13px;font-weight:700}
+.range-track{position:relative;height:10px;border-radius:999px;background:var(--mint-bar)}
+.range-fill{position:absolute;inset:0;border-radius:999px;background:linear-gradient(to right,var(--mint),#F57373)}
+.range-marker{position:absolute;top:-2px;width:14px;height:14px;border-radius:999px;background:#fff;border:2.5px solid var(--teal);transform:translateX(-7px)}
+.range-ends{display:flex;justify-content:space-between;font-family:var(--mono);font-size:11px;font-weight:500}
+.range-ends .lo{color:var(--teal)}
+.range-ends .hi{color:var(--bad)}
+.range-note{font-size:11px;color:#7A938F;line-height:1.6}
+.d-actions{display:flex;gap:10px;align-items:center;padding:12px 16px calc(20px + env(safe-area-inset-bottom));position:sticky;bottom:0;background:rgba(242,248,247,.95);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);z-index:3}
+.d-actions .pill-btn{flex:none;display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:12px 14px;background:var(--card);border:1px solid var(--line);font-size:12px;font-weight:500;color:var(--ink-2);transition:all .15s ease;white-space:nowrap}
+.d-actions .pill-btn:hover{border-color:var(--mint);color:var(--teal)}
+.d-actions .pill-btn svg{width:14px;height:14px}
+.btn-main{flex:1;display:flex;justify-content:center;border-radius:999px;padding:12px 20px;background:var(--mint);color:#fff;font-size:13px;font-weight:700;transition:filter .15s ease;white-space:nowrap}
+.btn-main:hover{filter:brightness(1.05)}
+.hints{display:flex;flex-direction:column;gap:8px}
+.hint{display:block;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:12px;color:var(--ink-2);line-height:1.5}
+.hint.warn{border-color:#F2D8B0;background:#FFFBF2;color:#8A6420}
+.nodata{font-size:12px;color:var(--ink-3);padding:8px 0}
+.others h3{font-size:12px;font-weight:700;color:var(--ink-2);margin-bottom:8px}
+.orows{display:flex;flex-wrap:wrap;gap:8px}
+.orow{display:inline-flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:7px 12px;font-size:12px;color:var(--ink-2);transition:border-color .15s ease,color .15s ease,transform .12s ease}
+.orow b{color:var(--ink);font-family:var(--mono);font-size:12px}
+.orow:hover{border-color:var(--mint);color:var(--teal)}
+.alerts-card{padding:4px 16px}
+.arow{display:flex;gap:10px;align-items:flex-start;padding:12px 0}
+.arow + .arow{border-top:1px solid #F0F5F3}
+.arow .dot{flex:none;width:8px;height:8px;border-radius:999px;margin-top:5px}
+.arow-l{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.arow-l b{font-size:12.5px;font-weight:600}
+.arow-l span{font-size:11px;color:var(--ink-2);line-height:1.5}
+.arow-l em{font-style:normal;font-size:10px;color:var(--ink-4)}
+.arow-r{flex:none;text-align:right}
+.arow-r b{font-family:var(--mono);font-size:14px}
+
+/* ================= 设置 ================= */
+.set-card{background:var(--card);border-radius:16px;box-shadow:var(--shadow);padding:16px;display:flex;flex-direction:column;gap:10px}
+.set-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.set-head b{font-size:13px}
+.set-head span{font-size:11px;color:var(--ink-3)}
+.set-note{font-size:11px;color:var(--ink-3);line-height:1.6}
+.stepper{display:flex;align-items:center;gap:14px}
+.stepper button{width:34px;height:34px;border-radius:999px;background:var(--mint-soft);color:var(--teal);font-size:18px;font-weight:600;display:inline-flex;align-items:center;justify-content:center}
+.stepper b{font-family:var(--mono);font-size:20px}
+.toggle-row{display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:12.5px}
+.sw{width:44px;height:26px;border-radius:999px;background:#D5E3E1;position:relative;transition:background .15s;flex:none}
+.sw i{position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:999px;background:#fff;transition:left .15s;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+.sw[aria-checked="true"]{background:var(--mint)}
+.sw[aria-checked="true"] i{left:21px}
+.kv{display:flex;justify-content:space-between;gap:12px;font-size:12px;padding:4px 0}
+.kv span{color:var(--ink-2)}
+.kv b{font-weight:600;text-align:right}
+.kvnote{font-size:11px;color:var(--ink-3)}
+.fav-row{display:flex;align-items:center;gap:8px;font-size:12.5px}
+.fav-row .grow{flex:1}
+.btnwide{padding:10px;border-radius:999px;background:var(--mint-soft);color:var(--teal);font-size:12.5px;font-weight:600}
+.hstrip{display:flex;gap:3px}
+.hcell2{flex:1;height:22px;border-radius:3px;background:var(--mint)}
+.hcell2.bad{background:#F2B8B8}
+/* 时间与地点修改面板 */
+.tl-sub{font-size:12px;font-weight:700;color:var(--teal);margin-top:4px}
+.tl-dates{display:flex;gap:10px;flex-wrap:wrap}
+.tl-dates label{flex:1;min-width:135px;display:flex;flex-direction:column;gap:4px;font-size:11.5px;color:var(--ink-2)}
+.tl-inp,.tl-dates input{width:100%;min-width:0;border:1px solid var(--line);border-radius:10px;padding:7px 9px;font-size:12.5px;color:var(--ink);background:#FBFDFD;font-family:var(--sans)}
+.tl-dates input{font-family:var(--mono)}
+.tl-quick{display:flex;gap:6px;flex-wrap:wrap}
+.tl-quick button{padding:5px 10px;border-radius:999px;background:var(--mint-tint);color:var(--teal);font-size:11px;border:1px solid #D6EEE9}
+.tl-rhead{display:grid;grid-template-columns:24px 1fr 22px 1fr 28px;gap:6px;align-items:center;font-size:11px;color:var(--ink-3);padding:0 2px}
+.tl-rrow{display:grid;grid-template-columns:24px 1fr 22px 1fr 28px;gap:6px;align-items:center}
+.tl-rrow .arrow{text-align:center;color:var(--ink-3);font-size:12px}
+.tl-rrow .del{height:32px;border-radius:8px;background:var(--bad-bg);color:var(--bad);font-size:14px}
+.tl-rrow .ck{width:16px;height:16px;accent-color:var(--teal);margin-left:2px}
+.tl-add{display:grid;grid-template-columns:1fr 22px 1fr 64px;gap:6px;align-items:center}
+.tl-add .btnwide{padding:7px 6px;font-size:11.5px}
+.tl-btns{display:flex;gap:8px;flex-wrap:wrap}
+.tl-btns .btnwide{flex:1;min-width:130px}
+.btnwide.ghost{background:#fff;border:1px solid var(--line);color:var(--ink-2)}
+.tl-gh{display:flex;flex-direction:column;gap:8px}
+.tl-gh label{font-size:11.5px;color:var(--ink-2);display:flex;align-items:center;gap:6px}
+.tl-status{font-size:11.5px;color:var(--teal);line-height:1.6;white-space:pre-wrap}
+.tl-status.bad{color:var(--bad)}
+
+/* ================= 航线视图 ================= */
+.route-sub{font-size:12px;color:var(--ink-2);line-height:1.6}
+.kpi-row{display:flex;gap:16px}
+.kpi{flex:1;padding:18px;display:flex;flex-direction:column;gap:8px;min-width:0;transition:transform .16s ease,box-shadow .16s ease}
+.kpi:hover{transform:translateY(-2px);box-shadow:var(--shadow-lg)}
+.kpi .k{font-size:12px;color:var(--ink-2)}
+.kpi .v{font-family:var(--mono);font-size:26px;font-weight:700;line-height:1.2}
+.kpi.mint .v{color:var(--teal)}
+.kpi .s{font-size:11px;color:var(--ink-4)}
+.route-body{display:flex;gap:20px;align-items:flex-start}
+.route-list{flex:1;min-width:0;display:flex;flex-direction:column;gap:12px}
+.route-panel{width:320px;flex:none;padding:18px}
+.rp-head{display:flex;justify-content:space-between;align-items:center}
+.rp-head b{font-size:13px;font-weight:700}
+.rp-head span{font-size:11px;color:var(--ink-3)}
+.rp-div{height:1px;background:#EDF4F2;margin:14px 0}
+.rp-note{font-size:11.5px;color:var(--ink-2);line-height:1.6}
+.pbars{display:flex;flex-direction:column;gap:8px;margin-top:14px}
+.pbar-row{display:flex;align-items:center;gap:8px}
+.pbar-row .bd{flex:none;width:44px;font-size:11px;color:var(--ink-2)}
+.pbar-track{flex:1;height:10px;border-radius:999px;background:#EDF5F3;overflow:hidden}
+.pbar{display:block;height:100%;border-radius:999px;background:var(--mint);opacity:.75;transform-origin:left;animation:barGrowX .5s cubic-bezier(.22,.61,.36,1) both;animation-delay:calc(var(--i,0) * 28ms)}
+.pbar.low{background:var(--teal);opacity:1}
+.pbar-row .bp{flex:none;width:52px;text-align:right;font-size:11.5px;font-weight:600}
+.pbar-row .bp.low{color:var(--teal)}
+.advice .at{display:block;font-size:11px;font-weight:700;color:var(--ink-2);margin-bottom:8px}
+.orow2{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px;padding:5px 0}
+.orow2 b{font-family:var(--mono);font-size:12.5px}
+.orow2.dim{color:var(--ink-3)}
+
+/* 航班卡片 */
+.fcard{display:block;width:100%;text-align:left;background:var(--card);border-radius:16px;box-shadow:var(--shadow);padding:16px;transition:transform .12s ease,box-shadow .12s ease}
+.fcard:hover{transform:translateY(-1px);box-shadow:var(--shadow-lg)}
+.fcard-top{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.fcard-date{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:700}
+.fcard-date span{font-size:12px;color:var(--ink-2);font-weight:500}
+.pill-mini{background:var(--mint-soft);color:var(--teal);border-radius:999px;padding:2px 8px;font-size:10px;font-weight:600;white-space:nowrap}
+.fcard-total{display:flex;align-items:baseline;gap:6px;flex:none}
+.fcard-total .k{font-size:11px;color:var(--ink-3)}
+.fcard-total b{font-family:var(--mono);font-size:20px;font-weight:700;color:var(--teal)}
+.platforms{display:flex;gap:10px;margin-top:12px}
+.pbox{flex:1;display:flex;justify-content:space-between;align-items:center;gap:8px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:#fff;min-width:0}
+.pbox.muted{background:#F7FBFA;border-color:#EEF4F3}
+.pbox .pn{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--ink-2);white-space:nowrap}
+.pbox .pp{display:flex;align-items:baseline;gap:4px;white-space:nowrap;flex:none}
+.pbox .pp b{font-family:var(--mono);font-size:16px}
+.pbox .pp span{font-size:10px;color:var(--ink-4)}
+.pbox.muted .pp b{color:var(--ink-2)}
+.fcard-tags{margin-top:10px}
+.fcard-foot{font-size:11px;color:var(--ink-3);margin-top:8px;line-height:1.5}
+.fcard-ref{margin-top:4px}
+
+/* ================= 桌面端矩阵 ================= */
+#desktop{min-height:100vh;display:none;flex-direction:column}
+.topbar{min-height:72px;flex:none;background:var(--card);border-bottom:1px solid #E3EDEB;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 32px;flex-wrap:wrap}
+.topbar .l{display:flex;align-items:center;gap:10px;font-size:16px;font-weight:700}
+.topbar .logo{width:30px;height:30px;display:inline-flex}
+.topbar .r{display:flex;align-items:center;gap:12px;font-size:13px;color:var(--ink-2)}
+.update-chip{display:inline-flex;align-items:center;gap:6px;background:var(--mint-soft);border-radius:999px;padding:6px 12px;font-size:12px;font-weight:500;color:var(--teal);white-space:nowrap}
+.update-chip .dot{width:7px;height:7px;border-radius:999px;background:var(--teal)}
+.tb-btn{position:relative;display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:12px;border:1px solid var(--line);background:#fff;color:var(--ink-2);transition:all .15s ease;flex:none}
+.tb-btn:hover{border-color:var(--mint);color:var(--teal)}
+.tb-btn svg{width:17px;height:17px}
+.tb-badge{position:absolute;top:-5px;right:-5px;min-width:16px;height:16px;border-radius:999px;background:var(--bad);color:#fff;font-size:10px;line-height:16px;padding:0 4px;text-align:center;font-style:normal}
+
+.seg-wrap{padding:16px 32px 0}
+.seg{position:relative;display:inline-flex;gap:2px;padding:4px;background:#fff;border:1px solid var(--line);border-radius:999px;max-width:100%;overflow-x:auto;scrollbar-width:none;-ms-overflow-style:none;box-shadow:var(--shadow)}
+.seg::-webkit-scrollbar{display:none}
+.seg button{position:relative;z-index:1;padding:8px 16px;border-radius:999px;font-size:13px;font-weight:500;color:var(--ink-2);white-space:nowrap;transition:color .22s ease}
+.seg button[aria-selected="true"]{color:#fff;font-weight:700}
+
+.content{flex:1;display:flex;gap:24px;padding:20px 32px 40px;align-items:flex-start}
+.main-col{flex:1;min-width:0;display:flex;flex-direction:column;gap:20px}
+.page-head{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+.page-head .t{display:flex;flex-direction:column;gap:4px}
+.page-head h1{font-size:22px;font-weight:700}
+.page-head p{font-size:12px;color:var(--ink-2)}
+.page-head .filters{flex-wrap:wrap;overflow:visible}
+.matrix{padding:20px}
+.mx-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px;flex-wrap:wrap}
+.mx-head b{font-size:14px;font-weight:700}
+.mx-head span{font-size:11px;color:var(--ink-3)}
+.mx-row{display:flex;gap:8px;padding:5px 12px;align-items:stretch}
+.mx-row.head{padding-bottom:8px;align-items:center}
+.mx-h{font-size:12px;font-weight:500;color:var(--ink-2);text-align:center;flex:1;min-width:0}
+button.mx-h{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:4px 0;border-radius:8px}
+button.mx-h:hover{color:var(--teal)}
+button.mx-h.on{color:var(--teal);font-weight:700}
+.mx-date{width:96px;display:flex;align-items:center;justify-content:center;gap:3px;font-size:12px;font-weight:600;flex:none;white-space:nowrap}
+.mx-date .mdstar{display:inline-flex;width:11px;height:11px;color:var(--mint)}
+.mx-date .mdstar svg{width:100%;height:100%;display:block}
+.mx-cell{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border-radius:10px;padding:10px 6px;text-align:center;font-family:var(--mono);font-size:13px;font-weight:500;transition:transform .12s ease,box-shadow .12s ease}
+.mx-cell.clickable:hover{transform:translateY(-1px);box-shadow:var(--shadow)}
+.mx-t0{background:var(--mint-t0)}
+.mx-t1{background:var(--mint-t1)}
+.mx-t2{background:var(--mint-t2)}
+.mx-cell.na{background:var(--mint-t2);color:#B9CCC8}
+.mx-cell.best{background:var(--mint);color:#fff;font-weight:700}
+.mx-cell.win{background:var(--teal);color:#fff}
+.mx-cell .mv{font-family:var(--mono);font-size:14px;font-weight:600;line-height:1.35}
+.mx-cell.win .mv{font-size:15px;font-weight:700}
+.mx-cell .mp{font-family:var(--sans);font-size:9px;opacity:.8;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.5}
+.mx-cell .mt{display:flex;flex-wrap:wrap;gap:3px;justify-content:center;line-height:1.4}
+.mx-cell .mr{font-family:var(--sans);font-size:9px;opacity:.72;white-space:nowrap;line-height:1.5}
+.mx-cell.best .stag,.mx-cell.win .stag{background:rgba(255,255,255,.25);color:#fff}
+.mx-min{width:104px;flex:none;border-radius:10px;background:#F4FAF8;border:1px solid #E4F0ED;display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:12px;font-weight:700;color:var(--teal)}
+.rail{width:320px;flex:none;display:flex;flex-direction:column;gap:16px}
+.rail .card,.rail .adv-card{padding:18px}
+.rail-head{display:flex;justify-content:space-between;align-items:center}
+.rail-head b{font-size:14px;font-weight:700}
+.rail-head .more{font-size:11px;font-weight:500;color:var(--teal)}
+.alert-item{display:flex;gap:10px;align-items:flex-start}
+.alert-item + .alert-item{margin-top:12px}
+.alert-item .dot{flex:none;width:8px;height:8px;border-radius:999px;margin-top:5px}
+.alert-item .t{font-size:12px;font-weight:500;line-height:1.5}
+.alert-item .m{font-size:10px;color:var(--ink-3)}
+.mind-head{display:flex;justify-content:space-between;align-items:center}
+.mind-chip{background:var(--mint);border-radius:999px;padding:4px 10px;color:#fff;font-family:var(--mono);font-size:12px;font-weight:700;white-space:nowrap}
+.mind-note{font-size:11px;color:#43605C;line-height:18px}
+.health-title{font-size:13px;font-weight:700;margin-bottom:12px}
+.stripes{display:flex;align-items:flex-end;gap:3px;height:26px}
+.stripe{flex:1;border-radius:2px;background:var(--mint);height:24px}
+.stripe.fail{background:#E3E8E6}
+.health-note{font-size:10px;color:var(--ink-3);margin-top:12px}
+
+/* ================= >=900px：桌面布局 + 详情浮层 ================= */
+@media (min-width:900px){
+  #mobile{display:none}
+  #desktop{display:flex}
+  #view-detail{min-height:0}
+  #view-detail.active{
+    position:fixed;inset:0;z-index:60;
+    background:rgba(23,46,43,.32);
+    display:flex;align-items:flex-start;justify-content:center;
+    overflow-y:auto;padding:48px 16px;
+  }
+  .detail-card{width:440px;background:var(--bg);border-radius:24px;box-shadow:0 24px 64px rgba(23,46,43,.22);padding:20px 20px 0}
+  #view-detail.active.enter .detail-card{animation:cardIn .26s cubic-bezier(.22,.61,.36,1)}
+  .detail-card .d-wrap{padding-top:0;padding-bottom:24px}
+  .detail-card .d-actions{padding-bottom:20px;border-radius:0 0 24px 24px}
+}
+@media (min-width:900px) and (max-width:1179.98px){
+  .rail{display:none}
+}
+@media (max-width:899.98px){
+  #view-detail.active{display:block;position:fixed;inset:0;z-index:60;background:var(--bg);overflow-y:auto}
+  #view-detail.active.enter .detail-card{animation:sheetIn .26s cubic-bezier(.22,.61,.36,1)}
+  .detail-card{border-radius:0;min-height:100vh;display:flex;flex-direction:column}
+  .detail-card .d-wrap{flex:1}
+  .kpi-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .kpi{padding:14px}
+  .kpi .v{font-size:20px}
+  .platforms{flex-direction:column}
+  .route-body{flex-direction:column}
+  .route-panel{width:100%}
+  .page-head h1{font-size:20px}
+}
+
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{transition:none !important;animation:none !important}
+}
+</style>
+</head>
+<body>
+
+<!-- 手机端（窄屏） -->
+<div id="mobile">
+  <main id="mmain"></main>
+  <nav class="tabbar" aria-label="主导航"><div class="tab-pill" id="mtabs">
+    <span class="seg-ind" aria-hidden="true"></span>
+    <button class="tab" type="button" data-mtab="compare"><span class="icon"><svg viewBox="0 0 18 18" fill="none"><rect x="2.5" y="4" width="5" height="11" rx="1.5" fill="currentColor"/><rect x="10.5" y="2" width="5" height="8" rx="1.5" fill="currentColor"/></svg></span><span>对比</span></button>
+    <button class="tab" type="button" data-mtab="routes"><span class="icon"><svg viewBox="0 0 18 18" fill="none"><path d="M16.5 1.5L8 9M16.5 1.5L11 16.5l-3-6-6-3z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg></span><span>航线</span></button>
+    <button class="tab" type="button" data-mtab="settings"><span class="icon"><svg viewBox="0 0 18 18" fill="none"><path d="M3 4.5h12M3 9h12M3 13.5h12" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="7" cy="4.5" r="2" fill="#fff" stroke="currentColor" stroke-width="1.6"/><circle cx="12" cy="9" r="2" fill="#fff" stroke="currentColor" stroke-width="1.6"/><circle cx="6" cy="13.5" r="2" fill="#fff" stroke="currentColor" stroke-width="1.6"/></svg></span><span>设置</span></button>
+  </div></nav>
+</div>
+
+<!-- 桌面端（宽屏） -->
+<div id="desktop">
+  <header class="topbar">
+    <div class="l"><span class="logo"><svg viewBox="0 0 64 64" width="100%" height="100%" aria-hidden="true"><rect width="64" height="64" rx="18" fill="#5BCFC5"/><path d="M53 11L11 24L29 33Z" fill="#fff"/><path d="M53 11L29 33L30 53Z" fill="#CDEFE9"/></svg></span><span id="dbrand">飞比 · 机票票价监控</span></div>
+    <div class="r">
+      <span id="dwin"></span>
+      <span class="update-chip"><span class="dot"></span><span id="dup"></span></span>
+      <button class="tb-btn" type="button" data-alerts aria-label="消息提醒"><svg viewBox="0 0 20 20" fill="none"><path d="M10 3.2a4.6 4.6 0 0 1 4.6 4.6c0 2.8.7 3.7 1.6 4.6H3.8c.9-.9 1.6-1.8 1.6-4.6A4.6 4.6 0 0 1 10 3.2z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M8.2 15.2a1.9 1.9 0 0 0 3.6 0" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><i class="tb-badge" id="bellBadge" hidden></i></button>
+      <button class="tb-btn" type="button" data-settings aria-label="设置与说明"><svg viewBox="0 0 20 20" fill="none"><circle cx="10" cy="10" r="2.8" stroke="currentColor" stroke-width="1.6"/><path d="M10 2.8v1.6M10 15.6v1.6M2.8 10h1.6M15.6 10h1.6M5 5l1.1 1.1M13.9 13.9L15 15M15 5l-1.1 1.1M6.1 13.9L5 15" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>
+      <button class="tb-btn" type="button" data-refresh aria-label="刷新数据"><svg viewBox="0 0 20 20" fill="none"><path d="M16 10a6 6 0 1 1-1.8-4.2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path d="M16 4v3.4h-3.4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    </div>
+  </header>
+  <div class="seg-wrap"><div class="seg" id="dseg" role="tablist" aria-label="视图"></div></div>
+  <main class="content">
+    <div class="main-col" id="dmain"></div>
+    <aside class="rail" id="drail"></aside>
+  </main>
+</div>
+
+<!-- 详情浮层：窄屏整页，宽屏居中卡片 -->
+<section id="view-detail" aria-modal="true" role="dialog"></section>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<script>window.__INLINE_DATA__ = {"generated_at": "2026-12-29T17:03:02", "brand": "飞比", "site_url": "", "window": {"begin": "2027-02-02", "end": "2027-02-04"}, "cities": {"PEK": "北京", "PKX": "北京", "TSN": "天津", "SJW": "石家庄", "HDG": "邯郸", "TVS": "唐山", "BPE": "秦皇岛", "ZQZ": "张家口", "CDE": "承德", "TYN": "太原", "DAT": "大同", "YCU": "运城", "CIH": "长治", "LFQ": "临汾", "LLV": "吕梁", "WUT": "忻州", "HET": "呼和浩特", "BAV": "包头", "DSN": "鄂尔多斯", "HLD": "呼伦贝尔", "NZH": "满洲里", "CIF": "赤峰", "TGO": "通辽", "HLH": "乌兰浩特", "XIL": "锡林浩特", "WUA": "乌海", "RLK": "巴彦淖尔", "SHE": "沈阳", "DLC": "大连", "CGQ": "长春", "HRB": "哈尔滨", "YNJ": "延吉", "MDG": "牡丹江", "JMU": "佳木斯", "NDG": "齐齐哈尔", "DQA": "大庆", "JXA": "鸡西", "HEK": "黑河", "OHE": "漠河", "DDG": "丹东", "JNZ": "锦州", "NBS": "白山", "HGH": "杭州", "NGB": "宁波", "WNZ": "温州", "YIW": "义乌", "HSN": "舟山", "HYN": "台州", "JUZ": "衢州", "SHA": "上海", "PVG": "上海", "NKG": "南京", "WUX": "无锡", "CZX": "常州", "NTG": "南通", "XUZ": "徐州", "YTY": "扬州", "YNZ": "盐城", "HIA": "淮安", "LYG": "连云港", "HFE": "合肥", "TXN": "黄山", "FUG": "阜阳", "AQG": "安庆", "WHA": "芜湖", "BFU": "蚌埠", "KHN": "南昌", "KOW": "赣州", "JIU": "九江", "JDZ": "景德镇", "JGS": "吉安", "SQD": "上饶", "FOC": "福州", "XMN": "厦门", "JJN": "泉州", "WUS": "武夷山", "LCX": "龙岩", "TNA": "济南", "TAO": "青岛", "YNT": "烟台", "WEH": "威海", "LYI": "临沂", "RIZ": "日照", "WEF": "潍坊", "DOY": "东营", "JNG": "济宁", "CGO": "郑州", "LYA": "洛阳", "NNY": "南阳", "XYN": "信阳", "WUH": "武汉", "YIH": "宜昌", "XFN": "襄阳", "WDS": "十堰", "ENH": "恩施", "SHS": "荆州", "CSX": "长沙", "DYG": "张家界", "CGD": "常德", "HJJ": "怀化", "LLF": "永州", "HNY": "衡阳", "CAN": "广州", "SZX": "深圳", "ZUH": "珠海", "SWA": "揭阳", "FUO": "佛山", "HUZ": "惠州", "ZHA": "湛江", "MXZ": "梅州", "NNG": "南宁", "KWL": "桂林", "BHY": "北海", "LZH": "柳州", "WUZ": "梧州", "YLX": "玉林", "AEB": "百色", "HCJ": "河池", "HAK": "海口", "SYX": "三亚", "BAR": "琼海", "CKG": "重庆", "WXN": "万州", "JIQ": "黔江", "CTU": "成都", "TFU": "成都", "MIG": "绵阳", "NAO": "南充", "YBP": "宜宾", "LZO": "泸州", "DAX": "达州", "GYS": "广元", "PZI": "攀枝花", "JZH": "九寨沟", "KGT": "康定", "XIC": "西昌", "KWE": "贵阳", "ZYI": "遵义", "WMT": "遵义", "AVA": "安顺", "BFJ": "毕节", "TEN": "铜仁", "ACX": "兴义", "KJH": "凯里", "LPZ": "六盘水", "KMG": "昆明", "LJG": "丽江", "DLU": "大理", "JHG": "西双版纳", "LUM": "芒市", "TCZ": "腾冲", "BSD": "保山", "SYM": "普洱", "LNJ": "临沧", "WNH": "文山", "DIG": "香格里拉", "LXA": "拉萨", "LZY": "林芝", "RKZ": "日喀则", "BPX": "昌都", "XIY": "西安", "ENY": "延安", "UYN": "榆林", "HZG": "汉中", "AKA": "安康", "LHW": "兰州", "DNH": "敦煌", "JGN": "嘉峪关", "YZY": "张掖", "IQN": "庆阳", "XNN": "西宁", "GOQ": "格尔木", "YUS": "玉树", "INC": "银川", "ZHY": "中卫", "URC": "乌鲁木齐", "KHG": "喀什", "YIN": "伊宁", "KRL": "库尔勒", "AKU": "阿克苏", "HTN": "和田", "TLQ": "吐鲁番", "KRY": "克拉玛依", "AAT": "阿勒泰", "HMI": "哈密", "KCA": "库车", "HKG": "香港", "MFM": "澳门", "TPE": "台北", "TSA": "台北", "KHH": "高雄"}, "config_template": {"brand_name": "飞比", "site_url": "", "routes": [{"label": "珠海→北京", "from": "ZUH", "to": "PEK", "sources": ["tongcheng", "ctrip"], "surcharge": 200, "single_flight": false, "enabled": true}, {"label": "珠海→天津", "from": "ZUH", "to": "TSN", "sources": ["tongcheng", "ctrip"], "surcharge": 200, "single_flight": false, "enabled": true, "connect_cost": 0}, {"label": "珠海→济南", "from": "ZUH", "to": "TNA", "sources": ["tongcheng", "ctrip"], "surcharge": 200, "single_flight": false, "enabled": true}, {"label": "珠海→石家庄", "from": "ZUH", "to": "SJW", "sources": ["tongcheng", "ctrip"], "surcharge": 200, "single_flight": false, "enabled": true, "below_price": 1200}], "query": {"end_date": "2027-02-04"}, "monitor_window": {"begin": "2027-02-02", "end": "2027-02-04"}, "rules": {"below_price": 1000, "drop_pct": 0.1, "drop_min": 30, "rise_pct": 0.15, "rise_min": 50, "lookback_days": 60, "transit_gap_pct": 0.1, "transit_deal_pct": 0.25, "max_direct_minutes": 360, "low_min_cover_days": 7, "fee_as_of": "2026-12-23", "alert_percentile": 20, "push_min_interval_min": 0}, "push": {"wecom_webhook_env": "WECOM_WEBHOOK", "pushplus_env": "PUSHPLUS_TOKEN"}, "push_daily": false, "quiet_hours": [23, 7], "db_path": "data/prices.db", "fetch_policy": {"polite_min_s": 1.5, "polite_max_s": 3.5, "backoff_base_min": 30}, "transfer_templates": [{"from_airport": "ZUH", "label": "珠海金湾机场（本地出发）", "cost": 0, "note": "珠海本地出发，公交/打车自理"}, {"from_airport": "CAN", "label": "广州白云机场（城际大巴）", "cost": 100, "note": "珠海至白云机场大巴约¥100，车程2.5~3小时"}, {"from_airport": "SZX", "label": "深圳宝安机场（城际大巴/船）", "cost": 80, "note": "珠海/周边至深圳机场接驳约¥80，预留2小时以上"}, {"from_airport": "MFM", "label": "澳门国际机场（港珠澳大桥）", "cost": 130, "note": "港珠澳大桥金巴+口岸接驳约¥130，注意证件有效期"}, {"from_airport": "HKG", "label": "香港国际机场（跨境船/巴士）", "cost": 200, "note": "跨境快船或直通巴士约¥200，预留过关时间"}]}, "below_price": 1000, "lookback_days": 60, "low_min_cover_days": 7, "fee_as_of": "2026-12-23", "routes": [{"key": "ZUH-PEK", "label": "珠海→北京", "from": "ZUH", "to": "PEK", "from_name": "珠海", "to_name": "北京", "tag": "", "note": "", "connect_cost": 0, "surcharge": 200, "single_flight": false, "below_price": 1000, "stale": false, "days": [{"date": "2027-02-02", "week": "周二", "offers": [{"source": "tongcheng", "name": "同程", "price": 779, "total": 979, "flightno": "MU6412", "dep": "22:00", "arr": "01:00", "discount": "3.2折", "star": "", "transit": false, "diff": 0, "best": true}], "min": 779, "total_min": 979, "min_sources": ["同程"], "suspect": false, "has_transit": false, "transit_min": null, "transit_deal": false, "summary": "窗口最低 ¥779（02-02 周二 · 同程），总价约 ¥979", "trend": [{"t": "12-29 14:41", "p": 877}, {"t": "12-29 15:24", "p": 877}, {"t": "12-29 15:29", "p": 877}, {"t": "12-29 16:03", "p": 877}, {"t": "12-29 16:33", "p": 877}, {"t": "12-29 17:03", "p": 779}], "low60": 779, "high60": 877, "cover_days": 1, "yday": null, "yday_low": null, "week_low": 779, "pct_rank": 0, "hist_low": 779, "diff_low": 0}, {"date": "2027-02-03", "week": "周三", "offers": [{"source": "tongcheng", "name": "同程", "price": 990, "total": 1190, "flightno": "KN5386", "dep": "14:10", "arr": "17:15", "discount": "4.5折", "star": "", "transit": false, "diff": 0, "best": true}], "min": 990, "total_min": 1190, "min_sources": ["同程"], "suspect": false, "has_transit": false, "transit_min": null, "transit_deal": false, "summary": "窗口最低 ¥990（02-03 周三 · 同程），总价约 ¥1190", "trend": [{"t": "12-29 14:41", "p": 890}, {"t": "12-29 15:24", "p": 990}, {"t": "12-29 15:29", "p": 990}, {"t": "12-29 16:03", "p": 990}, {"t": "12-29 16:33", "p": 990}, {"t": "12-29 17:03", "p": 990}], "low60": 890, "high60": 990, "cover_days": 1, "yday": null, "yday_low": null, "week_low": 890, "pct_rank": 17, "hist_low": 890, "diff_low": 100}, {"date": "2027-02-04", "week": "周四", "offers": [{"source": "tongcheng", "name": "同程", "price": 676, "total": 876, "flightno": "MU6412", "dep": "22:00", "arr": "01:00", "discount": "2.8折", "star": "", "transit": false, "diff": 0, "best": true}], "min": 676, "total_min": 876, "min_sources": ["同程"], "suspect": false, "has_transit": false, "transit_min": null, "transit_deal": false, "summary": "窗口最低 ¥676（02-04 周四 · 同程），总价约 ¥876", "trend": [{"t": "12-29 14:41", "p": 779}, {"t": "12-29 15:24", "p": 779}, {"t": "12-29 15:29", "p": 779}, {"t": "12-29 16:03", "p": 779}, {"t": "12-29 16:33", "p": 676}, {"t": "12-29 17:03", "p": 676}], "low60": 676, "high60": 779, "cover_days": 1, "yday": null, "yday_low": null, "week_low": 676, "pct_rank": 0, "hist_low": 676, "diff_low": 0}], "pct_min": 0, "short": "北京"}, {"key": "ZUH-TSN", "label": "珠海→天津", "from": "ZUH", "to": "TSN", "from_name": "珠海", "to_name": "天津", "tag": "", "note": "", "connect_cost": 0, "surcharge": 200, "single_flight": false, "below_price": 1000, "stale": false, "days": [{"date": "2027-02-02", "week": "周二", "offers": [{"source": "tongcheng", "name": "同程", "price": 1484, "total": 1684, "flightno": "QW6048", "dep": "16:40", "arr": "19:45", "discount": "6.8折", "star": "", "transit": false, "diff": 0, "best": true}, {"source": "ctrip", "name": "携程", "price": 960, "total": 1160, "flightno": "", "dep": "", "arr": "", "discount": "", "star": "", "transit": true, "diff": -524, "best": false}], "min": 1484, "total_min": 1684, "min_sources": ["同程"], "suspect": true, "has_transit": true, "transit_min": 960, "transit_deal": true, "summary": "窗口最低 ¥1484（02-02 周二 · 同程），总价约 ¥1684", "trend": [{"t": "12-29 14:41", "p": 1484}, {"t": "12-29 15:24", "p": 1484}, {"t": "12-29 15:29", "p": 1484}, {"t": "12-29 16:03", "p": 1484}, {"t": "12-29 16:33", "p": 1484}, {"t": "12-29 17:03", "p": 1484}], "low60": 1484, "high60": 1484, "cover_days": 1, "yday": null, "yday_low": null, "week_low": 1484, "pct_rank": 0, "hist_low": 1484, "diff_low": 0}, {"date": "2027-02-03", "week": "周三", "offers": [{"source": "tongcheng", "name": "同程", "price": 1338, "total": 1538, "flightno": "DZ6309", "dep": "13:10", "arr": "18:00", "discount": "6.1折", "star": "", "transit": false, "diff": 0, "best": true}, {"source": "ctrip", "name": "携程", "price": 700, "total": 900, "flightno": "", "dep": "", "arr": "", "discount": "", "star": "", "transit": true, "diff": -638, "best": false}], "min": 1338, "total_min": 1538, "min_sources": ["同程"], "suspect": true, "has_transit": true, "transit_min": 700, "transit_deal": true, "summary": "窗口最低 ¥1338（02-03 周三 · 同程），总价约 ¥1538", "trend": [{"t": "12-29 14:41", "p": 1338}, {"t": "12-29 15:24", "p": 1338}, {"t": "12-29 15:29", "p": 1338}, {"t": "12-29 16:03", "p": 1338}, {"t": "12-29 16:33", "p": 1338}, {"t": "12-29 17:03", "p": 1338}], "low60": 1338, "high60": 1338, "cover_days": 1, "yday": null, "yday_low": null, "week_low": 1338, "pct_rank": 0, "hist_low": 1338, "diff_low": 0}, {"date": "2027-02-04", "week": "周四", "offers": [{"source": "tongcheng", "name": "同程", "price": 1590, "total": 1790, "flightno": "QW6048", "dep": "16:40", "arr": "19:45", "discount": "7.3折", "star": "", "transit": false, "diff": 0, "best": true}, {"source": "ctrip", "name": "携程", "price": 960, "total": 1160, "flightno": "", "dep": "", "arr": "", "discount": "", "star": "", "transit": true, "diff": -630, "best": false}], "min": 1590, "total_min": 1790, "min_sources": ["同程"], "suspect": true, "has_transit": true, "transit_min": 960, "transit_deal": true, "summary": "窗口最低 ¥1590（02-04 周四 · 同程），总价约 ¥1790", "trend": [{"t": "12-29 14:41", "p": 1567}, {"t": "12-29 15:24", "p": 1590}, {"t": "12-29 15:29", "p": 1590}, {"t": "12-29 16:03", "p": 1590}, {"t": "12-29 16:33", "p": 1590}, {"t": "12-29 17:03", "p": 1590}], "low60": 1567, "high60": 1590, "cover_days": 1, "yday": null, "yday_low": null, "week_low": 1567, "pct_rank": 17, "hist_low": 1567, "diff_low": 23}], "pct_min": 0, "short": "天津"}, {"key": "ZUH-TNA", "label": "珠海→济南", "from": "ZUH", "to": "TNA", "from_name": "珠海", "to_name": "济南", "tag": "", "note": "", "connect_cost": 0, "surcharge": 200, "single_flight": false, "below_price": 1000, "stale": false, "days": [{"date": "2027-02-02", "week": "周二", "offers": [{"source": "tongcheng", "name": "同程", "price": 1500, "total": 1700, "flightno": "SC1180", "dep": "08:30", "arr": "12:45", "discount": "7.6折", "star": "", "transit": false, "diff": 0, "best": true}, {"source": "ctrip", "name": "携程", "price": 1500, "total": 1700, "flightno": "", "dep": "", "arr": "", "discount": "", "star": "", "transit": false, "diff": 0, "best": true}], "min": 1500, "total_min": 1700, "min_sources": ["同程", "携程"], "suspect": false, "has_transit": false, "transit_min": null, "transit_deal": false, "summary": "窗口最低 ¥1500（02-02 周二 · 同程/携程），总价约 ¥1700", "trend": [{"t": "12-29 14:41", "p": 1500}, {"t": "12-29 15:24", "p": 1500}, {"t": "12-29 15:29", "p": 1500}, {"t": "12-29 16:03", "p": 1500}, {"t": "12-29 16:33", "p": 1500}, {"t": "12-29 17:03", "p": 1500}], "low60": 1500, "high60": 1500, "cover_days": 1, "yday": null, "yday_low": null, "week_low": 1500, "pct_rank": 0, "hist_low": 1500, "diff_low": 0}, {"date": "2027-02-03", "week": "周三", "offers": [{"source": "tongcheng", "name": "同程", "price": 1700, "total": 1900, "flightno": "SC1196", "dep": "07:30", "arr": "10:10", "discount": "8.6折", "star": "", "transit": false, "diff": 0, "best": true}, {"source": "ctrip", "name": "携程", "price": 1180, "total": 1380, "flightno": "", "dep": "", "arr": "", "discount": "", "star": "", "transit": true, "diff": -520, "best": false}], "min": 1700, "total_min": 1900, "min_sources": ["同程"], "suspect": false, "has_transit": true, "transit_min": 1180, "transit_deal": true, "summary": "窗口最低 ¥1700（02-03 周三 · 同程），总价约 ¥1900", "trend": [{"t": "12-29 14:41", "p": 1700}, {"t": "12-29 15:24", "p": 1700}, {"t": "12-29 15:29", "p": 1700}, {"t": "12-29 16:03", "p": 1700}, {"t": "12-29 16:33", "p": 1700}, {"t": "12-29 17:03", "p": 1700}], "low60": 1700, "high60": 1700, "cover_days": 1, "yday": null, "yday_low": null, "week_low": 1700, "pct_rank": 0, "hist_low": 1700, "diff_low": 0}, {"date": "2027-02-04", "week": "周四", "offers": [{"source": "tongcheng", "name": "同程", "price": 1500, "total": 1700, "flightno": "SC1180", "dep": "08:30", "arr": "12:45", "discount": "7.6折", "star": "", "transit": false, "diff": 0, "best": true}, {"source": "ctrip", "name": "携程", "price": 1098, "total": 1298, "flightno": "", "dep": "", "arr": "", "discount": "", "star": "", "transit": true, "diff": -402, "best": false}], "min": 1500, "total_min": 1700, "min_sources": ["同程"], "suspect": false, "has_transit": true, "transit_min": 1098, "transit_deal": true, "summary": "窗口最低 ¥1500（02-04 周四 · 同程），总价约 ¥1700", "trend": [{"t": "12-29 14:41", "p": 1500}, {"t": "12-29 15:24", "p": 1380}, {"t": "12-29 15:29", "p": 1500}, {"t": "12-29 16:03", "p": 1500}, {"t": "12-29 16:33", "p": 1500}, {"t": "12-29 17:03", "p": 1500}], "low60": 1380, "high60": 1500, "cover_days": 1, "yday": null, "yday_low": null, "week_low": 1380, "pct_rank": 17, "hist_low": 1380, "diff_low": 120}], "pct_min": 0, "short": "济南"}, {"key": "ZUH-SJW", "label": "珠海→石家庄", "from": "ZUH", "to": "SJW", "from_name": "珠海", "to_name": "石家庄", "tag": "", "note": "", "connect_cost": 0, "surcharge": 200, "single_flight": false, "below_price": 1200, "stale": false, "days": [{"date": "2027-02-02", "week": "周二", "offers": [{"source": "tongcheng", "name": "同程", "price": 1421, "total": 1621, "flightno": "NS3260", "dep": "21:15", "arr": "23:55", "discount": "6.5折", "star": "", "transit": false, "diff": 141, "best": false}, {"source": "ctrip", "name": "携程", "price": 1280, "total": 1480, "flightno": "", "dep": "", "arr": "", "discount": "", "star": "", "transit": false, "diff": 0, "best": true}], "min": 1280, "total_min": 1480, "min_sources": ["携程"], "suspect": false, "has_transit": false, "transit_min": null, "transit_deal": false, "summary": "窗口最低 ¥1280（02-02 周二 · 携程），总价约 ¥1480", "trend": [{"t": "12-29 15:24", "p": 1280}, {"t": "12-29 15:29", "p": 1280}, {"t": "12-29 16:03", "p": 1280}, {"t": "12-29 16:33", "p": 1280}, {"t": "12-29 17:03", "p": 1280}], "low60": 1280, "high60": 1280, "cover_days": 1, "yday": null, "yday_low": null, "week_low": 1280, "pct_rank": 0, "hist_low": 1280, "diff_low": 0}, {"date": "2027-02-03", "week": "周三", "offers": [{"source": "tongcheng", "name": "同程", "price": 1180, "total": 1380, "flightno": "9C6184", "dep": "22:50", "arr": "01:55", "discount": "5.9折", "star": "", "transit": false, "diff": 60, "best": false}, {"source": "ctrip", "name": "携程", "price": 1120, "total": 1320, "flightno": "", "dep": "", "arr": "", "discount": "", "star": "", "transit": false, "diff": 0, "best": true}], "min": 1120, "total_min": 1320, "min_sources": ["携程"], "suspect": false, "has_transit": false, "transit_min": null, "transit_deal": false, "summary": "窗口最低 ¥1120（02-03 周三 · 携程），总价约 ¥1320", "trend": [{"t": "12-29 15:24", "p": 1120}, {"t": "12-29 15:29", "p": 1120}, {"t": "12-29 16:03", "p": 1120}, {"t": "12-29 16:33", "p": 1120}, {"t": "12-29 17:03", "p": 1120}], "low60": 1120, "high60": 1120, "cover_days": 1, "yday": null, "yday_low": null, "week_low": 1120, "pct_rank": 0, "hist_low": 1120, "diff_low": 0}, {"date": "2027-02-04", "week": "周四", "offers": [{"source": "tongcheng", "name": "同程", "price": 1080, "total": 1280, "flightno": "9C6184", "dep": "22:50", "arr": "01:55", "discount": "5.4折", "star": "", "transit": false, "diff": 60, "best": false}, {"source": "ctrip", "name": "携程", "price": 1020, "total": 1220, "flightno": "", "dep": "", "arr": "", "discount": "", "star": "", "transit": false, "diff": 0, "best": true}], "min": 1020, "total_min": 1220, "min_sources": ["携程"], "suspect": false, "has_transit": false, "transit_min": null, "transit_deal": false, "summary": "窗口最低 ¥1020（02-04 周四 · 携程），总价约 ¥1220", "trend": [{"t": "12-29 15:24", "p": 1020}, {"t": "12-29 15:29", "p": 1020}, {"t": "12-29 16:03", "p": 1020}, {"t": "12-29 16:33", "p": 1020}, {"t": "12-29 17:03", "p": 1020}], "low60": 1020, "high60": 1020, "cover_days": 1, "yday": null, "yday_low": null, "week_low": 1020, "pct_rank": 0, "hist_low": 1020, "diff_low": 0}], "pct_min": 0, "short": "石家庄"}], "alerts": [{"ts": "2026-12-29T17:03:02", "route": "ZUH-PEK", "source": "tongcheng", "date": "2027-02-02", "kind": "drop", "price": 779, "desc": "较上次下降 ¥98（原 ¥877）"}, {"ts": "2026-12-29T17:03:02", "route": "ZUH-PEK", "source": "tongcheng", "date": "2027-02-02", "kind": "target", "price": 779, "desc": "低于目标价 ¥1000"}, {"ts": "2026-12-29T16:33:01", "route": "ZUH-PEK", "source": "tongcheng", "date": "2027-02-04", "kind": "drop", "price": 676, "desc": "较上次下降 ¥103（原 ¥779）"}, {"ts": "2026-12-29T16:33:01", "route": "ZUH-PEK", "source": "tongcheng", "date": "2027-02-04", "kind": "target", "price": 676, "desc": "低于目标价 ¥1000"}, {"ts": "2026-12-29T16:03:55", "route": "ZUH-SJW", "source": "ctrip", "date": "2027-02-04", "kind": "target", "price": 1020, "desc": "低于目标价 ¥1200"}, {"ts": "2026-12-29T16:03:55", "route": "ZUH-SJW", "source": "ctrip", "date": "2027-02-03", "kind": "target", "price": 1120, "desc": "低于目标价 ¥1200"}, {"ts": "2026-12-29T14:41:09", "route": "ZUH-PEK", "source": "tongcheng", "date": "2027-02-03", "kind": "target", "price": 890, "desc": "低于目标价 ¥1000"}, {"ts": "2026-12-29T14:41:09", "route": "ZUH-PEK", "source": "tongcheng", "date": "2027-02-02", "kind": "target", "price": 877, "desc": "低于目标价 ¥1000"}, {"ts": "2026-12-29T14:36:57", "route": "HGH-YLX", "source": "ctrip", "date": "2027-01-28", "kind": "gone", "price": 0, "desc": "该日期已查不到航班（可能售罄或调整）"}, {"ts": "2026-12-29T14:36:57", "route": "HGH-YLX", "source": "ctrip", "date": "2027-01-26", "kind": "low_pct", "price": 1100, "desc": "进入历史低分位（分位 0%，越低越便宜）"}, {"ts": "2026-12-29T14:36:57", "route": "HGH-YLX", "source": "tongcheng", "date": "2027-01-28", "kind": "low_pct", "price": 1099, "desc": "进入历史低分位（分位 0%，越低越便宜）"}, {"ts": "2026-12-29T14:36:57", "route": "HGH-YLX", "source": "tongcheng", "date": "2027-01-23", "kind": "low_pct", "price": 929, "desc": "进入历史低分位（分位 0%，越低越便宜）"}, {"ts": "2026-12-29T11:20:18", "route": "HGH-NNG", "source": "ctrip", "date": "2027-01-30", "kind": "gone", "price": 0, "desc": "该日期已查不到航班（可能售罄或调整）"}, {"ts": "2026-12-29T09:50:16", "route": "HGH-HAK", "source": "ctrip", "date": "2027-01-26", "kind": "drop", "price": 1300, "desc": "较上次下降 ¥225（原 ¥1525）"}, {"ts": "2026-12-29T09:20:15", "route": "HGH-HAK", "source": "ctrip", "date": "2027-01-26", "kind": "rise", "price": 1525, "desc": "较上次上涨 ¥225（原 ¥1300）"}, {"ts": "2026-12-28T22:50:20", "route": "HGH-HAK", "source": "ctrip", "date": "2027-01-25", "kind": "drop", "price": 1100, "desc": "较上次下降 ¥160（原 ¥1260）"}, {"ts": "2026-12-28T19:50:19", "route": "HGH-HAK", "source": "tongcheng", "date": "2027-01-26", "kind": "low", "price": 1288, "desc": "近段历史新低"}, {"ts": "2026-12-28T19:20:19", "route": "HGH-ZHA", "source": "tongcheng", "date": "2027-01-25", "kind": "rise", "price": 970, "desc": "较上次上涨 ¥153（原 ¥817）"}, {"ts": "2026-12-28T17:50:17", "route": "HGH-ZHA", "source": "tongcheng", "date": "2027-01-31", "kind": "low", "price": 1544, "desc": "近段历史新低"}, {"ts": "2026-12-24T18:20:15", "route": "HGH-HAK", "source": "ctrip", "date": "2027-01-28", "kind": "gone", "price": 0, "desc": "该日期已查不到航班（可能售罄或调整）"}, {"ts": "2026-12-24T18:20:15", "route": "HGH-NNG", "source": "ctrip", "date": "2027-01-24", "kind": "gone", "price": 0, "desc": "该日期已查不到航班（可能售罄或调整）"}, {"ts": "2026-12-24T13:20:16", "route": "HGH-HAK", "source": "ctrip", "date": "2027-01-27", "kind": "gone", "price": 0, "desc": "该日期已查不到航班（可能售罄或调整）"}, {"ts": "2026-12-24T11:20:15", "route": "HGH-NNG", "source": "ctrip", "date": "2027-01-31", "kind": "gone", "price": 0, "desc": "该日期已查不到航班（可能售罄或调整）"}, {"ts": "2026-12-24T03:50:18", "route": "HGH-HAK", "source": "ctrip", "date": "2027-01-31", "kind": "drop", "price": 1500, "desc": "较上次下降 ¥236（原 ¥1736）"}, {"ts": "2026-12-24T00:20:32", "route": "HGH-HAK", "source": "ctrip", "date": "2027-01-30", "kind": "drop", "price": 1470, "desc": "较上次下降 ¥177（原 ¥1647）"}, {"ts": "2026-12-23T13:20:23", "route": "HGH-ZHA", "source": "tongcheng", "date": "2027-01-23", "kind": "drop", "price": 820, "desc": "较上次下降 ¥330（原 ¥1150）"}, {"ts": "2026-12-23T09:50:18", "route": "HGH-ZHA", "source": "tongcheng", "date": "2027-01-24", "kind": "target", "price": 820, "desc": "低于目标价 ¥1000"}, {"ts": "2026-12-23T09:13:39", "route": "HGH-ZHA", "source": "tongcheng", "date": "2027-01-25", "kind": "low", "price": 806, "desc": "近段历史新低"}, {"ts": "2026-12-23T09:13:39", "route": "HGH-ZHA", "source": "tongcheng", "date": "2027-01-25", "kind": "target", "price": 806, "desc": "低于目标价 ¥1000"}, {"ts": "2026-12-23T08:20:36", "route": "HGH-ZHA", "source": "tongcheng", "date": "2027-01-25", "kind": "drop", "price": 818, "desc": "较上次下降 ¥324（原 ¥1142）"}], "health": {"ok": true, "failed": []}, "push_state": {}, "runs": [{"ts": "2026-12-29T05:50:17", "ok": true, "failed": 0}, {"ts": "2026-12-29T06:17:10", "ok": true, "failed": 0}, {"ts": "2026-12-29T06:20:34", "ok": true, "failed": 0}, {"ts": "2026-12-29T06:50:24", "ok": true, "failed": 0}, {"ts": "2026-12-29T07:20:17", "ok": true, "failed": 0}, {"ts": "2026-12-29T07:50:26", "ok": true, "failed": 0}, {"ts": "2026-12-29T08:20:13", "ok": true, "failed": 0}, {"ts": "2026-12-29T08:50:15", "ok": true, "failed": 0}, {"ts": "2026-12-29T09:20:15", "ok": true, "failed": 0}, {"ts": "2026-12-29T09:50:16", "ok": true, "failed": 0}, {"ts": "2026-12-29T10:20:19", "ok": true, "failed": 0}, {"ts": "2026-12-29T10:50:13", "ok": true, "failed": 0}, {"ts": "2026-12-29T11:20:18", "ok": true, "failed": 0}, {"ts": "2026-12-29T11:50:14", "ok": true, "failed": 0}, {"ts": "2026-12-29T12:16:53", "ok": true, "failed": 0}, {"ts": "2026-12-29T12:20:16", "ok": true, "failed": 0}, {"ts": "2026-12-29T12:42:53", "ok": true, "failed": 0}, {"ts": "2026-12-29T14:36:57", "ok": true, "failed": 0}, {"ts": "2026-12-29T14:41:09", "ok": true, "failed": 0}, {"ts": "2026-12-29T15:24:54", "ok": true, "failed": 0}, {"ts": "2026-12-29T15:29:36", "ok": true, "failed": 0}, {"ts": "2026-12-29T16:03:55", "ok": true, "failed": 0}, {"ts": "2026-12-29T16:33:01", "ok": true, "failed": 0}, {"ts": "2026-12-29T17:03:02", "ok": true, "failed": 0}], "cooldown": {}, "data_start": "2026-12-01", "push_configured": false};</script>
+<script>
+/* ===== 常量 ===== */
+let BRAND = '飞比';
+/* 品牌标：薄荷绿圆角方块 + 双色纸飞机（白色受光面 + 浅薄荷折面） */
+const LOGO = '<svg viewBox="0 0 64 64" width="100%" height="100%" aria-hidden="true"><rect width="64" height="64" rx="18" fill="#5BCFC5"/><path d="M53 11L11 24L29 33Z" fill="#fff"/><path d="M53 11L29 33L30 53Z" fill="#CDEFE9"/></svg>';
+const brandHtml = (sub) => `<div class="brand"><span class="brand-mark">${LOGO}</span><span class="brand-txt"><b>${BRAND}</b><span>${esc(sub)}</span></span></div>`;
+const PLATFORM = {
+  tongcheng: {name: '同程', url: 'https://www.ly.com/flights/'},
+  ctrip: {name: '携程', url: 'https://flights.ctrip.com/'},
+};
+const CITY = {HGH: '杭州', YLX: '玉林', NNG: '南宁', ZHA: '湛江', HAK: '海口', ZUH: '珠海', SJW: '石家庄', HDG: '邯郸', PEK: '北京', SHA: '上海', CAN: '广州', SZX: '深圳', CTU: '成都', TFU: '成都', TSN: '天津'};
+const CITY_DEFAULT_CODE = {北京: 'PEK', 上海: 'SHA', 成都: 'CTU', 遵义: 'ZYI', 台北: 'TPE'};
+const SHORT = {YLX: '玉林直飞', NNG: '南宁', ZHA: '湛江', HAK: '海口'};
+const KIND = {target: '低于目标价', drop: '较上次降价', low: '近段新低', low_pct: '历史低分位', rise: '较上次涨价', gone: '航班消失'};
+const FILTERS = [
+  {id: 'all', name: '全部'},
+  {id: 'direct', name: '直飞'},
+  {id: 'cheap', name: '低阈值'},
+  {id: 'fav', name: '收藏'},
+  {id: 'hit', name: '达标'},
+];
+const ICON = {
+  bell: '<svg viewBox="0 0 34 34" fill="none"><circle cx="17" cy="17" r="17" fill="#DCF3F0"/><path d="M17 9.5a5.5 5.5 0 0 1 5.5 5.5c0 3.4.9 4.4 1.9 5.4H9.6c1-1 1.9-2 1.9-5.4A5.5 5.5 0 0 1 17 9.5z" fill="#2C7A7B"/><circle cx="17" cy="23.6" r="1.7" fill="#2C7A7B"/></svg>',
+  chev: '<svg viewBox="0 0 16 16" fill="none"><path d="M6 3.5L10.5 8L6 12.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  sort: '<svg viewBox="0 0 12 12" fill="none"><path d="M3 2v8M3 10L1.2 8.2M3 10l1.8-1.8" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/><path d="M9 10V2M9 2L7.2 3.8M9 2l1.8 1.8" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  down: '<svg viewBox="0 0 9 9" fill="none"><path d="M4.5 7.6L0.9 3h7.2z" fill="currentColor"/></svg>',
+  up: '<svg viewBox="0 0 9 9" fill="none"><path d="M4.5 1.4L8.1 6H0.9z" fill="currentColor"/></svg>',
+  starFill: '<svg viewBox="0 0 18 18" fill="none"><path d="M9 1.8l2.2 4.6 5 .7-3.6 3.5.9 5-4.5-2.4-4.5 2.4.9-5L2.8 7.1l5-.7z" fill="currentColor"/></svg>',
+  starLine: '<svg viewBox="0 0 18 18" fill="none"><path d="M9 2l2.1 4.3 4.7.7-3.4 3.3.8 4.7L9 12.8 4.8 15l.8-4.7L2.2 7l4.7-.7z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg>',
+  starSmall: '<svg viewBox="0 0 10 10" fill="none"><path d="M5 .8l1.3 2.7 3 .4-2.2 2.1.5 3L5 7.6 2.4 9l.5-3L.7 3.9l3-.4z" fill="currentColor"/></svg>',
+  back: '<svg viewBox="0 0 20 20" fill="none"><path d="M12.5 4L6.5 10l6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  check: '<svg viewBox="0 0 20 20" fill="none"><circle cx="10" cy="10" r="9" fill="#DCF3F0"/><path d="M6 10.5l2.6 2.6L14 7.5" stroke="#2C7A7B" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  copy: '<svg viewBox="0 0 14 14" fill="none"><rect x="4.5" y="4.5" width="8" height="8" rx="2" stroke="currentColor" stroke-width="1.3"/><path d="M9.5 4.5V3.5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v4a2 2 0 0 0 2 2h1" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>',
+  dash: '<svg viewBox="0 0 18 10" fill="none" width="18" height="10"><line x1="1" y1="5" x2="17" y2="5" stroke="#D95C5C" stroke-width="1.5" stroke-dasharray="3 3" opacity="0.9"/></svg>',
+};
+
+/* 购买深链：直接跳到该航线该日期的搜索结果页 */
+function platformUrl(source, route, date) {
+  const [from, to] = ((route && route.key) || '').split('-');
+  if (!from || !to || !date) return (PLATFORM[source] || {}).url || '#';
+  if (source === 'ctrip') {
+    return `https://flights.ctrip.com/online/list/oneway-${from.toLowerCase()}-${to.toLowerCase()}?depdate=${date}`;
+  }
+  if (source === 'tongcheng') {
+    const fc = CITY[from] || from, tc = CITY[to] || to;
+    return `https://www.ly.com/flights/itinerary/oneway/${from}-${to}?date=${date}`
+      + `&from=${encodeURIComponent(fc)}&to=${encodeURIComponent(tc)}&fromairport=&toairport=&p=&childticket=0,0`;
+  }
+  return (PLATFORM[source] || {}).url || '#';
+}
+
+/* ===== 状态 ===== */
+const store = {
+  get(k, d) { try { const v = localStorage.getItem('fw.' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem('fw.' + k, JSON.stringify(v)); } catch (e) {} },
+};
+const state = {
+  data: null,
+  view: store.get('view', 'compare'),
+  mtab: store.get('mtab', 'compare'),
+  mroute: store.get('mroute', null),
+  filter: store.get('filter', 'all'),
+  sort: store.get('sort', 'date'),
+  favs: store.get('favs', []),
+  target: store.get('target', null),
+  notify: store.get('notify', false),
+  msort: store.get('msort', {key: 'date', dir: 'asc'}),
+  overlay: null,
+  lastFocus: null,
+};
+const notified = new Set(store.get('notified', []));
+
+/* ===== 工具 ===== */
+function isFav(date) { return state.favs.indexOf(date) !== -1; }
+function toggleFav(date) {
+  const i = state.favs.indexOf(date);
+  if (i === -1) state.favs.push(date); else state.favs.splice(i, 1);
+  store.set('favs', state.favs);
+}
+function esc(s) {
+  return String(s == null ? '' : s).replace(/[&<>"]/g,
+    c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+}
+function shortName(route) {
+  if (!route) return '';
+  if (route.short) return route.short;
+  if (route.to_name) return route.to_name;
+  const code = (route.key || '').split('-')[1];
+  return SHORT[code] || CITY[code] || route.label || code;
+}
+function originSummary(routes) {
+  const set = [];
+  (routes || []).forEach(r => {
+    const fc = r.from || (r.key || '').split('-')[0];
+    const name = r.from_name || CITY[fc] || fc;
+    if (name && set.indexOf(name) === -1) set.push(name);
+  });
+  if (!set.length) return '自选航线';
+  if (set.length === 1) return set[0] + '出发';
+  return set.slice(0, 2).join('/') + (set.length > 2 ? '等' : '') + '出发';
+}
+function connectSummary(routes) {
+  const items = (routes || []).filter(r => Number(r.connect_cost) > 0)
+    .map(r => `${shortName(r)}线接驳 +¥${r.connect_cost}${r.note ? '（' + r.note + '）' : ''}`);
+  return items.length ? items.join('；') : '无接驳费（均按纯机票口径）';
+}
+function resolveCityClient(text) {
+  const raw = String(text || '').trim();
+  if (!raw) throw new Error('出发地/目的地不能为空');
+  const up = raw.toUpperCase();
+  if (/^[A-Z]{3}$/.test(up)) return up;
+  if (CITY_DEFAULT_CODE[raw]) return CITY_DEFAULT_CODE[raw];
+  for (const code of Object.keys(CITY)) if (CITY[code] === raw) return code;
+  throw new Error(`“${raw}”不是可识别的城市名或三字码，请填准确城市名（如 珠海）或三字码（如 ZUH）`);
+}
+function weekOf(iso) {
+  const d = new Date(iso + 'T00:00:00');
+  return '周' + '一二三四五六日'[(d.getDay() + 6) % 7];
+}
+function md(iso) { return iso.slice(5).replace('-', '/'); }
+function yen(n) { return '¥' + Number(n).toLocaleString('en-US'); }
+function platformName(id) { return (PLATFORM[id] || {}).name || id; }
+function lookback() { return (state.data && state.data.lookback_days) || 60; }
+function lowCover() { return (state.data && state.data.low_min_cover_days) || 7; }
+function timeHM(ts) { return (ts || '').replace('T', ' ').slice(11, 16); }
+function timeMDHM(ts) { return (ts || '').replace('T', ' ').slice(5, 16); }
+
+/* 报价工具：直飞 / 全部 */
+function directOffers(day) { return (day.offers || []).filter(o => !o.transit).slice().sort((a, b) => a.price - b.price); }
+function allOffers(day) { return (day.offers || []).slice().sort((a, b) => a.price - b.price); }
+function cheapestDirect(day) { const d = directOffers(day); return d[0] || allOffers(day)[0] || null; }
+function bestPlatformLabel(day) {
+  const dir = directOffers(day);
+  if (!dir.length) {
+    const all = allOffers(day);
+    return all.length ? all[0].name + (all[0].transit ? '·中转' : '') : '—';
+  }
+  const min = dir[0].price;
+  const tied = dir.filter(o => o.price === min);
+  if (tied.length >= 2) return '同价';
+  const second = dir.find(o => o.price > min);
+  return second ? `${dir[0].name} · 省 ¥${second.price - min}` : dir[0].name;
+}
+
+/* 数据模型：按日期把各条线对齐 */
+function buildModel(data) {
+  const routes = data.routes || [];
+  const dateSet = new Set();
+  routes.forEach(r => (r.days || []).forEach(d => dateSet.add(d.date)));
+  const cards = [...dateSet].sort().map(date => {
+    const rows = routes.map(route => {
+      const day = (route.days || []).find(d => d.date === date) || null;
+      return {route, day, total: day ? day.total_min : null};
+    });
+    const avail = rows.filter(r => r.day);
+    const first = avail.length ? avail[0].day.week : weekOf(date);
+    return {
+      date, week: first, rows,
+      best: avail.length ? Math.min(...avail.map(r => r.total)) : null,
+    };
+  });
+  const totals = cards.flatMap(c => c.rows.filter(r => r.day).map(r => r.total));
+  const all = [];
+  routes.forEach(r => (r.days || []).forEach(d => all.push({route: r, day: d})));
+  all.sort((a, b) => a.day.total_min - b.day.total_min);
+  const primary = routes.find(r => r.single_flight) || routes[0] || null;
+  return {routes, cards, all, primary,
+    min: totals.length ? Math.min(...totals) : null,
+    max: totals.length ? Math.max(...totals) : null,
+    top: all[0] || null};
+}
+function dayOf(route, date) { return (route.days || []).find(d => d.date === date) || null; }
+function routeDays(r) { return (r.days || []).filter(d => d.min != null).slice().sort((a, b) => a.date < b.date ? -1 : 1); }
+
+/* 较昨日 / 参考低价 / 新低 */
+function delta(trend) {
+  if (!trend || trend.length < 2) return null;
+  const a = trend[trend.length - 2].p, b = trend[trend.length - 1].p;
+  if (b === a) return null;
+  return {diff: b - a, dir: b < a ? 'down' : 'up'};
+}
+function ydelta(d) {
+  if (!d || d.yday == null) return null;
+  const diff = d.min - d.yday;
+  return {diff, dir: diff < 0 ? 'down' : diff > 0 ? 'up' : 'same'};
+}
+function deltaChip(d, small) {
+  const dl = ydelta(d);
+  if (!dl) return '';
+  const sm = small ? ' sm' : '';
+  if (dl.dir === 'same') return `<span class="chip-delta flat${sm}">持平</span>`;
+  const down = dl.dir === 'down';
+  return `<span class="chip-delta ${down ? 'down' : 'up'}${sm}">${down ? ICON.down : ICON.up}<span class="mono">${down ? '−¥' : '+¥'}${Math.abs(dl.diff)}</span></span>`;
+}
+/* 参考低价换算成含税口径，和页面上的"含税总价"同单位，避免裸票/含税并排误导 */
+function refLowsText(d, route, short) {
+  const add = route ? (route.surcharge || 0) + (route.connect_cost || 0) : 0;
+  const parts = [];
+  if (d.yday_low != null) parts.push((short ? '昨低 ' : '昨日最低 ') + yen(d.yday_low + add));
+  if (d.week_low != null) parts.push((short ? '周低 ' : '近7天最低 ') + yen(d.week_low + add));
+  if (d.pct_rank != null) parts.push(short ? `分位${d.pct_rank}%` : `历史分位 ${d.pct_rank}%（0% 最低，越低越便宜）`);
+  return parts.join(' · ');
+}
+function refLowsHtml(d, route, cls, short) {
+  const t = refLowsText(d, route, short);
+  if (!t) return '';
+  const full = refLowsText(d, route, false);
+  return `<span class="${cls || 'mref'}" title="${esc(full)}">${esc(t)}</span>`;
+}
+function isLowest(day) {
+  return day.low60 != null && day.min <= day.low60 && (day.cover_days || 0) >= lowCover();
+}
+function dayTags(d, opts) {
+  const o = opts || {};
+  const tags = [];
+  if (o.threshold != null && d.total_min <= o.threshold) tags.push('<span class="stag hit">达标</span>');
+  if (o.withDelta) {
+    const dl = ydelta(d);
+    if (dl) {
+      if (dl.dir === 'same') tags.push('<span class="stag same">持平</span>');
+      else tags.push(`<span class="stag ${dl.dir}">${dl.dir === 'down' ? '↓' : '↑'}¥${Math.abs(dl.diff)}</span>`);
+    }
+  }
+  if (d.transit_deal) tags.push(`<span class="stag deal">中转特价 ¥${d.transit_min}</span>`);
+  if (isLowest(d)) tags.push(`<span class="stag low">近${lookback()}天最低</span>`);
+  if (d.pct_rank != null && d.pct_rank <= 20) tags.push(`<span class="stag low" title="当前裸票价处于历史低分位 ${d.pct_rank}%">低分位</span>`);
+  if (d.suspect) tags.push('<span class="stag warn">两平台价差大</span>');
+  return tags.join('');
+}
+
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('on');
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => el.classList.remove('on'), 2000);
+}
+function copyText(text) {
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    return navigator.clipboard.writeText(text).then(() => true).catch(() => false);
+  }
+  return Promise.resolve(false);
+}
+function daysUntil(iso) {
+  const t = Date.parse(iso + 'T00:00:00+08:00');
+  if (isNaN(t)) return null;
+  return Math.round((t - Date.now()) / 864e5);
+}
+function ageHours(ts) {
+  const t = Date.parse((ts || '') + '+08:00');
+  return isNaN(t) ? null : (Date.now() - t) / 36e5;
+}
+function fmtAge(h) {
+  if (h < 1) return Math.max(1, Math.round(h * 60)) + ' 分钟';
+  if (h < 24) return Math.round(h) + ' 小时';
+  return Math.round(h / 24) + ' 天';
+}
+function dayText(card) {
+  const lines = [`${BRAND} ${md(card.date)} ${card.week}`];
+  card.rows.forEach(r => {
+    if (!r.day) return;
+    const o = cheapestDirect(r.day);
+    lines.push(`${shortName(r.route)} 含税 ¥${r.day.total_min}（裸票 ¥${r.day.min}${o ? ' · ' + o.name : ''}）`);
+  });
+  return lines.join('\n');
+}
+
+/* ===== 筛选 / 排序 ===== */
+function visibleCards(m) {
+  const below = state.data.below_price;
+  let cards = m.cards;
+  if (state.filter === 'direct') {
+    cards = cards.filter(c => c.rows.some(r => r.day && r.route.single_flight));
+  } else if (state.filter === 'cheap') {
+    cards = cards.filter(c => c.rows.some(r =>
+      r.day && r.day.min <= (r.route.below_price ?? below)));
+  } else if (state.filter === 'fav') {
+    cards = cards.filter(c => isFav(c.date));
+  } else if (state.filter === 'hit') {
+    cards = cards.filter(c => state.target != null && c.best != null && c.best <= state.target);
+  }
+  if (state.sort === 'price') {
+    cards = cards.slice().sort((a, b) => (a.best ?? 1e9) - (b.best ?? 1e9));
+  }
+  return cards;
+}
+function matrixCards(cards) {
+  const s = state.msort || {key: 'date', dir: 'asc'};
+  const sign = s.dir === 'desc' ? -1 : 1;
+  const val = c => {
+    if (s.key === 'date') return c.date;
+    const row = c.rows.find(r => r.route.key === s.key);
+    return row && row.day ? row.total : null;
+  };
+  return cards.slice().sort((a, b) => {
+    const x = val(a), y = val(b);
+    if (x == null && y == null) return 0;
+    if (x == null) return 1;
+    if (y == null) return -1;
+    return x < y ? -1 * sign : x > y ? 1 * sign : 0;
+  });
+}
+function alertNames() {
+  const names = {};
+  (state.data.routes || []).forEach(r => { names[r.key] = shortName(r); });
+  return names;
+}
+function alertColor(kind) {
+  if (kind === 'target' || kind === 'drop' || kind === 'low' || kind === 'low_pct') return 'var(--ok)';
+  if (kind === 'rise') return 'var(--bad)';
+  if (kind === 'gone') return '#B9CCC8';
+  return 'var(--amber)';
+}
+function alertTitle(a, names) {
+  return `${names[a.route] || a.route} ${md(a.date)} · ${a.desc || KIND[a.kind] || ''}`;
+}
+function primaryKey() {
+  const rs = (state.data && state.data.routes) || [];
+  const p = rs.find(r => r.single_flight) || rs[0];
+  return p ? p.key : 'compare';
+}
+
+/* ===== 顶栏 / 分段标签 ===== */
+function positionSeg(seg) {
+  const ind = seg.querySelector('.seg-ind');
+  if (!ind) return;
+  const act = seg.querySelector('button[aria-selected="true"]') || seg.querySelector('button.active');
+  if (!act || !act.offsetWidth) { ind.style.opacity = '0'; return; }
+  ind.style.opacity = '1';
+  ind.style.left = act.offsetLeft + 'px';
+  ind.style.width = act.offsetWidth + 'px';
+}
+function renderSeg(seg, items, activeId) {
+  const ids = items.map(i => i.id).join('|');
+  const rebuilt = seg.dataset.ids !== ids;
+  if (rebuilt) {
+    seg.innerHTML = '<span class="seg-ind" aria-hidden="true"></span>' + items.map(i =>
+      `<button type="button" role="tab" data-view="${esc(i.id)}" aria-selected="false">${esc(i.name)}</button>`).join('');
+    seg.dataset.ids = ids;
+  }
+  seg.querySelectorAll('button[data-view]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.view === activeId)));
+  if (rebuilt) {
+    const ind = seg.querySelector('.seg-ind');
+    if (ind) ind.style.transition = 'none';
+    positionSeg(seg);
+    requestAnimationFrame(() => { const i2 = seg.querySelector('.seg-ind'); if (i2) i2.style.transition = ''; });
+  } else {
+    positionSeg(seg);
+  }
+}
+function renderChrome(m) {
+  const data = state.data;
+  const win = data.window || {};
+  BRAND = data.brand || BRAND || '飞比';
+  if (data.cities) Object.assign(CITY, data.cities);
+  const osum = originSummary(data.routes);
+  document.title = BRAND + ' · ' + osum + '票价监控';
+  const dbrand = document.getElementById('dbrand');
+  if (dbrand) dbrand.textContent = `${BRAND} · ${osum}票价监控`;
+  const left = daysUntil(win.begin);
+  const wtext = left == null ? '' : (left > 0
+    ? `监控窗口 ${md(win.begin)} – ${md(win.end)} · 距开启 ${left} 天`
+    : `监控窗口 ${md(win.begin)} – ${md(win.end)}`);
+  document.getElementById('dwin').textContent = wtext;
+  const ts = timeMDHM(data.generated_at);
+  document.getElementById('dup').textContent = ts ? `${ts} 已更新 · 每 20 分钟` : '—';
+  const n = (data.alerts || []).length;
+  const badge = document.getElementById('bellBadge');
+  badge.hidden = !n;
+  badge.textContent = n > 99 ? '99+' : String(n);
+
+  const items = [{id: 'compare', name: '对比'}].concat(
+    (data.routes || []).map(r => ({id: r.key, name: shortName(r)})));
+  if (!items.some(i => i.id === state.view)) state.view = 'compare';
+  renderSeg(document.getElementById('dseg'), items, state.view);
+
+  const tabs = document.getElementById('mtabs');
+  tabs.querySelectorAll('button[data-mtab]').forEach(b => b.classList.toggle('active', b.dataset.mtab === state.mtab));
+  positionSeg(tabs);
+}
+
+/* ===== 横幅 ===== */
+function banners(data) {
+  const parts = [];
+  if (navigator.onLine === false) {
+    parts.push('<div class="banner">当前离线，显示的是最近一次缓存的数据</div>');
+  }
+  const age = ageHours(data.generated_at);
+  if (age != null && age > 3) {
+    parts.push(`<div class="banner">数据已 ${esc(fmtAge(age))} 没更新（上次 ${esc(timeHM(data.generated_at))}），抓取任务可能没跑</div>`);
+  }
+  const h = data.health;
+  if (h && h.ok === false && h.failed && h.failed.length) {
+    const names = {};
+    (data.routes || []).forEach(r => { names[r.key] = shortName(r); });
+    const list = h.failed.map(f => `${platformName(f.source)}·${names[f.route] || f.route}`).join('、');
+    parts.push(`<div class="banner bad">本次有 ${h.failed.length} 个数据源抓取失败：${esc(list)}</div>`);
+  }
+  const cd = data.cooldown || {};
+  const cdKeys = Object.keys(cd).filter(k => cd[k] > 0);
+  if (cdKeys.length) {
+    const cdTxt = cdKeys.map(k => `${platformName(k)} 约 ${cd[k]} 分钟`).join('、');
+    parts.push(`<div class="banner">防风控保护中：${esc(cdTxt)}内自动跳过对应接口，冷却结束后自动恢复</div>`);
+  }
+  return parts.join('');
+}
+
+/* ===== 桌面端：对比视图 ===== */
+function dCompareMain(m) {
+  const data = state.data;
+  const cards = matrixCards(visibleCards(m));
+  const chips = FILTERS.map(f =>
+    `<button class="pill${f.id === state.filter ? ' active' : ''}" type="button" data-filter="${f.id}">${esc(f.name)}</button>`).join('');
+
+  const lowCount = m.cards.reduce((n, c) => n + c.rows.filter(r => r.day && isLowest(r.day)).length, 0);
+  const bestVals = m.cards.map(c => c.best).filter(v => v != null);
+  const avgMin = bestVals.length ? Math.round(bestVals.reduce((a, b) => a + b, 0) / bestVals.length) : 0;
+  const hitDays = state.target != null ? m.cards.filter(c => c.best != null && c.best <= state.target).length : null;
+  const top = m.top;
+  const to = top ? cheapestDirect(top.day) : null;
+
+  const kpis = `<div class="kpi-row">
+    <div class="kpi card mint"><span class="k">窗口最低价</span><span class="v">${m.min != null ? yen(m.min) : '—'}</span><span class="s">${top ? esc(md(top.day.date) + ' ' + shortName(top.route) + (to ? ' · ' + to.name : '')) : '—'}</span></div>
+    <div class="kpi card"><span class="k">窗口平均最省</span><span class="v">${yen(avgMin)}</span><span class="s">${m.routes.length} 航线每日最低价均值</span></div>
+    <div class="kpi card"><span class="k">新低提醒</span><span class="v">${lowCount} 次</span><span class="s">近 ${lookback()} 天口径</span></div>
+    <div class="kpi card"><span class="k">达标天数</span><span class="v">${hitDays == null ? '未设' : hitDays + ' 天'}</span><span class="s">${state.target != null ? `心理价 ${yen(state.target)} · ${m.cards.length} 天中` : '在设置里设心理价'}</span></div>
+  </div>`;
+
+  const ms = state.msort || {key: 'date', dir: 'asc'};
+  const headRow = `<div class="mx-row head">
+    <span class="mx-h" style="width:96px;flex:none">日期</span>
+    ${m.routes.map(r => `<button class="mx-h${ms.key === r.key ? ' on' : ''}" type="button" data-msort="${esc(r.key)}" aria-pressed="${ms.key === r.key}">${esc(shortName(r))}${ms.key === r.key ? (ms.dir === 'asc' ? ' ↑' : ' ↓') : ''}</button>`).join('')}
+    <span class="mx-h" style="width:104px;flex:none">当日最省</span>
+  </div>`;
+
+  const tints = {};
+  m.routes.forEach(r => {
+    const vs = m.cards.map(x => {
+      const row = x.rows.find(rr => rr.route.key === r.key);
+      return row && row.day ? row.total : null;
+    }).filter(v => v != null);
+    const lo = Math.min(...vs), hi = Math.max(...vs);
+    tints[r.key] = v => {
+      if (v == null) return 'na';
+      const n = hi === lo ? 0 : (v - lo) / (hi - lo);
+      return n <= 0.34 ? 'mx-t0' : n <= 0.67 ? 'mx-t1' : 'mx-t2';
+    };
+  });
+
+  const rows = cards.map(c => {
+    const cells = m.routes.map(r => {
+      const row = c.rows.find(x => x.route.key === r.key);
+      if (!row || !row.day) {
+        return `<span class="mx-cell na"><span class="mv">—</span><span class="mp">当日无</span></span>`;
+      }
+      const d = row.day;
+      const isLow = d.total_min === m.min;
+      const isBest = !isLow && d.total_min === c.best;
+      const cls = isLow ? 'win' : isBest ? 'best' : tints[r.key](d.total_min);
+      const tags = dayTags(d, {threshold: state.target, withDelta: true});
+      return `<button class="mx-cell ${cls} clickable" type="button" data-open="${esc(r.key)}|${esc(c.date)}">
+        <span class="mv">${yen(d.total_min)}</span>
+        <span class="mp">${esc(bestPlatformLabel(d))}</span>
+        ${tags ? `<span class="mt">${tags}</span>` : ''}
+        ${refLowsHtml(d, r, 'mr', true)}
+      </button>`;
+    }).join('');
+    const isLowDay = c.best != null && c.best === m.min;
+    return `<div class="mx-row">
+      <span class="mx-date">${esc(md(c.date))} ${esc(c.week)}${isLowDay ? `<span class="mdstar">${ICON.starSmall}</span>` : ''}</span>
+      ${cells}
+      <span class="mx-min">${c.best != null ? yen(c.best) : '—'}</span>
+    </div>`;
+  }).join('');
+
+  const matrix = `<div class="card matrix">
+    <div class="mx-head"><b>${m.routes.length} 航线每日对比 · 含税最低价</b><span>点列头按该航线排序 · 点格子看详情</span></div>
+    ${headRow}${rows}
+  </div>`;
+
+  const empty = `<div class="card empty">没有符合筛选条件的日期<button type="button" data-filter="all">看全部日期</button></div>`;
+  const surcharge = (m.routes[0] && m.routes[0].surcharge) || 200;
+  const cNote = m.routes.some(r => Number(r.connect_cost) > 0) ? '（' + connectSummary(m.routes) + '）' : '';
+  const foot = `<div class="foot">
+    <span>含税总价 = 裸票 + 税费（默认 ¥${surcharge}/程）${esc(cNote)} · 数据每 20 分钟抓取一次</span>
+    <span>${cards.length} 个日期 · ${m.routes.length} 条线路 · 2 个平台</span>
+  </div>`;
+
+  return `${banners(data)}
+  <div class="page-head">
+    <div class="t"><h1>比价矩阵</h1><p>行 = 日期 · 列 = 航线 · 单元格为含税最低价，绿色越深越便宜</p></div>
+    <div class="filters">${chips}</div>
+  </div>
+  ${kpis}
+  ${cards.length ? matrix : empty}
+  ${foot}`;
+}
+
+function dCompareRail(m) {
+  const data = state.data;
+  const names = alertNames();
+  const alerts = (data.alerts || []).slice(0, 4);
+  const alertItems = alerts.map(a => `<div class="alert-item"><span class="dot" style="background:${alertColor(a.kind)}"></span>
+    <div><div class="t">${esc(alertTitle(a, names))}</div><div class="m">${esc(timeHM(a.ts))} · ${esc(KIND[a.kind] || '提醒')}</div></div></div>`).join('');
+  const target = state.target;
+  const hit = target != null ? m.cards.filter(c => c.best != null && c.best <= target).length : 0;
+  const top = m.top;
+  const mindNote = target == null
+    ? '还没设心理价。到设置里设一个，低于它时会高亮并提醒，只保存在本机。'
+    : `已达标 ${hit} 天${hit && top ? ` · ${md(top.day.date)} ${shortName(top.route)} ${yen(top.day.total_min)}` : ''}，可在设置中修改，仅保存在本机。`;
+
+  const runs = data.runs || [];
+  const stripes = runs.slice(-24).map(r => `<div class="stripe${r.ok ? '' : ' fail'}" title="${esc(timeMDHM(r.ts))} ${r.ok ? '全部成功' : '失败 ' + (r.failed || 0) + ' 个源'}"></div>`).join('');
+  const okN = runs.filter(r => r.ok).length;
+  const h = data.health || {};
+  const failList = h.failed && h.failed.length
+    ? ` · ${h.failed.map(f => `${platformName(f.source)}·${names[f.route] || f.route}`).join('、')} 失败` : '';
+  const healthNote = `${okN}/${runs.length} 成功 · 定期自动更新${failList}`;
+
+  return `
+  <div class="card"><div class="rail-head"><b>最新提醒</b><button class="more" type="button" data-alerts>查看全部</button></div><div style="margin-top:12px">${alerts.length ? alertItems : '<div class="kvnote">暂无提醒</div>'}</div></div>
+  <div class="adv-card"><div class="mind-head"><b style="font-size:13px">心理价</b><span class="mind-chip">${target != null ? yen(target) : '未设'}</span></div>
+    <p class="mind-note" style="margin-top:10px">${esc(mindNote)}</p></div>
+  <div class="card"><div class="health-title">最近 ${runs.length} 次抓取</div><div class="stripes">${stripes}</div><p class="health-note">${esc(healthNote)}</p></div>`;
+}
+
+/* ===== 航线视图（手机 / 桌面共用） ===== */
+function fcardHtml(r, d, min) {
+  const dir = directOffers(d);
+  const boxes = dir.slice(0, 2).map((o, i) => `<div class="pbox${i === 0 ? '' : ' muted'}">
+      <span class="pn">${esc(o.name)}${i === 0 ? '<span class="pill-mini">最低</span>' : ''}</span>
+      <span class="pp"><b>${yen(o.price)}</b><span>裸票</span></span>
+    </div>`).join('');
+  const o = dir[0] || allOffers(d)[0];
+  const foot = (o && (o.dep || o.arr))
+    ? `${esc(o.flightno || '')}${esc(o.star || '')} · ${esc(o.dep || '—')} → ${esc(o.arr || '—')}${o.discount ? ' · ' + esc(o.discount) : ''}`
+    : (o && o.discount ? esc(o.discount) : '时刻以平台为准');
+  const transitNote = d.has_transit && d.transit_min != null
+    ? ` · 另有中转 ¥${d.transit_min}${d.transit_deal ? '（特价）' : '（默认不计入）'}` : '';
+  return `<button type="button" class="fcard" data-open="${esc(r.key)}|${esc(d.date)}">
+    <div class="fcard-top">
+      <div class="fcard-date"><b class="mono">${esc(md(d.date))}</b><span>${esc(d.week)}</span>${d.total_min === min ? '<span class="pill-mini">线路最低</span>' : ''}</div>
+      <div class="fcard-total"><span class="k">含税总价</span><b>${yen(d.total_min)}</b></div>
+    </div>
+    <div class="platforms">${boxes}</div>
+    <div class="mtags fcard-tags">${dayTags(d, {threshold: state.target})}</div>
+    <div class="fcard-foot">${foot}${transitNote}</div>
+    ${refLowsHtml(d, r, 'mref fcard-ref', false)}
+  </button>`;
+}
+
+function dRouteMain(m, key, mobile) {
+  const r = m.routes.find(x => x.key === key);
+  if (!r) return '<div class="empty">没有这条航线的数据</div>';
+  const days = routeDays(r);
+  if (!days.length) return '<div class="empty">窗口内没有可用航班</div>';
+  const totals = days.map(d => d.total_min);
+  const min = Math.min(...totals), max = Math.max(...totals);
+  const lowest = days.find(d => d.total_min === min);
+  const maxDay = days.find(d => d.total_min === max);
+  const hit = state.target != null && min <= state.target;
+
+  const head = mobile
+    ? `<p class="route-sub">${esc(r.label)} · ${esc(r.tag || '')} · 窗口内共 ${days.length} 班 · 含税总价</p>`
+    : `<div class="page-head">
+        <div class="t"><h1>${esc(shortName(r))}</h1><p>${esc(r.label)} · ${esc(r.tag || '')} · 窗口内共 ${days.length} 班 · 含税总价</p></div>
+        ${state.target != null ? `<span class="mind-chip">心理价 ${yen(state.target)}</span>` : ''}
+      </div>`;
+
+  const stats = `<div class="kpi-row">
+    <div class="kpi card mint"><span class="k">最低含税</span><span class="v">${yen(min)}</span><span class="s">${esc(md(lowest.date) + ' ' + lowest.week)}</span></div>
+    <div class="kpi card"><span class="k">最高含税</span><span class="v">${yen(max)}</span><span class="s">${esc(md(maxDay.date) + ' ' + maxDay.week)}</span></div>
+    <div class="kpi card"><span class="k">价差</span><span class="v">${yen(max - min)}</span><span class="s">最低与最高相差</span></div>
+    <div class="kpi card"><span class="k">心理价</span><span class="v">${state.target != null ? yen(state.target) : '未设'}</span><span class="s">${days.length} 个班次${state.target == null ? '' : (hit ? ' · 已有达标' : ' · 均未达标')}</span></div>
+  </div>`;
+
+  const cards = days.map(d => fcardHtml(r, d, min)).join('');
+
+  const bars = days.map((d, i) => {
+    const w = Math.max(6, Math.round(d.total_min / max * 100));
+    return `<div class="pbar-row" style="--i:${i}">
+      <span class="bd mono">${esc(md(d.date))}</span>
+      <span class="pbar-track"><span class="pbar${d.total_min === min ? ' low' : ''}" style="width:${w}%"></span></span>
+      <span class="bp mono${d.total_min === min ? ' low' : ''}">${yen(d.total_min)}</span>
+    </div>`;
+  }).join('');
+
+  const note = state.target == null
+    ? '还没设心理价，到设置里可以设一个。'
+    : (hit ? `${md(lowest.date)} ${lowest.week} 已低于心理价 ${yen(state.target)}。`
+           : `${days.length} 个日期全部高于心理价，最低的 ${md(lowest.date)} 还高出 ${yen(min - state.target)}。`);
+
+  const cheaperOthers = m.routes.filter(x => x.key !== r.key).map(x => {
+    const ds = routeDays(x);
+    if (!ds.length) return null;
+    return {route: x, day: ds.reduce((a, b) => b.total_min < a.total_min ? b : a, ds[0])};
+  }).filter(Boolean).sort((a, b) => a.day.total_min - b.day.total_min).slice(0, 2);
+
+  const panel = `<aside class="route-panel card">
+    <div class="rp-head"><b>价格分布</b><span>含税总价</span></div>
+    <div class="pbars">${bars}</div>
+    <div class="rp-div"></div>
+    <p class="rp-note">${esc(note)}</p>
+    <div class="rp-div"></div>
+    <div class="advice">
+      <span class="at">更省的选择</span>
+      ${cheaperOthers.length
+        ? cheaperOthers.map((x, i) => `<div class="orow2${i ? ' dim' : ''}"><span>${esc(shortName(x.route))} · ${esc(md(x.day.date))} ${esc(x.day.week)}</span><b>${yen(x.day.total_min)}</b></div>`).join('')
+        : '<div class="orow2 dim"><span>暂无其他线路</span></div>'}
+    </div>
+  </aside>`;
+
+  const foot = `<div class="foot">
+    <span>含税总价 = 裸票 + ¥${r.surcharge} 税费${r.connect_cost ? ' + 接驳 ¥' + r.connect_cost : ''} · 数据每 20 分钟抓取一次</span>
+    <span>${esc(shortName(r))} · ${days.length} 个班次 · 2 个平台</span>
+  </div>`;
+
+  return `${banners(state.data)}${r.stale ? '<div class="banner">这条线本次没抓到数据，下面是上一次的结果</div>' : ''}
+  ${head}
+  ${stats}
+  <div class="route-body"><div class="route-list">${cards}</div>${panel}</div>
+  ${foot}`;
+}
+
+/* ===== 手机端视图 ===== */
+function mCompare(m) {
+  const data = state.data;
+  const win = data.window || {};
+  const best = m.top;
+  const left = daysUntil(win.begin);
+  const chip = left == null ? '' : (left > 0 ? `距窗口开启 ${left} 天` : '窗口已开启');
+  const names = alertNames();
+
+  let badge = '';
+  if (state.target != null && best) {
+    badge = best.day.total_min <= state.target
+      ? '<span class="badge-ok">达标</span>'
+      : `<span class="badge-ok gray">心理价 ${yen(state.target)}</span>`;
+  }
+  const bestO = best ? cheapestDirect(best.day) : null;
+  const hero = best ? `<section class="card card-lg hero">
+      <div class="hero-top"><span class="label">窗口内最省 · 含税总价</span>${badge}</div>
+      <div class="hero-mid">
+        <span class="hero-price">${yen(best.day.total_min)}</span>
+        <span class="hero-meta"><span class="hero-route">${esc(md(best.day.date))} · ${esc(best.route.label)}${bestO ? ' · ' + esc(bestO.name) : ''}</span>
+        ${deltaChip(best.day)}</span>
+      </div>
+      <div class="mtags" style="margin-top:10px">${dayTags(best.day, {threshold: state.target})}</div>
+      ${refLowsHtml(best.day, best.route, 'mref', false)}
+    </section>` : '';
+
+  const alerts = data.alerts || [];
+  const a0 = alerts[0];
+  const alertStrip = a0 ? `<button type="button" class="alert" data-alerts aria-label="查看全部提醒">
+      <span class="bell" style="width:34px;height:34px">${ICON.bell}</span>
+      <span class="body"><b>${esc(alertTitle(a0, names))}</b><span>${esc(timeHM(a0.ts))} · 共 ${alerts.length} 条</span></span>
+      <span class="chev icon">${ICON.chev}</span>
+    </button>` : '';
+
+  const bests = m.cards.map(c => c.best).filter(v => v != null);
+  const lo = Math.min(...bests), hi = Math.max(...bests);
+  const bars = m.cards.map((c, i) => {
+    const isBest = c.best != null && c.best === m.min;
+    const h = c.best == null ? 6 : Math.round(10 + ((c.best - lo) / ((hi - lo) || 1)) * 34);
+    return `<div class="bar-g${isBest ? ' best' : ''}" style="--i:${i}">
+      ${isBest ? `<span class="p">${yen(c.best)}</span>` : '<span class="p"></span>'}
+      <div class="bar" style="height:${h}px"></div>
+      <span class="d">${esc(c.date.slice(8))}</span></div>`;
+  }).join('');
+
+  const chips = FILTERS.map(f =>
+    `<button class="pill${f.id === state.filter ? ' active' : ''}" type="button" data-filter="${f.id}">${esc(f.name)}</button>`).join('');
+  const filters = `<nav class="filters" aria-label="筛选排序">${chips}
+    <button class="pill sort" type="button" data-sort>${ICON.sort}${state.sort === 'price' ? '按价格' : '按日期'}</button>
+  </nav>`;
+
+  const cards = visibleCards(m);
+  const list = cards.map(c => {
+    const rowsHtml = m.routes.map(r => {
+      const row = c.rows.find(x => x.route.key === r.key);
+      if (!row || !row.day) return '';
+      const d = row.day;
+      const isBest = c.best != null && d.total_min === c.best;
+      return `<button class="route-row${isBest ? ' best' : ''}" type="button" data-open="${esc(r.key)}|${esc(c.date)}">
+        <span class="route-info">
+          <span class="route-name"><b>${esc(shortName(r))}</b>${isBest ? '<span class="badge-best">最省</span>' : ''}</span>
+          ${r.tag ? `<span class="route-meta">${esc(r.tag)}</span>` : ''}
+          <span class="mtags">${dayTags(d, {threshold: state.target})}</span>
+          ${refLowsHtml(d, r, 'mref', false)}
+        </span>
+        <span class="route-right">
+          <span class="price-col"><span class="p1">${yen(d.total_min)}</span><span class="p2">${esc(bestPlatformLabel(d))}</span></span>
+          ${deltaChip(d, true)}
+        </span>
+      </button>`;
+    }).join('');
+    const fav = isFav(c.date);
+    return `<div class="card day-card">
+      <div class="day-head"><b>${esc(md(c.date))} ${esc(c.week)}</b>
+        <span class="day-right"><span class="min">最省 ${c.best != null ? yen(c.best) : '—'} 含税</span>
+        <button class="star" type="button" data-fav="${esc(c.date)}" aria-pressed="${fav}" aria-label="收藏这一天" style="color:${fav ? 'var(--mint)' : '#C3D3D0'}">${fav ? ICON.starFill : ICON.starLine}</button></span></div>
+      ${rowsHtml}
+    </div>`;
+  }).join('');
+
+  const empty = `<div class="empty">没有符合筛选条件的日期<button type="button" data-filter="all">看全部日期</button></div>`;
+  const header = `<header class="m-header">${brandHtml(originSummary(data.routes) + ' · 机票票价监控')}${chip ? `<span class="chip-count">${esc(chip)}</span>` : ''}</header>`;
+
+  return `${header}
+  ${banners(data)}
+  ${hero}
+  ${alertStrip}
+  <section class="card bars-card"><div class="bars-head"><b>每日最省一览</b><span>${esc(md(win.begin || ''))} – ${esc(md(win.end || ''))} · 含税</span></div><div class="bars">${bars}</div></section>
+  ${filters}
+  ${cards.length ? list : empty}
+  <p class="list-end">以上共 ${cards.length} 天 · 均按含税总价比较</p>`;
+}
+
+function mRoute(m) {
+  const ks = m.routes.map(r => r.key);
+  const rkey = (state.mroute && ks.indexOf(state.mroute) !== -1) ? state.mroute : primaryKey();
+  state.mroute = rkey;
+  const chips = `<nav class="filters" aria-label="航线">${m.routes.map(r =>
+    `<button class="pill${r.key === rkey ? ' active' : ''}" type="button" data-mroute="${esc(r.key)}">${esc(shortName(r))}</button>`).join('')}</nav>`;
+  return `<header class="m-header">${brandHtml('单条航线 · 每日含税总价')}</header>
+    ${chips}${dRouteMain(m, rkey, true)}`;
+}
+
+function mSettings() {
+  return `<header class="m-header">${brandHtml('设置 · 心理价 · 通知 · 数据口径')}</header>${settingsBody()}`;
+}
+
+/* ===== 详情浮层 ===== */
+function trendSVG(trend, threshold) {
+  if (!trend || trend.length < 2) return '<div class="nodata">数据还不够，多抓几次就有走势了</div>';
+  const W = 326, H = 110, top = 12, bottom = 98;
+  const ps = trend.map(p => p.p);
+  const lo = Math.min(...ps), hi = Math.max(...ps);
+  const span = (hi - lo) || 1;
+  const y = v => bottom - ((v - lo) / span) * (bottom - top);
+  const x = i => 8 + i * ((W - 16) / (trend.length - 1));
+  const pts = trend.map((p, i) => x(i).toFixed(1) + ',' + y(p.p).toFixed(1));
+  const line = 'M' + pts.join(' L');
+  const area = line + ` L${x(trend.length - 1).toFixed(1)},${bottom + 6} L8,${bottom + 6} Z`;
+  const showRef = threshold != null && threshold >= lo && threshold <= hi;
+  const ref = showRef
+    ? `<line x1="8" y1="${y(threshold).toFixed(1)}" x2="${W - 8}" y2="${y(threshold).toFixed(1)}" stroke="#D95C5C" stroke-width="1.3" stroke-dasharray="4 4" opacity=".75"/>`
+    : '';
+  const last = trend[trend.length - 1];
+  return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:${H}px;display:block" fill="none" role="img" aria-label="近 ${trend.length} 次抓取的价格走势">
+    <path d="${area}" fill="#5BCFC5" opacity=".18"/>${ref}
+    <path d="${line}" stroke="#2C7A7B" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+    <circle cx="${x(trend.length - 1).toFixed(1)}" cy="${y(last.p).toFixed(1)}" r="4" fill="#fff" stroke="#2C7A7B" stroke-width="2"/>
+  </svg>`;
+}
+function typical(day) {
+  const t = day.trend || [];
+  if (t.length < 3) return null;
+  const ps = t.map(x => x.p).slice().sort((a, b) => a - b);
+  const mid = Math.floor(ps.length / 2);
+  return ps.length % 2 ? ps[mid] : Math.round((ps[mid - 1] + ps[mid]) / 2);
+}
+function advice(day) {
+  const t = day.trend || [];
+  const n = t.length;
+  const days = daysUntil(day.date);
+  const lo = day.low60, hi = day.high60;
+  const pos = (lo != null && hi != null && hi > lo) ? (day.min - lo) / (hi - lo) : null;
+  const slope = n >= 3 ? (t[n - 1].p - t[0].p) / t[0].p : null;
+  const rising = slope != null && slope >= 0.05;
+  const falling = slope != null && slope <= -0.05;
+  let kind = 'wait', text = '可以再等等', why = [];
+  if (days != null && days <= 14 && days >= 0) {
+    kind = 'soon'; text = '建议尽快决定';
+    why.push(`距出发只有 ${days} 天，临近出发票价通常上涨`);
+  } else if (pos != null && pos <= 0.25 && !rising) {
+    kind = 'buy'; text = '可以考虑下单';
+    why.push(`当前价处于近 ${lookback()} 天区间的低位（约 ${Math.round(pos * 100)}% 位置）`);
+    if (falling) why.push('最近几次抓取还在往下走');
+  } else if (rising) {
+    kind = 'soon'; text = '价格在涨，行程确定就尽早下单';
+    why.push(`最近 ${n} 次抓取累计上涨约 ${Math.round(slope * 100)}%`);
+  } else if (pos != null && pos >= 0.75) {
+    kind = 'wait'; text = '偏贵，可以再等等';
+    why.push(`当前价处于近 ${lookback()} 天区间的高位（约 ${Math.round(pos * 100)}% 位置）`);
+  } else {
+    why.push('当前价处于近段区间的中段，没有明显方向');
+  }
+  if (pos == null) why.push('历史数据还太少，判断依据有限');
+  if (day.pct_rank != null) why.push(`当前历史分位 ${day.pct_rank}%（越低越便宜${day.hist_low != null ? '，近段裸票最低 ¥' + day.hist_low : ''}）`);
+  const conf = n >= 10 && pos != null ? '较高' : (n >= 5 ? '中等' : '较低');
+  return {kind, text, why, conf, samples: n};
+}
+function rangeBlock(day) {
+  if (day.low60 == null || day.high60 == null || day.high60 <= day.low60) return '';
+  const pct = Math.max(0, Math.min(100, Math.round((day.min - day.low60) / (day.high60 - day.low60) * 100)));
+  const typ = typical(day);
+  let typLine = '';
+  if (typ != null) {
+    const rel = day.min <= typ * 0.97 ? '低于典型价' : day.min >= typ * 1.03 ? '高于典型价' : '接近典型价';
+    typLine = ` · 典型价 ${yen(typ)}（${rel}）`;
+  }
+  return `<section class="card range-card">
+    <div class="title">近 ${lookback()} 天直飞价格区间（裸票）</div>
+    <div class="range-track"><div class="range-fill"></div><span class="range-marker" style="left:${Math.min(96, Math.max(2, pct))}%"></span></div>
+    <div class="range-ends"><span class="lo">低 ${yen(day.low60)}</span><span class="hi">高 ${yen(day.high60)}</span></div>
+    <p class="range-note">当前 ${yen(day.min)} · 第 ${pct} 百分位${typLine}${isLowest(day) ? ` · 近 ${lookback()} 天最低` : ''}</p>
+  </section>`;
+}
+
+function detailHtml(routeKey, date) {
+  const data = state.data;
+  const route = (data.routes || []).find(r => r.key === routeKey);
+  if (!route) return '';
+  const day = (route.days || []).find(d => d.date === date);
+  if (!day) return '';
+  const offers = allOffers(day);
+  const dir = directOffers(day);
+  const cheapest = dir[0] || offers[0];
+  const threshold = route.below_price ?? data.below_price;
+  const below = day.min <= threshold;
+  const dl = ydelta(day);
+  const fav = isFav(date);
+  const qualified = state.target != null && day.total_min <= state.target;
+  const badge = state.target != null
+    ? `<span class="badge-ok${qualified ? '' : ' gray'}">${qualified ? '达标 · ' : ''}心理价 ${yen(state.target)}</span>`
+    : '';
+
+  const hints = [];
+  if (below) hints.push(`<span class="hint">低于阈值 ${yen(threshold)}</span>`);
+  if (dl && dl.dir === 'down') hints.push(`<span class="hint">较昨日下降 ¥${Math.abs(dl.diff)}（昨日 ¥${day.yday}）</span>`);
+  if (dl && dl.dir === 'up') hints.push(`<span class="hint warn">较昨日上涨 ¥${Math.abs(dl.diff)}（昨日 ¥${day.yday}）</span>`);
+  if (dl && dl.dir === 'same') hints.push(`<span class="hint">较昨日持平（¥${day.yday}）</span>`);
+  if (day.suspect) hints.push('<span class="hint warn">两个平台价差超过 35%，可能是不同航班或中转组合，下单前核对</span>');
+  if (day.has_transit && day.transit_min != null && day.transit_min < day.min) {
+    const save = day.min - day.transit_min;
+    hints.push(day.transit_deal
+      ? `<span class="hint">另有中转 ${yen(day.transit_min)}（比直飞省 ¥${save}），特别便宜可考虑</span>`
+      : `<span class="hint warn">另有中转 ${yen(day.transit_min)}（比直飞省 ¥${save}），默认不计入</span>`);
+  }
+
+  const feeHtml = `<div class="fee-box">
+    <div class="fee-row"><span class="k">裸票价${day.min_sources && day.min_sources.length ? ' · ' + esc(day.min_sources.join('/')) : ''}</span><span class="v">${yen(day.min)}</span></div>
+    <div class="fee-row"><span class="k">机建燃油</span><span class="v">${yen(route.surcharge)}</span></div>
+    <div class="fee-row"><span class="k">接驳费用</span><span class="v">${route.connect_cost ? '+¥' + route.connect_cost + (route.note ? '（' + esc(route.note) + '）' : '') : '无'}</span></div>
+  </div>`;
+
+  const platRows = offers.map(o => {
+    const info = (o.dep || o.arr)
+      ? `${esc(o.flightno || '')}${esc(o.star || '')} ${esc(o.dep || '')}→${esc(o.arr || '')}${o.discount ? ' · ' + esc(o.discount) : ''}`
+      : (o.discount ? esc(o.discount) : '时刻以平台为准');
+    const url = platformUrl(o.source, route, date);
+    const isDeal = o.transit && day.transit_deal && o.price === day.transit_min;
+    const tr = o.transit ? `<span class="tag mint">中转${isDeal ? '特价' : ''}</span>` : '';
+    const primary = cheapest && o === cheapest;
+    return `<div class="plat-row${primary ? ' primary' : ''}">
+      <div class="plat-info"><div class="plat-name"><span class="plat-dot${primary ? ' primary' : ''}"></span>${esc(o.name)}${tr}</div><div class="plat-note">${info}</div></div>
+      <span class="plat-price">${yen(o.price)}</span>
+      <a class="btn-go${primary ? ' primary' : ''}" href="${esc(url)}" target="_blank" rel="noopener noreferrer">去${esc(o.name)}</a>
+    </div>`;
+  }).join('');
+
+  const a = advice(day);
+  const chipCls = a.kind === 'buy' ? 'ok' : (a.kind === 'soon' ? 'hurry' : 'wait');
+  const confW = a.conf === '较高' ? 100 : (a.conf === '中等' ? 66 : 33);
+  const adv = `<section class="adv-card">
+    <div class="adv-top"><div class="adv-l"><span class="icon">${ICON.check}</span>参考建议</div><span class="adv-chip ${chipCls}">${esc(a.text)}</span></div>
+    <p class="adv-text">${a.why.map(esc).join('；')}</p>
+    <div class="conf"><span>置信度</span><span class="track"><span class="fill" style="width:${confW}%"></span></span><span style="color:var(--teal)">${esc(a.conf)}</span></div>
+    <p class="adv-note">依据 ${a.samples} 次抓取快照 · 启发式判断，不是价格预测，下单以平台实时价为准</p>
+  </section>`;
+
+  const trend = day.trend || [];
+  const chart = `<section class="card chart-card">
+    <div class="chart-head"><b>近 ${trend.length} 次抓取走势（裸票）</b>${threshold != null ? `<span class="legend">${ICON.dash}阈值 ${yen(threshold)}</span>` : ''}</div>
+    ${trendSVG(trend, threshold)}
+    ${trend.length >= 2 ? `<div class="axis"><span class="mono">${esc(trend[0].t)}</span><span>${esc(trend[trend.length - 1].t)}</span></div>` : ''}
+  </section>`;
+
+  const others = (route.days || []).filter(x => x.date !== date)
+    .slice().sort((x, y) => x.date < y.date ? -1 : 1).slice(0, 6)
+    .map(x => `<button type="button" class="orow" data-open="${esc(route.key)}|${esc(x.date)}"><span>${esc(md(x.date))} ${esc(x.week)}</span><b>${yen(x.total_min)}</b></button>`).join('');
+
+  const recoUrl = cheapest ? platformUrl(cheapest.source, route, date) : '#';
+  const recoName = cheapest ? cheapest.name : '平台';
+
+  return `<div class="detail-card">
+    <div class="d-wrap">
+      <div class="d-head">
+        <div class="l"><button class="back" type="button" data-back aria-label="返回">${ICON.back}</button><span class="d-title">${esc(md(date))} ${esc(day.week)} · ${esc(route.label)}</span></div>
+        <button class="star" type="button" data-fav="${esc(date)}" aria-pressed="${fav}" aria-label="收藏" style="width:20px;height:20px;color:${fav ? 'var(--mint)' : '#C3D3D0'}">${fav ? ICON.starFill : ICON.starLine}</button>
+      </div>
+      <section class="card card-lg price-card">
+        <div class="hero-top"><span class="label">含税总价</span>${badge}</div>
+        <div class="hero-mid"><span class="hero-price">${yen(day.total_min)}</span>${deltaChip(day)}</div>
+        ${feeHtml}
+        <div class="mtags" style="margin-top:10px">${dayTags(day, {threshold: state.target})}</div>
+        ${refLowsHtml(day, route, 'mref', false)}
+      </section>
+      ${hints.length ? `<div class="hints">${hints.join('')}</div>` : ''}
+      ${adv}
+      <section class="card plat-card">${platRows}</section>
+      ${chart}
+      ${rangeBlock(day)}
+      ${others ? `<div class="others"><h3>${esc(shortName(route))} · 其他日期</h3><div class="orows">${others}</div></div>` : ''}
+    </div>
+    <div class="d-actions">
+      <button class="pill-btn" type="button" data-fav="${esc(date)}">${ICON.starFill}<span>${fav ? '已收藏' : '收藏'}</span></button>
+      <button class="pill-btn" type="button" data-copy="${esc(date)}">${ICON.copy}复制当日</button>
+      <a class="btn-main" href="${esc(recoUrl)}" target="_blank" rel="noopener noreferrer">去${esc(recoName)}下单</a>
+    </div>
+  </div>`;
+}
+
+function alertsHtml() {
+  const alerts = state.data.alerts || [];
+  const names = alertNames();
+  const rows = alerts.map(a => `<div class="arow">
+      <span class="dot" style="background:${alertColor(a.kind)}"></span>
+      <div class="arow-l"><b>${esc(names[a.route] || a.route)} · ${esc(md(a.date))}</b><span>${esc(a.desc || KIND[a.kind] || '')}</span><em>${esc(timeMDHM(a.ts))} · ${esc(KIND[a.kind] || '提醒')}</em></div>
+      <div class="arow-r"><b>${a.kind === 'gone' ? '' : yen(a.price)}</b></div>
+    </div>`).join('');
+  return `<div class="detail-card">
+    <div class="d-wrap">
+      <div class="d-head"><div class="l"><button class="back" type="button" data-back aria-label="返回">${ICON.back}</button><span class="d-title">消息提醒</span></div><span class="d-sub">共 ${alerts.length} 条</span></div>
+      ${alerts.length ? `<div class="card alerts-card">${rows}</div>` : '<div class="empty">暂无提醒</div>'}
+    </div>
+  </div>`;
+}
+
+function getTlDraft() {
+  const rawWin = ((state.rawData || state.data || {}).window) || {};
+  if (state.tlDraft && state.tlDraft._winKey === ((rawWin.begin || '') + '~' + (rawWin.end || ''))) {
+    return state.tlDraft;
+  }
+  return resetTlDraft();
+}
+function resetTlDraft() {
+  const d = state.rawData || state.data || {};
+  const win = d.window || {};
+  const tpl = d.config_template || {};
+  const src = (tpl.routes && tpl.routes.length) ? tpl.routes
+    : (d.routes || []).map(r => ({from: r.from, to: r.to, enabled: true, surcharge: r.surcharge, connect_cost: r.connect_cost, connect_note: r.note, single_flight: r.single_flight, below_price: r.below_price}));
+  state.tlDraft = {
+    _winKey: (win.begin || '') + '~' + (win.end || ''),
+    begin: win.begin || '', end: win.end || '',
+    routes: src.map(r => ({
+      from: r.from || '', to: r.to || '', enabled: r.enabled !== false,
+      origKey: (r.from || '') + '-' + (r.to || ''),
+      below_price: r.below_price || '', surcharge: r.surcharge != null ? r.surcharge : 200,
+      connect_cost: r.connect_cost || 0, connect_note: r.connect_note || '',
+      single_flight: !!r.single_flight, sources: r.sources || ['tongcheng', 'ctrip'],
+    })),
+  };
+  return state.tlDraft;
+}
+function renderTlRowsHtml(draft) {
+  const rows = draft.routes.map((r, i) => `<div class="tl-rrow">
+      <input type="checkbox" class="ck" data-tl-en="${i}" ${r.enabled ? 'checked' : ''} title="启用这条航线">
+      <input class="tl-inp" list="tl-city-list" data-tl-from="${i}" value="${esc(CITY[r.from] || r.from)}" placeholder="出发地 如 珠海" aria-label="第${i + 1}条出发地">
+      <span class="arrow">→</span>
+      <input class="tl-inp" list="tl-city-list" data-tl-to="${i}" value="${esc(CITY[r.to] || r.to)}" placeholder="目的地 如 玉林" aria-label="第${i + 1}条目的地">
+      <button type="button" class="del" data-tl-del="${i}" title="删除这条航线">×</button>
+    </div>`).join('');
+  const cityOpts = Object.keys(CITY).sort().map(code => `<option value="${code}">${esc(CITY[code])}（${code}）</option>`).join('');
+  return `<datalist id="tl-city-list">${cityOpts}</datalist>
+    <div class="tl-rhead"><span>启用</span><span>出发地（中文/代码）</span><span></span><span>目的地（中文/代码）</span><span></span></div>
+    ${rows || '<div class="set-note">暂无航线，请在下方添加</div>'}`;
+}
+function refreshTlRowsDom() {
+  const wrap = document.getElementById('tl-routes-wrap');
+  if (wrap) wrap.innerHTML = renderTlRowsHtml(getTlDraft());
+}
+function tlTodayIso() {
+  const now = new Date(Date.now() + 8 * 3600e3);
+  return now.toISOString().slice(0, 10);
+}
+function buildConfigFromDraft(baseCfg) {
+  const draft = getTlDraft();
+  const today = tlTodayIso();
+  let b = String(draft.begin || '').slice(0, 10), e = String(draft.end || '').slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(b) || !/^\d{4}-\d{2}-\d{2}$/.test(e)) throw new Error('请填写完整的开始和结束日期');
+  if (b > e) { const t = b; b = e; e = t; }
+  if (e < today) throw new Error('结束日期不能早于今天（票价接口查不到已过去的日期）');
+  if (b < today) b = today;
+
+  const cfg = JSON.parse(JSON.stringify(baseCfg || {}));
+  cfg.monitor_window = {begin: b, end: e};
+  cfg.query = cfg.query || {};
+  const qe = cfg.query.end_date;
+  if (!qe || qe === 'auto' || qe < e) cfg.query.end_date = e;
+
+  const outRoutes = [], seen = {};
+  for (let i = 0; i < draft.routes.length; i++) {
+    const r = draft.routes[i];
+    const fc = resolveCityClient(r.from), tc = resolveCityClient(r.to);
+    if (fc === tc) throw new Error(`第 ${i + 1} 条航线出发地和目的地不能相同（都是 ${CITY[fc] || fc}）`);
+    const key = fc + '-' + tc;
+    if (seen[key]) throw new Error(`第 ${i + 1} 条航线 ${CITY[fc] || fc}→${CITY[tc] || tc} 重复了`);
+    seen[key] = true;
+    const item = {
+      label: `${CITY[fc] || fc}→${CITY[tc] || tc}`,
+      from: fc, to: tc,
+      sources: r.sources || ['tongcheng', 'ctrip'],
+      surcharge: Number(r.surcharge) >= 0 ? Number(r.surcharge) : 200,
+      enabled: !!r.enabled,
+    };
+    // 改了起终点后不沿用旧的“单航班/非每日直飞”标记，避免误过滤携程中转日
+    if (r.single_flight && r.origKey === key) item.single_flight = true;
+    if (Number(r.connect_cost) > 0) {
+      item.connect_cost = Number(r.connect_cost);
+      if (r.connect_note) item.connect_note = r.connect_note;
+    }
+    if (r.below_price !== '' && r.below_price != null && Number(r.below_price) > 0) item.below_price = Number(r.below_price);
+    outRoutes.push(item);
+  }
+  if (!outRoutes.some(r => r.enabled)) throw new Error('至少需要勾选 1 条启用的航线');
+  cfg.routes = outRoutes;
+  return cfg;
+}
+function inferRepoSlug() {
+  const h = location.hostname || '';
+  if (h.endsWith('.github.io')) {
+    const owner = h.split('.')[0];
+    const seg = location.pathname.split('/').filter(Boolean)[0];
+    return owner + '/' + (seg || (owner + '.github.io'));
+  }
+  return '';
+}
+function tlStatusHtml() {
+  return `<div id="tl-status" class="tl-status">${esc(state.tlStatus || '')}</div>`;
+}
+function setTlStatus(msg, bad) {
+  state.tlStatus = msg || '';
+  document.querySelectorAll('#tl-status').forEach(el => {
+    el.textContent = state.tlStatus;
+    el.classList.toggle('bad', !!bad);
+  });
+}
+function timeLocationCard() {
+  const draft = getTlDraft();
+  const ghRepo = state.ghRepo != null ? state.ghRepo : (store.get('ghRepo', '') || inferRepoSlug());
+  const ghToken = state.ghToken != null ? state.ghToken : (store.get('ghRemember', false) ? store.get('ghToken', '') : '');
+  const ghRemember = store.get('ghRemember', false);
+  return `<section class="set-card">
+    <div class="set-head"><b>监控时间与地点</b><span>时间窗口 · 出发地/目的地</span></div>
+    ${state.previewWin ? `<div class="banner">正在本机预览筛选窗口 ${esc(state.previewWin.begin)} ~ ${esc(state.previewWin.end)}，后台抓取配置未变 <button type="button" data-reset-preview style="color:var(--teal);font-weight:700;margin-left:6px">恢复</button></div>` : ''}
+    <div class="tl-sub">一、临时只看某段时间（立即生效，仅本机显示）</div>
+    <div class="tl-dates">
+      <label>预览开始 <input type="date" id="pv-begin" value="${esc(state.previewWin ? state.previewWin.begin : (state.data.window || {}).begin || '')}"></label>
+      <label>预览结束 <input type="date" id="pv-end" value="${esc(state.previewWin ? state.previewWin.end : (state.data.window || {}).end || '')}"></label>
+    </div>
+    <div class="tl-btns">
+      <button type="button" class="btnwide" data-preview-window>应用本机筛选</button>
+      ${state.previewWin ? '<button type="button" class="btnwide ghost" data-reset-preview>恢复完整窗口</button>' : ''}
+    </div>
+    <div class="tl-sub">二、修改抓取任务的时间与航线（保存后重新抓取生效）</div>
+    <div class="tl-dates">
+      <label>监控开始日期 <input type="date" data-tl-date="begin" value="${esc(draft.begin)}"></label>
+      <label>监控结束日期 <input type="date" data-tl-date="end" value="${esc(draft.end)}"></label>
+    </div>
+    <div class="tl-quick">
+      <button type="button" data-shift="7">窗口顺延 7 天</button>
+      <button type="button" data-shift="-7">窗口提前 7 天</button>
+      <button type="button" data-shift="30">顺延 30 天</button>
+      <button type="button" data-win-days="7">改为未来 7 天</button>
+      <button type="button" data-win-days="14">未来 14 天</button>
+      <button type="button" data-win-days="30">未来 30 天</button>
+    </div>
+    <div id="tl-routes-wrap" class="tl-routes" style="display:flex;flex-direction:column;gap:6px">${renderTlRowsHtml(draft)}</div>
+    <div class="tl-add">
+      <input class="tl-inp" list="tl-city-list" id="tl-new-from" placeholder="新航线出发地" aria-label="新航线出发地">
+      <span class="arrow" style="text-align:center;color:var(--ink-3)">→</span>
+      <input class="tl-inp" list="tl-city-list" id="tl-new-to" placeholder="新航线目的地" aria-label="新航线目的地">
+      <button type="button" class="btnwide" data-tl-add>+ 添加</button>
+    </div>
+    <div class="tl-btns">
+      <button type="button" class="btnwide ghost" data-tl-reset>还原为当前线上配置</button>
+      <button type="button" class="btnwide" data-tl-download>下载 config.json</button>
+    </div>
+    <span class="set-note">方式 A（推荐本地使用）：下载后覆盖项目里的 config.json，或直接用项目根目录的「启动管理器.bat」可视化修改并立即抓取，无需 Token。</span>
+    <div class="tl-sub">方式 B：在线提交到 GitHub，自动重新抓取（适合手机远程改）</div>
+    <div class="tl-gh">
+      <input class="tl-inp" id="gh-repo" value="${esc(ghRepo)}" placeholder="GitHub 仓库 owner/repo" aria-label="GitHub 仓库">
+      <input class="tl-inp" id="gh-token" type="password" value="${esc(ghToken)}" placeholder="GitHub Personal Access Token（勾选记住才会保存）" aria-label="GitHub Token" autocomplete="off">
+      <label><input type="checkbox" id="gh-remember" ${ghRemember ? 'checked' : ''}> 在本浏览器记住 Token（仅自己设备可勾选）</label>
+    </div>
+    <button type="button" class="btn-main" data-tl-push>提交时间与地点并立即抓取</button>
+    <span class="set-note">需要勾选了 repo（和 workflow）权限的 Token。提交后 GitHub Actions 约 1~3 分钟抓完，届时点页面「刷新」即可看到新时间、新航线。</span>
+    ${tlStatusHtml()}
+  </section>`;
+}
+
+function settingsBody() {
+  const d = state.data;
+  const win = d.window || {};
+  const surText = [...new Set((d.routes || []).map(r => r.surcharge || 200))].map(x => '¥' + x).join('/');
+  return `
+  ${timeLocationCard()}
+  <section class="set-card">
+    <div class="set-head"><b>心理价</b><span>低于它时高亮并提醒</span></div>
+    <div class="stepper">
+      <button type="button" data-step="-50" aria-label="减少">−</button>
+      <b>${state.target != null ? yen(state.target) : '未设'}</b>
+      <button type="button" data-step="50" aria-label="增加">+</button>
+    </div>
+    <span class="set-note">设好后，达标的天数会标「达标」，筛选里多一个「达标」。只存在你自己的浏览器里。${state.target != null ? ' <button type="button" data-targetclear style="color:var(--teal)">清除</button>' : ''}</span>
+  </section>
+  <section class="set-card">
+    <div class="toggle-row"><span>低于心理价时提醒我（浏览器通知）</span>
+      <button class="sw" type="button" role="switch" aria-checked="${state.notify}" data-sw="notify"><i></i></button></div>
+    <span class="set-note">当前：${esc(notifyStatus())}。需要先设心理价；页面开着时每 5 分钟自动刷新一次，发现达标就弹通知，同一价格只通知一次。</span>
+  </section>
+  <section class="set-card">
+    <div class="set-head"><b>已收藏的日期</b><span>${state.favs.length} 个</span></div>
+    ${state.favs.length
+      ? state.favs.slice().sort().map(dt => {
+          const b = buildModel(d).cards.find(c => c.date === dt);
+          return `<div class="fav-row"><span class="star" style="color:var(--mint);width:16px;height:16px">${ICON.starFill}</span><span>${esc(md(dt))} ${b ? esc(b.week) : ''}</span><span class="grow"></span><b>${b && b.best != null ? yen(b.best) : ''}</b></div>`;
+        }).join('')
+      : '<span class="set-note">还没有收藏，在日期旁点星标即可加入</span>'}
+  </section>
+  <section class="set-card">
+    <div class="set-head"><b>微信推送（PushPlus）</b><span>${d.push_configured ? '已配置' : '未配置'}</span></div>
+    <div class="kv"><span>上次推送</span><b>${d.push_state && d.push_state.last_push ? esc(d.push_state.last_push.slice(5, 16).replace('T', ' ')) : '暂无'}</b></div>
+    <span class="set-note">${d.push_configured ? '达标 / 降价 / 新低会推微信。' : '还没配：到仓库 Settings → Secrets and variables → Actions 添加 PUSHPLUS_TOKEN。'}</span>
+  </section>
+  <section class="set-card">
+    <div class="set-head"><b>导出</b><span>窗口内全部价格</span></div>
+    <button type="button" class="btnwide" data-export>导出 CSV</button>
+    <span class="set-note">含日期、航线、平台、裸票、含税、接驳、航班时刻、近 ${lookback()} 天高低，可用 Excel 打开。</span>
+  </section>
+  <section class="set-card">
+    <div class="set-head"><b>数据口径</b><span>下单以平台实时价为准</span></div>
+    <div class="kv"><span>裸票</span><b>平台当日最低票价</b></div>
+    <div class="kv"><span>机建 + 燃油</span><b>${esc(surText || '¥200')}（估算${d.fee_as_of ? '，口径 ' + esc(d.fee_as_of) : ''}）</b></div>
+    <div class="kv"><span>数据起始</span><b>${esc(d.data_start || '—')}</b></div>
+    <div class="kv"><span>接驳</span><b>${esc(connectSummary(d.routes))}</b></div>
+    <div class="kv"><span>含税总价</span><b>裸票 + 机建燃油 + 接驳</b></div>
+    <span class="set-note">监控窗口 ${esc(md(win.begin || ''))}–${esc(md(win.end || ''))}；数据来自同程与携程的最低价日历，每约 20 分钟抓一次，是快照不是实时价。携程不返回航班号和时刻，携程行显示「时刻以平台为准」。区间与「新低」只按直飞口径统计。</span>
+  </section>
+  <section class="set-card">
+    <div class="set-head"><b>数据源健康</b><span>最近 ${(d.runs || []).length} 次抓取</span></div>
+    ${healthStrip(d.runs || [])}
+    <span class="set-note">绿=全部成功，红=有数据源失败。点格子看那次的时间。</span>
+  </section>
+  <section class="set-card">
+    <div class="set-head"><b>关于</b><span>${esc(BRAND)}</span></div>
+    <span class="set-note">个人机票比价工具。价格仅供参考，下单以平台实时价为准；带 * 的航班时刻取自同程（该航线每日一班）。</span>
+  </section>`;
+}
+
+function healthStrip(runs) {
+  if (!runs.length) return '<div class="kvnote">还没有运行记录</div>';
+  return `<div class="hstrip">${runs.map(r =>
+    `<span class="hcell2 ${r.ok ? 'ok' : 'bad'}" title="${esc(timeMDHM(r.ts))}${r.ok ? ' 全部成功' : ' 失败 ' + (r.failed || 0) + ' 个源'}"></span>`).join('')}</div>`;
+}
+
+function overlaySettingsHtml() {
+  return `<div class="detail-card">
+    <div class="d-wrap">
+      <div class="d-head"><div class="l"><button class="back" type="button" data-back aria-label="返回">${ICON.back}</button><span class="d-title">设置与说明</span></div><span class="d-sub">心理价 · 通知 · 导出 · 口径</span></div>
+      ${settingsBody()}
+    </div>
+  </div>`;
+}
+
+let closeTimer = null, enterTimer = null;
+function openOverlay(o) {
+  const el = document.getElementById('view-detail');
+  if (closeTimer) { clearTimeout(closeTimer); closeTimer = null; }
+  el.classList.remove('closing');
+  state.overlay = o;
+  state.lastFocus = document.activeElement;
+  renderOverlay();
+  el.classList.remove('enter');
+  void el.offsetWidth;
+  el.classList.add('enter');
+  clearTimeout(enterTimer);
+  enterTimer = setTimeout(() => el.classList.remove('enter'), 340);
+  const b = document.querySelector('#view-detail [data-back]');
+  if (b) b.focus();
+}
+function closeOverlay() {
+  if (!state.overlay) return;
+  state.overlay = null;
+  const el = document.getElementById('view-detail');
+  const prevFocus = state.lastFocus;
+  state.lastFocus = null;
+  el.classList.remove('enter');
+  el.classList.add('closing');
+  if (closeTimer) clearTimeout(closeTimer);
+  closeTimer = setTimeout(() => {
+    closeTimer = null;
+    el.classList.remove('closing');
+    renderOverlay();
+    if (prevFocus && document.contains(prevFocus)) prevFocus.focus();
+  }, 170);
+}
+function openDay(routeKey, date) { openOverlay({kind: 'day', route: routeKey, date}); }
+function renderOverlay() {
+  const el = document.getElementById('view-detail');
+  const o = state.overlay;
+  if (!o) {
+    if (el.classList.contains('closing')) return;
+    el.classList.remove('active'); el.innerHTML = '';
+    document.body.classList.remove('lock');
+    return;
+  }
+  el.classList.remove('closing');
+  el.classList.add('active');
+  document.body.classList.add('lock');
+  if (o.kind === 'day') el.innerHTML = detailHtml(o.route, o.date);
+  else if (o.kind === 'alerts') el.innerHTML = alertsHtml();
+  else el.innerHTML = overlaySettingsHtml();
+  el.scrollTop = 0;
+}
+
+function buildFilteredData(raw, win) {
+  if (!raw || !win) return raw;
+  return Object.assign({}, raw, {
+    window: {begin: win.begin, end: win.end},
+    routes: (raw.routes || []).map(r => Object.assign({}, r, {
+      days: (r.days || []).filter(d => d.date >= win.begin && d.date <= win.end),
+    })),
+  });
+}
+function tlApplyPreview() {
+  const b = (document.getElementById('pv-begin') || {}).value || '';
+  const e = (document.getElementById('pv-end') || {}).value || '';
+  if (!b || !e) { toast('请选好预览的开始和结束日期'); return; }
+  const win = b <= e ? {begin: b, end: e} : {begin: e, end: b};
+  state.previewWin = win;
+  state.tlDraft = null;
+  state.data = buildFilteredData(state.rawData || state.data, win);
+  toast('已按 ' + win.begin + ' ~ ' + win.end + ' 筛选显示');
+  render();
+}
+function tlClearPreview() {
+  state.previewWin = null;
+  state.tlDraft = null;
+  if (state.rawData) state.data = state.rawData;
+  toast('已恢复完整监控窗口');
+  render();
+}
+function tlShiftWindow(days) {
+  const draft = getTlDraft();
+  const shiftIso = (iso, n) => {
+    const d = new Date(iso + 'T00:00:00Z');
+    if (isNaN(d.getTime())) return iso;
+    d.setUTCDate(d.getUTCDate() + n);
+    return d.toISOString().slice(0, 10);
+  };
+  const nb = shiftIso(draft.begin, days), ne = shiftIso(draft.end, days);
+  const today = tlTodayIso();
+  draft.begin = nb < today ? today : nb;
+  draft.end = ne < draft.begin ? draft.begin : ne;
+  document.querySelectorAll('[data-tl-date]').forEach(inp => { inp.value = draft[inp.dataset.tlDate]; });
+  toast('窗口已调整为 ' + draft.begin + ' ~ ' + draft.end + '（还未提交抓取）');
+}
+function tlQuickDays(n) {
+  const draft = getTlDraft();
+  const d0 = new Date(Date.now() + (8 * 3600e3) + n * 864e5);
+  draft.begin = tlTodayIso();
+  draft.end = d0.toISOString().slice(0, 10);
+  document.querySelectorAll('[data-tl-date]').forEach(inp => { inp.value = draft[inp.dataset.tlDate]; });
+  toast('窗口已设为未来 ' + n + ' 天（还未提交抓取）');
+}
+function tlAddRoute() {
+  const fEl = document.getElementById('tl-new-from'), tEl = document.getElementById('tl-new-to');
+  const f = (fEl && fEl.value || '').trim(), t = (tEl && tEl.value || '').trim();
+  if (!f || !t) { toast('请填写新航线的出发地和目的地'); return; }
+  try {
+    const fc = resolveCityClient(f), tc = resolveCityClient(t);
+    if (fc === tc) throw new Error('出发地和目的地不能相同');
+  } catch (err) { toast(err.message); return; }
+  const draft = getTlDraft();
+  draft.routes.push({from: f, to: t, enabled: true, origKey: '', below_price: '', surcharge: 200, connect_cost: 0, connect_note: '', single_flight: false, sources: ['tongcheng', 'ctrip']});
+  if (fEl) fEl.value = '';
+  if (tEl) tEl.value = '';
+  refreshTlRowsDom();
+  toast('已加入草稿列表，提交或下载后生效');
+}
+function tlDownload() {
+  try {
+    const cfg = buildConfigFromDraft((state.data && state.data.config_template) || {});
+    const blob = new Blob([JSON.stringify(cfg, null, 2) + '\n'], {type: 'application/json;charset=utf-8'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = 'config.json';
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 2000);
+    toast('已下载 config.json，覆盖项目同名文件即可');
+  } catch (e) { toast(e.message); setTlStatus(e.message, true); }
+}
+function b64Utf8(str) {
+  const bytes = new TextEncoder().encode(str);
+  let bin = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+  return btoa(bin);
+}
+function unb64Utf8(b64) {
+  const bin = atob(String(b64 || '').replace(/\s/g, ''));
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return new TextDecoder().decode(bytes);
+}
+async function tlPushToGithub() {
+  const repo = (document.getElementById('gh-repo').value || '').trim().replace(/^https?:\/\/github\.com\//i, '').replace(/\.git$/i, '').replace(/\/$/, '');
+  const token = (document.getElementById('gh-token').value || '').trim();
+  const remember = !!(document.getElementById('gh-remember') && document.getElementById('gh-remember').checked);
+  state.ghRepo = repo; state.ghToken = token;
+  if (!/^[\w.-]+\/[\w.-]+$/.test(repo)) { setTlStatus('仓库格式不对，应形如 yourname/flight-watch', true); return; }
+  if (!token) { setTlStatus('请填写 GitHub Token（Fine-grained 需 Contents 读写 + Actions 读写权限；经典 token 勾 repo 和 workflow）', true); return; }
+  let cfg;
+  try { cfg = buildConfigFromDraft((state.data && state.data.config_template) || {}); }
+  catch (e) { setTlStatus('配置校验未通过：' + e.message, true); return; }
+  if (!confirm(`确定把监控窗口改为 ${cfg.monitor_window.begin} ~ ${cfg.monitor_window.end}、共 ${cfg.routes.length} 条航线（启用 ${cfg.routes.filter(r => r.enabled).length} 条）提交到 ${repo} 并立即抓取吗？`)) return;
+
+  store.set('ghRepo', repo);
+  store.set('ghRemember', remember);
+  store.set('ghToken', remember ? token : '');
+  const headers = {'Authorization': 'Bearer ' + token, 'Accept': 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28'};
+  try {
+    setTlStatus('1/3 正在读取远端 config.json …');
+    const g = await fetch(`https://api.github.com/repos/${repo}/contents/config.json?ref=main`, {headers});
+    if (!g.ok) throw new Error(`读取仓库配置失败 HTTP ${g.status}（请检查仓库名、Token 权限及仓库分支是否为 main）`);
+    const gj = await g.json();
+    let merged = {};
+    try { merged = JSON.parse(unb64Utf8(gj.content)); } catch (e) {}
+    merged = Object.assign({}, merged, {monitor_window: cfg.monitor_window, query: cfg.query, routes: cfg.routes});
+
+    setTlStatus('2/3 正在写回 config.json …');
+    const put = await fetch(`https://api.github.com/repos/${repo}/contents/config.json`, {
+      method: 'PUT', headers: Object.assign({'Content-Type': 'application/json'}, headers),
+      body: JSON.stringify({message: `chore: update window ${cfg.monitor_window.begin}~${cfg.monitor_window.end} and routes`, content: b64Utf8(JSON.stringify(merged, null, 2) + '\n'), sha: gj.sha, branch: 'main'}),
+    });
+    if (!put.ok) { const t = await put.text(); throw new Error(`写入失败 HTTP ${put.status}：${t.slice(0, 160)}`); }
+
+    setTlStatus('3/3 正在触发 GitHub Actions 立即抓取 …');
+    const disp = await fetch(`https://api.github.com/repos/${repo}/actions/workflows/update.yml/dispatches`, {
+      method: 'POST', headers: Object.assign({'Content-Type': 'application/json'}, headers),
+      body: JSON.stringify({ref: 'main'}),
+    });
+    if (disp.status !== 204 && !disp.ok) { const t = await disp.text(); throw new Error(`触发抓取失败 HTTP ${disp.status}：${t.slice(0, 160)}`); }
+    setTlStatus(`已提交并触发抓取！\n窗口：${cfg.monitor_window.begin} ~ ${cfg.monitor_window.end}\nActions 正在运行，约 1~3 分钟后点页面「刷新」查看新时间/新航线数据。`);
+    toast('已提交并触发抓取，请稍等 1~3 分钟');
+  } catch (e) {
+    setTlStatus('提交失败：' + e.message, true);
+  }
+}
+
+/* ===== 导出 CSV ===== */
+function exportCsv() {
+  const d = state.data;
+  const head = ['日期', '星期', '航线', '平台', '裸票', '含税总价', '接驳费', '航班号', '起飞', '到达', '折扣',
+    `近${lookback()}天最低`, `近${lookback()}天最高`, '当日最省', '数据时间'];
+  const rows = [head];
+  (d.routes || []).forEach(r => (r.days || []).forEach(day => {
+    day.offers.forEach(o => {
+      rows.push([day.date, day.week, r.label, o.name, o.price, o.total, r.connect_cost || 0,
+        (o.flightno || '') + (o.star || ''), o.dep || '', o.arr || '', o.discount || '',
+        day.low60 ?? '', day.high60 ?? '', o.best ? '是' : '否', d.generated_at || '']);
+    });
+  }));
+  const csv = '\ufeff' + rows.map(r => r.map(c => {
+    const s = String(c == null ? '' : c);
+    return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+  }).join(',')).join('\r\n');
+  const blob = new Blob([csv], {type: 'text/csv;charset=utf-8'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `${BRAND}_价格_${(d.generated_at || '').slice(0, 10).replace(/-/g, '')}.csv`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
+  toast('已导出 CSV');
+}
+
+/* ===== 主渲染 ===== */
+function render(animate) {
+  const data = state.data;
+  const dmain = document.getElementById('dmain');
+  const drail = document.getElementById('drail');
+  const mmain = document.getElementById('mmain');
+  if (!data || !data.routes || !data.routes.length) {
+    const html = '<div class="empty">暂无数据，等下一次抓取</div>';
+    dmain.innerHTML = html; mmain.innerHTML = html;
+    if (state.overlay) { state.overlay = null; renderOverlay(); }
+    return;
+  }
+  const m = buildModel(data);
+  if (state.filter === 'fav' && !state.favs.length) state.filter = 'all';
+  if (state.filter === 'hit' && state.target == null) state.filter = 'all';
+
+  renderChrome(m);
+
+  const isRouteView = state.view !== 'compare' && m.routes.some(r => r.key === state.view);
+  dmain.innerHTML = isRouteView ? dRouteMain(m, state.view, false) : dCompareMain(m);
+  drail.innerHTML = dCompareRail(m);
+
+  if (state.mtab === 'settings') mmain.innerHTML = mSettings();
+  else if (state.mtab === 'routes') mmain.innerHTML = mRoute(m);
+  else mmain.innerHTML = mCompare(m);
+
+  if (animate) {
+    [dmain, drail, mmain].forEach(el => {
+      el.classList.remove('view-enter');
+      void el.offsetWidth;
+      el.classList.add('view-enter');
+    });
+  }
+  renderOverlay();
+}
+
+/* ===== 事件绑定 ===== */
+document.addEventListener('click', e => {
+  const tab = e.target.closest('[data-view]');
+  if (tab) {
+    const same = tab.dataset.view === state.view;
+    state.view = tab.dataset.view;
+    if (state.view !== 'compare') state.mroute = state.view;
+    store.set('view', state.view);
+    if (state.mroute) store.set('mroute', state.mroute);
+    closeOverlay();
+    render(!same);
+    if (!same) window.scrollTo({top: 0, behavior: 'smooth'});
+    return;
+  }
+
+  const mtab = e.target.closest('[data-mtab]');
+  if (mtab) {
+    const t = mtab.dataset.mtab;
+    const same = t === state.mtab;
+    state.mtab = t; store.set('mtab', t);
+    if (t === 'compare') { state.view = 'compare'; store.set('view', 'compare'); }
+    else if (t === 'routes') {
+      const rs = (state.data && state.data.routes) || [];
+      state.view = (state.mroute && rs.some(r => r.key === state.mroute)) ? state.mroute : primaryKey();
+    }
+    closeOverlay();
+    render(!same);
+    if (!same) window.scrollTo({top: 0});
+    return;
+  }
+
+  const mr = e.target.closest('[data-mroute]');
+  if (mr) {
+    const key = mr.dataset.mroute;
+    const same = key === state.mroute;
+    state.mroute = key; state.view = key;
+    store.set('mroute', key); store.set('view', key);
+    render(!same);
+    return;
+  }
+
+  const open = e.target.closest('[data-open]');
+  if (open) { const p = open.dataset.open.split('|'); openDay(p[0], p[1]); return; }
+
+  const filter = e.target.closest('[data-filter]');
+  if (filter) {
+    if (filter.dataset.filter === 'all' && state.previewWin) { tlClearPreview(); return; }
+    state.filter = filter.dataset.filter; store.set('filter', state.filter); render(); return;
+  }
+
+  const sort = e.target.closest('[data-sort]');
+  if (sort) { state.sort = state.sort === 'price' ? 'date' : 'price'; store.set('sort', state.sort); render(); return; }
+
+  const ms = e.target.closest('[data-msort]');
+  if (ms) {
+    const key = ms.dataset.msort;
+    const cur = state.msort || {key: 'date', dir: 'asc'};
+    state.msort = {key, dir: cur.key === key && cur.dir === 'asc' ? 'desc' : 'asc'};
+    store.set('msort', state.msort);
+    render(); return;
+  }
+
+  const cp = e.target.closest('[data-copy]');
+  if (cp) {
+    const card = buildModel(state.data).cards.find(c => c.date === cp.dataset.copy);
+    if (card) copyText(dayText(card)).then(ok => toast(ok ? '已复制这一天的价格' : '复制失败'));
+    return;
+  }
+
+  const fav = e.target.closest('[data-fav]');
+  if (fav) { toggleFav(fav.dataset.fav); render(); return; }
+
+  if (e.target.closest('[data-alerts]')) { openOverlay({kind: 'alerts'}); return; }
+  if (e.target.closest('[data-settings]')) { openOverlay({kind: 'settings'}); return; }
+
+  const step = e.target.closest('[data-step]');
+  if (step) {
+    const base = state.target == null ? 1000 : state.target;
+    state.target = Math.max(0, base + Number(step.dataset.step));
+    store.set('target', state.target);
+    render(); return;
+  }
+  if (e.target.closest('[data-targetclear]')) {
+    state.target = null; store.set('target', null);
+    if (state.filter === 'hit') state.filter = 'all';
+    toast('已清除心理价');
+    render(); return;
+  }
+  if (e.target.closest('[data-export]')) { exportCsv(); return; }
+
+  // ---- 时间与地点修改面板事件 ----
+  if (e.target.closest('[data-preview-window]')) { tlApplyPreview(); return; }
+  if (e.target.closest('[data-reset-preview]')) { tlClearPreview(); return; }
+  const sh = e.target.closest('[data-shift]');
+  if (sh) { tlShiftWindow(Number(sh.dataset.shift)); return; }
+  const wd = e.target.closest('[data-win-days]');
+  if (wd) { tlQuickDays(Number(wd.dataset.winDays)); return; }
+  if (e.target.closest('[data-tl-add]')) { tlAddRoute(); return; }
+  const tld = e.target.closest('[data-tl-del]');
+  if (tld) { getTlDraft().routes.splice(Number(tld.dataset.tlDel), 1); refreshTlRowsDom(); return; }
+  if (e.target.closest('[data-tl-reset]')) { state.tlDraft = null; refreshTlRowsDom(); document.querySelectorAll('[data-tl-date]').forEach(inp => { const d = getTlDraft(); inp.value = d[inp.dataset.tlDate]; }); toast('已还原为当前线上配置'); return; }
+  if (e.target.closest('[data-tl-download]')) { tlDownload(); return; }
+  if (e.target.closest('[data-tl-push]')) { tlPushToGithub(); return; }
+
+  const sw = e.target.closest('[data-sw]');
+  if (sw) {
+    if (sw.dataset.sw === 'notify') { if (state.notify) disableNotify(); else enableNotify(); }
+    return;
+  }
+
+  if (e.target.closest('[data-back]') || e.target.id === 'view-detail') { closeOverlay(); return; }
+  if (e.target.closest('[data-refresh]')) { load(); return; }
+  if (e.target.closest('#retry')) { load(); return; }
+});
+
+document.addEventListener('input', e => {
+  const t = e.target;
+  if (!t || !t.dataset) return;
+  const draft = getTlDraft();
+  if (t.dataset.tlFrom != null) draft.routes[Number(t.dataset.tlFrom)].from = t.value;
+  if (t.dataset.tlTo != null) draft.routes[Number(t.dataset.tlTo)].to = t.value;
+  if (t.dataset.tlDate) draft[t.dataset.tlDate] = t.value;
+  if (t.id === 'gh-token') state.ghToken = t.value;
+  if (t.id === 'gh-repo') state.ghRepo = t.value;
+});
+document.addEventListener('change', e => {
+  const t = e.target;
+  if (t && t.dataset && t.dataset.tlEn != null) getTlDraft().routes[Number(t.dataset.tlEn)].enabled = t.checked;
+});
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && state.overlay) { closeOverlay(); return; }
+  if (state.overlay) return;
+  if (e.target && /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) return;
+  if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+  const rows = [...document.querySelectorAll('[data-open]')].filter(el => el.offsetParent !== null);
+  if (!rows.length) return;
+  e.preventDefault();
+  const i = rows.indexOf(document.activeElement);
+  const next = e.key === 'ArrowDown'
+    ? (i < 0 ? 0 : Math.min(rows.length - 1, i + 1))
+    : (i < 0 ? rows.length - 1 : Math.max(0, i - 1));
+  rows[next].focus();
+  rows[next].scrollIntoView({block: 'nearest'});
+});
+
+window.addEventListener('online', () => { if (state.data) render(); });
+window.addEventListener('offline', () => { if (state.data) render(); });
+window.addEventListener('resize', () => { positionSeg(document.getElementById('dseg')); positionSeg(document.getElementById('mtabs')); });
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { positionSeg(document.getElementById('dseg')); positionSeg(document.getElementById('mtabs')); });
+
+/* ===== 浏览器本地通知 ===== */
+function notifySupported() { return 'Notification' in window; }
+function notifyStatus() {
+  if (!notifySupported()) return '不支持';
+  if (Notification.permission === 'granted') return state.notify ? '已开启' : '已授权未开启';
+  if (Notification.permission === 'denied') return '被浏览器拒绝';
+  return '未开启';
+}
+async function enableNotify() {
+  if (!notifySupported()) { toast('此浏览器不支持通知'); return; }
+  if (Notification.permission === 'denied') { toast('通知被浏览器拒绝，请在站点设置里允许'); return; }
+  let perm = Notification.permission;
+  if (perm !== 'granted') perm = await Notification.requestPermission();
+  if (perm === 'granted') { state.notify = true; store.set('notify', true); toast('已开启达标通知'); }
+  else toast('未获得通知权限');
+  render();
+}
+function disableNotify() {
+  state.notify = false; store.set('notify', false); toast('已关闭通知');
+  render();
+}
+function checkNotifications(data) {
+  if (!state.notify || !notifySupported() || Notification.permission !== 'granted') return;
+  if (state.target == null) return;
+  const hits = [];
+  (data.routes || []).forEach(r => (r.days || []).forEach(day => {
+    if (day.total_min <= state.target) {
+      const k = `${r.key}|${day.date}|${day.total_min}`;
+      if (!notified.has(k)) {
+        notified.add(k);
+        hits.push({k, title: `${shortName(r)} ${md(day.date)} 达标`, body: `含税 ¥${day.total_min} ≤ 心理价 ¥${state.target}（裸票 ¥${day.min}）`});
+      }
+    }
+  }));
+  if (hits.length) {
+    store.set('notified', [...notified].slice(-200));
+    const h = hits[0];
+    try { new Notification(h.title + (hits.length > 1 ? ` 等 ${hits.length} 天` : ''), {body: h.body, tag: 'feibi-target'}); }
+    catch (e) {}
+  }
+}
+
+/* ===== 自动刷新：页面可见时每 5 分钟静默拉一次 ===== */
+let loading = false;
+let autoTimer = null;
+function startAuto() { stopAuto(); autoTimer = setInterval(() => { if (!document.hidden) load(true); }, 5 * 60 * 1000); }
+function stopAuto() { if (autoTimer) { clearInterval(autoTimer); autoTimer = null; } }
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) stopAuto();
+  else { startAuto(); load(true); }
+});
+
+async function load(silent) {
+  if (window.__INLINE_DATA__) {
+    state.rawData = window.__INLINE_DATA__;
+    if (window.__INLINE_DATA__.cities) Object.assign(CITY, window.__INLINE_DATA__.cities);
+    state.data = state.previewWin ? buildFilteredData(state.rawData, state.previewWin) : state.rawData;
+    render(); checkNotifications(state.data); return;
+  }
+  if (loading) return;
+  loading = true;
+  const dmain = document.getElementById('dmain');
+  const mmain = document.getElementById('mmain');
+  if (!silent) {
+    dmain.innerHTML = '<div class="skeleton"></div><div class="skeleton"></div>';
+    mmain.innerHTML = '<div class="skeleton"></div><div class="skeleton"></div>';
+  }
+  try {
+    const r = await fetch('./data.json?v=' + Date.now(), {cache: 'no-store'});
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const j = await r.json();
+    state.rawData = j;
+    if (j.cities) Object.assign(CITY, j.cities);
+    state.data = state.previewWin ? buildFilteredData(j, state.previewWin) : j;
+    render();
+    checkNotifications(state.data);
+  } catch (e) {
+    if (!silent) {
+      const html = `<div class="error">数据加载失败：${esc(e.message)}<div><button type="button" id="retry">重试</button></div></div>`;
+      dmain.innerHTML = html; mmain.innerHTML = html;
+    }
+  } finally {
+    loading = false;
+  }
+}
+
+if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) {
+  window.addEventListener('load', () => { navigator.serviceWorker.register('./sw.js').catch(() => {}); });
+}
+
+load();
+startAuto();
+</script>
+</body>
+</html>
