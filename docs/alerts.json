@@ -1,5 +1,14 @@
 [
  {
+  "ts": "2026-12-30T06:16:32",
+  "route": "ZUH-TNA",
+  "source": "ctrip",
+  "date": "2027-02-02",
+  "kind": "gone",
+  "price": 0,
+  "desc": "该日期已查不到航班（可能售罄或调整）"
+ },
+ {
   "ts": "2026-12-30T01:32:51",
   "route": "ZUH-TSN",
   "source": "ctrip",
