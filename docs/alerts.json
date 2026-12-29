@@ -18,15 +18,6 @@
   "desc": "较上次下降 ¥98（原 ¥877）"
  },
  {
-  "ts": "2026-12-29T17:03:02",
-  "route": "ZUH-PEK",
-  "source": "tongcheng",
-  "date": "2027-02-02",
-  "kind": "target",
-  "price": 779,
-  "desc": "低于目标价 ¥1000"
- },
- {
   "ts": "2026-12-29T16:33:01",
   "route": "ZUH-PEK",
   "source": "tongcheng",
