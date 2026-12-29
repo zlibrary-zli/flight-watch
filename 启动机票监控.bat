@@ -1,6 +1,6 @@
-@echo off
-cd /d "%~dp0"
-title 飞比 - 机票监控控制台（本地服务，请勿关闭）
+@echo off
+cd /d "%~dp0"
+title 飞比 - 机票监控控制台（本地服务，请勿关闭）
 set "PY_CMD=python"
 py -3 -c "import sys; assert sys.version_info >= (3, 10)" >nul 2>nul && set "PY_CMD=py -3"
 if "%PY_CMD%"=="python" (
