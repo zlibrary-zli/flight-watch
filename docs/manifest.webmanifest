@@ -1,7 +1,7 @@
 {
-  "name": "飞比 · 杭州出发比价",
+  "name": "飞比 · 珠海出发比价",
   "short_name": "飞比",
-  "description": "杭州→玉林 / 南宁 / 湛江 机票价格监控与比价",
+  "description": "珠海→北京 / 天津 / 济南 / 石家庄 机票价格监控与比价",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
@@ -10,9 +10,28 @@
   "theme_color": "#F2F8F7",
   "lang": "zh-CN",
   "icons": [
-    {"src": "./icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
-    {"src": "./icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
-    {"src": "./icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"},
-    {"src": "./icons/icon.svg", "sizes": "any", "type": "image/svg+xml"}
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "./icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
   ]
 }
