@@ -68,7 +68,7 @@ docs/source_cooldown.json 数据源风控冷却状态（自动生成）
 docs/index.html           网页看板（手机/桌面双布局，内置「监控时间与地点」面板、历史分位与冷却横幅）
 docs/local.html           抓取后自动生成的离线内联看板
 design-system/            ui-ux-pro-max 生成并经人工复核的 UI 设计 token 记录
-tests/                    92 个单元测试（原版行为 pin + 深模块/HTTP 边界 + 增强测试 + 批处理编码 + 定时任务/锁/航班历史回归）
+tests/                    95 个单元测试（原版行为 pin + 深模块/HTTP 边界 + 增强测试 + 批处理编码 + 定时任务/锁/航班历史回归）
 启动机票监控.bat          外移好找的启动入口（根目录外层也有一份）
 ```
 
@@ -84,7 +84,7 @@ tests/                    92 个单元测试（原版行为 pin + 深模块/HTTP
 python -m unittest discover -s tests
 ```
 
-当前共 **92 个测试**全部通过（已在 Python 3.13 与官方 Python 3.15 实测），GitHub Actions 工作流在每次抓取前也会自动运行这套测试。
+当前共 **95 个测试**全部通过（已在 Python 3.13 与官方 Python 3.15 实测），GitHub Actions 工作流在每次抓取前也会自动运行这套测试。
 
 > 说明：线上仓库已绑定为用户自己的 `origin = https://github.com/zlibrary-zli/flight-watch.git`（Pages 地址 `https://zlibrary-zli.github.io/flight-watch/`），原作者仓库保留在只读参照远程 `upstream`（`icecode03/flight-watch`），代码里仍保留拦截 `icecode03` 的防误推保护，如需换仓可用「运行与部署」页的推送功能或 `push_to_github.bat` 推到你自己其他仓库。库 Settings → Pages 选择对应分支 `/docs` 目录。
 

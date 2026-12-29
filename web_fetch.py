@@ -26,7 +26,7 @@ from flight_core.airports import city_name, all_city_map  # noqa: E402
 
 DOCS = BASE_DIR / "docs"
 LOOKBACK_DAYS = 60
-TREND_POINTS = 20
+TREND_POINTS = 300
 CN_TZ = timezone(timedelta(hours=8))
 
 
@@ -489,6 +489,10 @@ def _run_fetch():
         os.environ.get(cfg["push"].get("pushplus_env", "PUSHPLUS_TOKEN"), "").strip()
         or os.environ.get(cfg["push"].get("wecom_webhook_env", "WECOM_WEBHOOK"), "").strip()
     )
+
+    # 裸票价长期波动序列：监控窗口内直飞最低裸票价，按抓取时刻聚合且不按次数截断
+    _bs = domain_rules.build_bare_series(direct_all, out.get("window"))
+    out["bare_series"] = {r["key"]: _bs.get(r["key"], []) for r in out["routes"]}
 
     # ---- 落盘 ----
     out["alerts"] = (new_alerts[::-1] + alerts_log)[:30]

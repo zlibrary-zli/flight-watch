@@ -188,3 +188,29 @@ def should_emit_alert(kind, price, prev_prices, seen_this_run=False):
     if kind == "rise":
         return bool(price is not None and price > max(prices))
     return False
+
+
+
+def build_bare_series(direct_history, window=None):
+    """按航线聚合监控窗口内的直飞最低裸票价时间序列（不按次数截断）。
+
+    返回 {route_key: [["YYYY-MM-DD HH:MM", price], ...]}，每个抓取分钟只保留一个最低裸票价点。
+    裸票价为未加机建燃油与接驳费的 price；排除中转与 0 价脏数据，按时间升序排列。
+    """
+    wb = (window or {}).get("begin") or ""
+    we = (window or {}).get("end") or ""
+    buckets = {}
+    for h in direct_history or []:
+        price = h.get("price")
+        ts = (h.get("ts") or "")[:16].replace("T", " ")
+        fd = h.get("date") or ""
+        rk = h.get("route") or ""
+        if not rk or len(ts) < 16 or not isinstance(price, (int, float)) or price <= 0:
+            continue
+        if h.get("direct", True) is False:
+            continue
+        if wb and we and not (wb <= fd <= we):
+            continue
+        buckets.setdefault(rk, {}).setdefault(ts, []).append(int(round(price)))
+    return {rk: [[t, min(ps)] for t, ps in sorted(by_t.items())]
+            for rk, by_t in buckets.items()}

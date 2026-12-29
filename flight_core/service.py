@@ -195,11 +195,14 @@ class FlightService:
             "git": self.git_status(),
         }
 
-    def chart_series(self, mode="by_date"):
+    def chart_series(self, mode="by_date", range_days=0):
         """看板总览的价格趋势折线图数据（同屏最多 6 条航线，附可访问文本摘要与表格行）。
 
-        mode="by_date" 按起飞日期看当日最低含税总价；mode="by_fetch" 按抓取日期看窗口内直飞价格变化。
+        mode="by_date" 按起飞日期看当日最低含税总价；mode="by_fetch" 按抓取日期看窗口内直飞价格变化；
+        mode="bare_fetch" 按每次抓取时刻看监控窗口内直飞裸票价长期波动（range_days=0 表示全部历史，不截断次数）。
         """
+        if mode == "bare_fetch":
+            return self._chart_by_bare_fetch(range_days=range_days)
         if mode == "by_fetch":
             return self._chart_by_fetch()
         p = self.docs_dir / "data.json"
@@ -231,6 +234,88 @@ class FlightService:
             "dates": dates,
             "series": series,
             "summary_text": "；".join(summary) if summary else "窗口内暂无可比价日期",
+        }
+
+    def _chart_by_bare_fetch(self, range_days=0):
+        """裸票价长期波动：按抓取时刻（精确到分钟）画直飞最低裸票价，不限抓取次数。"""
+        from datetime import timedelta
+        p = self.docs_dir / "data.json"
+        if not p.exists():
+            return {"mode": "bare_fetch", "available": False, "message": "暂无 data.json，请先抓取一次。"}
+        d = json.loads(p.read_text(encoding="utf-8"))
+        win = d.get("window") or {}
+        begin, end = win.get("begin") or "", win.get("end") or ""
+        meta = {r["key"]: r for r in (d.get("routes") or [])}
+        # 若新看板已生成过 bare_series，可直接复用口径一致的序列；否则现场从 history.jsonl 聚合
+        buckets = {}
+        raw_bs = d.get("bare_series") or {}
+        if isinstance(raw_bs, dict) and raw_bs:
+            for rk, arr in raw_bs.items():
+                if rk not in meta or not isinstance(arr, list):
+                    continue
+                for row in arr:
+                    if isinstance(row, list) and len(row) == 2 and isinstance(row[1], (int, float)):
+                        buckets.setdefault(rk, {})[str(row[0])] = int(row[1])
+        else:
+            hp = self.docs_dir / "history.jsonl"
+            if hp.exists():
+                for line in hp.read_text(encoding="utf-8", errors="replace").splitlines():
+                    try:
+                        h = json.loads(line)
+                    except (json.JSONDecodeError, ValueError):
+                        continue
+                    if not h.get("direct", True) or not isinstance(h.get("price"), (int, float)) or h["price"] <= 0:
+                        continue
+                    fd, ts_min, rk = h.get("date") or "", (h.get("ts") or "")[:16].replace("T", " "), h.get("route") or ""
+                    if len(ts_min) < 16 or (begin and end and not (begin <= fd <= end)) or rk not in meta:
+                        continue
+                    buckets.setdefault(rk, {}).setdefault(ts_min, []).append(int(h["price"]))
+            buckets = {rk: {t: min(ps) for t, ps in ts_map.items()} for rk, ts_map in buckets.items()}
+
+        all_ts = sorted({t for ts_map in buckets.values() for t in ts_map})
+        try:
+            rd = int(range_days or 0)
+        except (TypeError, ValueError):
+            rd = 0
+        if rd in (7, 30, 60) and all_ts:
+            try:
+                latest_dt = datetime.strptime(all_ts[-1], "%Y-%m-%d %H:%M")
+                cut = (latest_dt - timedelta(days=rd)).strftime("%Y-%m-%d %H:%M")
+                all_ts = [t for t in all_ts if t >= cut]
+            except ValueError:
+                pass
+
+        palette = ["#22C55E", "#38BDF8", "#F59E0B", "#A78BFA", "#F472B6", "#2DD4BF"]
+        styles = ["solid", "dashed", "dotted"]
+        series = []
+        for rk, ts_map in list(buckets.items())[:6]:
+            pts = [ts_map.get(ts) for ts in all_ts]
+            if not ts_map or all(v is None for v in pts):
+                continue
+            series.append({
+                "key": rk, "label": meta.get(rk, {}).get("short") or meta.get(rk, {}).get("label") or rk,
+                "color": palette[len(series) % len(palette)],
+                "dash": styles[len(series) % len(styles)],
+                "points": pts,
+            })
+        if not series or not all_ts:
+            return {
+                "mode": "bare_fetch", "available": False,
+                "message": "暂无监控窗口内的裸票价抓取记录，抓满两次后自动连成裸票价波动曲线。",
+            }
+        parts = []
+        for s in series:
+            vals = [v for v in s["points"] if v is not None]
+            if vals:
+                parts.append(f"{s['label']}裸票 ¥{vals[-1]}（区间最低 ¥{min(vals)} / 最高 ¥{max(vals)}）")
+        range_desc = {0: "全部历史", 7: "近7天", 30: "近30天", 60: "近60天"}.get(rd, "全部历史")
+        return {
+            "mode": "bare_fetch",
+            "available": True,
+            "title": f"裸票价长期波动（{range_desc} · 共 {len(all_ts)} 个抓取时刻，不含税费与接驳）",
+            "dates": all_ts,
+            "series": series,
+            "summary_text": f"共 {len(all_ts)} 个抓取时刻（不限次数） · " + "；".join(parts),
         }
 
     def _chart_by_fetch(self):

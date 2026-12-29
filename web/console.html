@@ -498,14 +498,18 @@ function renderOverviewShell() {
     <div class="card">
       <div class="card-head">
         <div>
-          <h2 class="card-title">${icon('calendar')} 各航线含税价格趋势</h2>
+          <h2 class="card-title">${icon('calendar')} ${state.trendMode === 'bare_fetch' ? '裸票价长期波动图' : '各航线含税价格趋势'}</h2>
           <p class="card-desc" id="trend-summary">加载趋势数据中…</p>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
           <div class="seg-wrap" role="group" aria-label="趋势横轴口径">
             <button type="button" class="seg-btn ${state.trendMode === 'by_date' ? 'on' : ''}" data-trend-mode="by_date">按起飞日期</button>
             <button type="button" class="seg-btn ${state.trendMode === 'by_fetch' ? 'on' : ''}" data-trend-mode="by_fetch">按抓取日期</button>
+            <button type="button" class="seg-btn ${state.trendMode === 'bare_fetch' ? 'on' : ''}" data-trend-mode="bare_fetch">裸票价长期波动</button>
           </div>
+          <select id="trend-range" aria-label="裸票波动时间范围" style="${state.trendMode === 'bare_fetch' ? '' : 'display:none'};padding:6px 10px;border-radius:8px;border:1px solid rgba(148,163,184,.4);background:transparent;color:inherit;font-size:12.5px">
+            ${[[0, '全部时间（不限次数）'], [60, '近 60 天'], [30, '近 30 天'], [7, '近 7 天']].map(([v, l]) => `<option value="${v}" ${String(localStorage.getItem('fw-trend-range') || '0') === String(v) ? 'selected' : ''}>${l}</option>`).join('')}
+          </select>
           <button type="button" class="btn btn-sm" id="ov-fetch-btn">${icon('refresh')} 立即抓取最新票价</button>
           <button type="button" class="btn btn-sm" id="ov-goto-planner">修改时间 / 出发地</button>
         </div>
@@ -580,6 +584,11 @@ function renderOverviewShell() {
     localStorage.setItem('fw-trend-mode', state.trendMode);
     renderOverviewShell();
   }));
+  const trendRangeSel = document.getElementById('trend-range');
+  if (trendRangeSel) trendRangeSel.addEventListener('change', () => {
+    localStorage.setItem('fw-trend-range', trendRangeSel.value);
+    loadTrendChart();
+  });
   document.getElementById('matrix-fetch-btn').addEventListener('click', triggerFetch);
   document.getElementById('btn-matrix-swap').addEventListener('click', () => {
     const o = document.getElementById('mx-o').value;
@@ -618,7 +627,9 @@ async function loadTrendChart() {
   const sumEl = document.getElementById('trend-summary');
   if (!box) return;
   try {
-    const d = await apiGet('/api/chart?mode=' + encodeURIComponent(state.trendMode));
+    let url = '/api/chart?mode=' + encodeURIComponent(state.trendMode);
+    if (state.trendMode === 'bare_fetch') url += '&range=' + encodeURIComponent(localStorage.getItem('fw-trend-range') || '0');
+    const d = await apiGet(url);
     if (!d.available) {
       box.innerHTML = `<div class="alert alert-warn">${icon('info')}<div>${esc(d.message || '暂无足够价格数据绘制趋势。点上方「立即抓取最新票价」即可生成。')}</div></div>`;
       if (sumEl) sumEl.textContent = '暂无数据';
@@ -650,7 +661,7 @@ function buildLineChartSvg(d) {
   dates.forEach((dt, i) => {
     const step = Math.ceil(dates.length / 8);
     if (i % step === 0 || i === dates.length - 1) {
-      svg += `<text x="${x(i)}" y="${H - 14}" text-anchor="middle" fill="currentColor" font-size="11" opacity="0.8">${esc(dt.slice(5))}</text>`;
+      svg += `<text x="${x(i)}" y="${H - 14}" text-anchor="middle" fill="currentColor" font-size="${d.mode === 'bare_fetch' ? 9.5 : 11}" opacity="0.8">${esc(d.mode === 'bare_fetch' ? dt.slice(5, 16) : dt.slice(5))}</text>`;
     }
   });
   series.forEach(s => {
@@ -659,7 +670,9 @@ function buildLineChartSvg(d) {
     const pathD = pts.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(' ');
     const dash = s.dash === 'dashed' ? 'stroke-dasharray="7 4"' : s.dash === 'dotted' ? 'stroke-dasharray="2 4"' : '';
     svg += `<path d="${pathD}" fill="none" stroke="${s.color}" stroke-width="2.4" ${dash}/>`;
-    pts.forEach(p => {
+    const dotStride = pts.length > 200 ? Math.ceil(pts.length / 120) : 1;
+    pts.forEach((p, idx) => {
+      if (idx % dotStride !== 0 && idx !== pts.length - 1) return;
       svg += `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="3.5" fill="${s.color}"><title>${esc(s.label)} ${esc(p[3])}：¥${p[2]}</title></circle>`;
     });
     const last = pts[pts.length - 1];

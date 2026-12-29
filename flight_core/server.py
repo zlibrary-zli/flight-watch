@@ -124,8 +124,13 @@ class _Handler(BaseHTTPRequestHandler):
                 self._json(200, self.service.overview())
                 return
             if path == "/api/chart":
-                mode = (parse_qs(parsed.query or "").get("mode") or ["by_date"])[0]
-                self._json(200, self.service.chart_series(mode=mode))
+                qs = parse_qs(parsed.query or "")
+                mode = (qs.get("mode") or ["by_date"])[0]
+                try:
+                    range_days = int((qs.get("range") or ["0"])[0])
+                except ValueError:
+                    range_days = 0
+                self._json(200, self.service.chart_series(mode=mode, range_days=range_days))
                 return
             if path == "/api/flight-history":
                 qs = parse_qs(parsed.query or "")

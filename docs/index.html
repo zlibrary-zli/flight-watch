@@ -224,6 +224,19 @@ a{text-decoration:none;color:inherit}
 .chart-card,.range-card{padding:16px}
 .chart-card > * + *{margin-top:12px}
 .chart-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.bf-card{padding:16px}
+.bf-card > * + *{margin-top:10px}
+.bf-title{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap}
+.bf-title h3{margin:0;font-size:14px;font-weight:700}
+.bf-title p{margin:3px 0 0;font-size:11px;color:var(--ink-3)}
+.bf-pills{display:flex;gap:6px;flex-wrap:wrap}
+.bf-pill{border:1px solid var(--line);background:var(--card);color:var(--ink-2);border-radius:999px;padding:4px 10px;font-size:11px;font-weight:600;cursor:pointer}
+.bf-pill.on{background:var(--mint);border-color:var(--mint);color:#fff}
+.bf-kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.bf-kpi{background:var(--mint-bar);border-radius:10px;padding:8px 10px;display:flex;flex-direction:column;gap:2px}
+.bf-kpi span{font-size:10px;color:var(--ink-3)}
+.bf-kpi b{font-size:15px;color:var(--teal);font-variant-numeric:tabular-nums}
+@media(max-width:640px){.bf-kpis{grid-template-columns:repeat(2,1fr)}.bf-kpi b{font-size:14px}}
 .chart-head b{font-size:13px;font-weight:700}
 .legend{display:flex;align-items:center;gap:6px;font-size:10px;color:var(--bad);white-space:nowrap}
 .axis{display:flex;justify-content:space-between;font-size:10px;color:var(--ink-4)}
@@ -569,6 +582,8 @@ const state = {
   view: store.get('view', 'compare'),
   mtab: store.get('mtab', 'compare'),
   mroute: store.get('mroute', null),
+    bfRoute: store.get('bfRoute', null),
+    bfRange: store.get('bfRange', 'all'),
   filter: store.get('filter', 'all'),
   sort: store.get('sort', 'date'),
   favs: store.get('favs', []),
@@ -1002,6 +1017,7 @@ function dCompareMain(m) {
     <div class="filters">${chips}</div>
   </div>
   ${kpis}
+  ${bareFluctuationCard(m)}
   ${cards.length ? matrix : empty}
   ${foot}`;
 }
@@ -1219,6 +1235,7 @@ function mCompare(m) {
   return `${header}
   ${banners(data)}
   ${hero}
+  ${bareFluctuationCard(m)}
   ${alertStrip}
   <section class="card bars-card"><div class="bars-head"><b>每日最省一览</b><span>${esc(md(win.begin || ''))} – ${esc(md(win.end || ''))} · 含税</span></div><div class="bars">${bars}</div></section>
   ${filters}
@@ -1241,28 +1258,170 @@ function mSettings() {
 }
 
 /* ===== 详情浮层 ===== */
-function trendSVG(trend, threshold) {
-  if (!trend || trend.length < 2) return '<div class="nodata">数据还不够，多抓几次就有走势了</div>';
-  const W = 326, H = 110, top = 12, bottom = 98;
-  const ps = trend.map(p => p.p);
-  const lo = Math.min(...ps), hi = Math.max(...ps);
-  const span = (hi - lo) || 1;
-  const y = v => bottom - ((v - lo) / span) * (bottom - top);
-  const x = i => 8 + i * ((W - 16) / (trend.length - 1));
-  const pts = trend.map((p, i) => x(i).toFixed(1) + ',' + y(p.p).toFixed(1));
-  const line = 'M' + pts.join(' L');
-  const area = line + ` L${x(trend.length - 1).toFixed(1)},${bottom + 6} L8,${bottom + 6} Z`;
-  const showRef = threshold != null && threshold >= lo && threshold <= hi;
-  const ref = showRef
-    ? `<line x1="8" y1="${y(threshold).toFixed(1)}" x2="${W - 8}" y2="${y(threshold).toFixed(1)}" stroke="#D95C5C" stroke-width="1.3" stroke-dasharray="4 4" opacity=".75"/>`
-    : '';
-  const last = trend[trend.length - 1];
-  return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:${H}px;display:block" fill="none" role="img" aria-label="近 ${trend.length} 次抓取的价格走势">
-    <path d="${area}" fill="#5BCFC5" opacity=".18"/>${ref}
-    <path d="${line}" stroke="#2C7A7B" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
-    <circle cx="${x(trend.length - 1).toFixed(1)}" cy="${y(last.p).toFixed(1)}" r="4" fill="#fff" stroke="#2C7A7B" stroke-width="2"/>
+function _bfCutoffStr(days) {
+  const d = new Date(Date.now() - days * 86400000);
+  const pad = n => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+function bareFluctuationCard(m) {
+  const data = state.data || {};
+  const keys = m.routes.map(r => r.key);
+  const rkey = (state.bfRoute && keys.indexOf(state.bfRoute) !== -1) ? state.bfRoute : keys[0];
+  const r = m.routes.find(x => x.key === rkey) || m.routes[0];
+  const range = state.bfRange || 'all';
+  const bs = data.bare_series || {};
+  let rows = Array.isArray(bs[rkey]) ? bs[rkey].filter(x => Array.isArray(x) && x[0] && typeof x[1] === 'number') : [];
+
+  // 旧 data.json 尚未生成 bare_series 时，先用已有 day.trend 兜底聚合，保证不空窗
+  if (!rows.length && r && Array.isArray(r.days)) {
+    const merged = {};
+    r.days.forEach(d => (d.trend || []).forEach(pt => {
+      const key = String(pt.t || '');
+      if (!key) return;
+      if (!(key in merged) || pt.p < merged[key]) merged[key] = pt.p;
+    }));
+    rows = Object.keys(merged).sort().map(k => [k, merged[k]]);
+  }
+
+  const days = { '7': 7, '30': 30, '60': 60 }[range] || 0;
+  const filtered = days ? rows.filter(x => x[0] >= _bfCutoffStr(days)) : rows;
+  const ps = filtered.map(x => x[1]);
+  const refPrice = state.target != null ? state.target : (Number(data.below_price) || null);
+
+  const rangePills = [['all', '全部历史'], ['7', '近7天'], ['30', '近30天'], ['60', '近60天']].map(([id, label]) =>
+    `<button type="button" class="bf-pill${range === id ? ' on' : ''}" data-bf-range="${id}">${label}</button>`).join('');
+  const routePills = m.routes.map(rt =>
+    `<button type="button" class="bf-pill${rt.key === rkey ? ' on' : ''}" data-bf-route="${esc(rt.key)}">${esc(shortName(rt))}</button>`).join('');
+
+  let statsHtml = '';
+  let chartHtml = '';
+  let covDays = 0;
+  if (filtered.length) {
+    const lastP = ps[ps.length - 1], minP = Math.min(...ps), maxP = Math.max(...ps);
+    covDays = new Set(filtered.map(x => String(x[0]).slice(0, 10))).size;
+    statsHtml = `<div class="bf-kpis">
+      <div class="bf-kpi"><span>最新裸票价</span><b>${yen(lastP)}</b></div>
+      <div class="bf-kpi"><span>区间最低裸票</span><b>${yen(minP)}</b></div>
+      <div class="bf-kpi"><span>区间最高裸票</span><b>${yen(maxP)}</b></div>
+      <div class="bf-kpi"><span>抓取点数（不限次数）</span><b>${filtered.length} 次</b></div>
+    </div>`;
+    chartHtml = bareFluctSVG(filtered, refPrice);
+  } else {
+    chartHtml = '<div class="empty">该时间段暂无裸票抓取点，切到「全部历史」或等下一次云端抓取</div>';
+  }
+
+  return `<section class="card bf-card" aria-label="裸票价长期波动图">
+    <div class="bf-title">
+      <div><h3>裸票价长期波动 · ${esc(r ? shortName(r) : rkey)}</h3>
+      <p>${esc(r ? r.label : '')} · 监控窗口内每次抓取直飞最低裸票价（不含机建燃油与接驳费，不按 7 次截断）</p></div>
+      <div class="bf-pills" role="group" aria-label="时间跨度">${rangePills}</div>
+    </div>
+    <div class="bf-pills" role="group" aria-label="选择航线">${routePills}</div>
+    ${statsHtml}
+    ${chartHtml}
+    <div class="rp-note">${filtered.length >= 2 ? `时间跨度：${esc(String(filtered[0][0]).slice(5, 16))} ～ ${esc(String(filtered[filtered.length - 1][0]).slice(5, 16))}（${covDays} 天）· 云端抓取会自动持续累加，历史越久曲线越长` : '已积累 ' + filtered.length + ' 个抓取点，满 2 次后连成波动曲线；云端定时抓取会持续自动累加'}</div>
+  </section>`;
+}
+
+function bareFluctSVG(rows, threshold) {
+  const narrow = window.innerWidth < 680;
+  const W = narrow ? 380 : 860, H = narrow ? 230 : 300;
+  const ml = narrow ? 50 : 64, mr = narrow ? 14 : 28, mt = 24, mb = 36;
+  const ps = rows.map(x => x[1]);
+  const minV = Math.min(...ps), maxV = Math.max(...ps);
+  const rawSpan = (maxV - minV) || Math.max(80, maxV * 0.1);
+  const steps = [10, 20, 25, 50, 100, 200, 500];
+  let step = steps.find(s => rawSpan / s <= 5.2) || 500;
+  const lo = Math.floor((minV - rawSpan * 0.08) / step) * step;
+  let hi = Math.ceil((maxV + rawSpan * 0.08) / step) * step;
+  if (hi <= lo) hi = lo + step;
+  while ((hi - lo) / step > 8) step *= 2;
+
+  const pw = W - ml - mr, ph = H - mt - mb;
+  const x = i => ml + (rows.length <= 1 ? pw / 2 : i * pw / (rows.length - 1));
+  const y = v => mt + (1 - (v - lo) / (hi - lo)) * ph;
+
+  let grid = '';
+  for (let v = lo; v <= hi + 0.001; v += step) {
+    const yy = y(v).toFixed(1);
+    grid += `<line x1="${ml}" y1="${yy}" x2="${W - mr}" y2="${yy}" stroke="#E3EFEC" stroke-width="1"/>`;
+    grid += `<text x="${ml - 6}" y="${(Number(yy) + 3.5).toFixed(1)}" text-anchor="end" font-size="10" fill="#5E7E79">¥${v}</text>`;
+  }
+
+  const line = rows.map((row, i) => (i ? 'L' : 'M') + x(i).toFixed(1) + ' ' + y(row[1]).toFixed(1)).join(' ');
+  const area = line + ` L${x(rows.length - 1).toFixed(1)} ${y(lo).toFixed(1)} L${ml} ${y(lo).toFixed(1)} Z`;
+
+  let ticks = '';
+  const idxs = rows.length <= 5
+    ? rows.map((_, i) => i)
+    : Array.from(new Set([0, Math.round((rows.length - 1) * 0.25), Math.round((rows.length - 1) * 0.5), Math.round((rows.length - 1) * 0.75), rows.length - 1]));
+  idxs.forEach(i => {
+    const anchor = i === 0 ? 'start' : (i === rows.length - 1 ? 'end' : 'middle');
+    const lbl = String(rows[i][0]).slice(5, 16);
+    ticks += `<text x="${x(i).toFixed(1)}" y="${H - 12}" text-anchor="${anchor}" font-size="9.5" fill="#6B8A85">${esc(lbl)}</text>`;
+  });
+
+  let ref = '';
+  if (threshold != null && threshold >= lo && threshold <= hi) {
+    const ry = y(threshold).toFixed(1);
+    ref = `<line x1="${ml}" y1="${ry}" x2="${W - mr}" y2="${ry}" stroke="#D95C5C" stroke-width="1.2" stroke-dasharray="4 4" opacity=".8"/>
+      <text x="${W - mr}" y="${Number(ry) - 4}" text-anchor="end" font-size="10" fill="#D95C5C">目标裸票价 ${yen(threshold)}</text>`;
+  }
+
+  const dots = rows.length <= 160
+    ? rows.map((row, i) => `<circle cx="${x(i).toFixed(1)}" cy="${y(row[1]).toFixed(1)}" r="2.4" fill="#2C7A7B" opacity=".8"><title>${esc(row[0])} · 裸票价 ${yen(row[1])}</title></circle>`).join('')
+    : rows.filter((_, i) => i % Math.ceil(rows.length / 80) === 0).map((row, i) => `<circle cx="${x(i * Math.ceil(rows.length / 80)).toFixed(1)}" cy="${y(row[1]).toFixed(1)}" r="2" fill="#2C7A7B" opacity=".55"><title>${esc(row[0])} · 裸票价 ${yen(row[1])}</title></circle>`).join('');
+
+  const last = rows[rows.length - 1];
+  return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;background:#FAFDFC;border-radius:10px" role="img" aria-label="裸票价长期波动图，左侧为价格刻度栏">
+    <text x="${ml}" y="14" font-size="10" fill="#5E7E79">裸票价（元） · 左侧刻度</text>
+    ${grid}
+    <line x1="${ml}" y1="${mt}" x2="${ml}" y2="${H - mb}" stroke="#B9D6D1" stroke-width="1.2"/>
+    <line x1="${ml}" y1="${H - mb}" x2="${W - mr}" y2="${H - mb}" stroke="#B9D6D1" stroke-width="1"/>
+    <path d="${area}" fill="#5BCFC5" opacity=".16"/>
+    ${ref}
+    <path d="${line}" stroke="#2C7A7B" stroke-width="2" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+    ${dots}
+    <circle cx="${x(rows.length - 1).toFixed(1)}" cy="${y(last[1]).toFixed(1)}" r="4" fill="#fff" stroke="#2C7A7B" stroke-width="2.2"><title>${esc(last[0])} · 最新裸票价 ${yen(last[1])}</title></circle>
+    ${ticks}
   </svg>`;
 }
+
+function trendSVG(trend, threshold) {
+  if (!trend || trend.length < 2) return '<div class="nodata">数据还不够，多抓几次就有走势了</div>';
+  const W = 340, H = 168, ml = 46, mr = 12, top = 16, bottom = 132;
+  const ps = trend.map(p => p.p);
+  const minV = Math.min(...ps), maxV = Math.max(...ps);
+  const span0 = (maxV - minV) || Math.max(40, maxV * 0.05);
+  const step = [5, 10, 20, 50, 100].find(s => span0 / s <= 4) || 200;
+  const lo = Math.floor((minV - span0 * 0.08) / step) * step;
+  const hi = Math.max(lo + step, Math.ceil((maxV + span0 * 0.08) / step) * step);
+  const y = v => bottom - ((v - lo) / (hi - lo)) * (bottom - top);
+  const x = i => ml + i * ((W - ml - mr) / (trend.length - 1));
+  const pts = trend.map((p, i) => x(i).toFixed(1) + ',' + y(p.p).toFixed(1));
+  const line = 'M' + pts.join(' L');
+  const area = line + ` L${x(trend.length - 1).toFixed(1)},${bottom} L${ml},${bottom} Z`;
+  const showRef = threshold != null && threshold >= lo && threshold <= hi;
+  let grid = '';
+  for (let v = lo; v <= hi; v += step) {
+    grid += `<line x1="${ml}" y1="${y(v).toFixed(1)}" x2="${W - mr}" y2="${y(v).toFixed(1)}" stroke="#E6F0EE" stroke-width="1"/>
+      <text x="${ml - 5}" y="${(y(v) + 3).toFixed(1)}" text-anchor="end" font-size="9" fill="#5E7E79">¥${v}</text>`;
+  }
+  const ref = showRef
+    ? `<line x1="${ml}" y1="${y(threshold).toFixed(1)}" x2="${W - mr}" y2="${y(threshold).toFixed(1)}" stroke="#D95C5C" stroke-width="1.2" stroke-dasharray="4 4" opacity=".75"/>`
+    : '';
+  const last = trend[trend.length - 1];
+  return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block" fill="none" role="img" aria-label="${trend.length} 次抓取的裸票价走势">
+    <text x="${ml}" y="11" font-size="9" fill="#5E7E79">裸票价（元）</text>
+    ${grid}
+    <line x1="${ml}" y1="${top}" x2="${ml}" y2="${bottom}" stroke="#CFE3DF" stroke-width="1"/>
+    <path d="${area}" fill="#5BCFC5" opacity=".18"/>${ref}
+    <path d="${line}" stroke="#2C7A7B" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+    <circle cx="${x(trend.length - 1).toFixed(1)}" cy="${y(last.p).toFixed(1)}" r="3.6" fill="#fff" stroke="#2C7A7B" stroke-width="2"/>
+  </svg>`;
+}
+
 function typical(day) {
   const t = day.trend || [];
   if (t.length < 3) return null;
@@ -1382,9 +1541,9 @@ function detailHtml(routeKey, date) {
 
   const trend = day.trend || [];
   const chart = `<section class="card chart-card">
-    <div class="chart-head"><b>近 ${trend.length} 次抓取走势（裸票）</b>${threshold != null ? `<span class="legend">${ICON.dash}阈值 ${yen(threshold)}</span>` : ''}</div>
+    <div class="chart-head"><b>裸票价抓取波动（共 ${trend.length} 次快照）</b>${threshold != null ? `<span class="legend">${ICON.dash}阈值 ${yen(threshold)}</span>` : ''}</div>
     ${trendSVG(trend, threshold)}
-    ${trend.length >= 2 ? `<div class="axis"><span class="mono">${esc(trend[0].t)}</span><span>${esc(trend[trend.length - 1].t)}</span></div>` : ''}
+    ${trend.length >= 2 ? `<div class="axis"><span class="mono">${esc(trend[0].t)}</span><span class="mono">${esc(trend[Math.floor((trend.length - 1) / 2)].t)}</span><span class="mono">${esc(trend[trend.length - 1].t)}</span></div>` : ''}
   </section>`;
 
   const others = (route.days || []).filter(x => x.date !== date)
@@ -1953,6 +2112,21 @@ document.addEventListener('click', e => {
     closeOverlay();
     render(!same);
     if (!same) window.scrollTo({top: 0});
+    return;
+  }
+
+  const bfRangeBtn = e.target.closest('[data-bf-range]');
+  if (bfRangeBtn) {
+    state.bfRange = bfRangeBtn.dataset.bfRange;
+    store.set('bfRange', state.bfRange);
+    render(false);
+    return;
+  }
+  const bfRouteBtn = e.target.closest('[data-bf-route]');
+  if (bfRouteBtn) {
+    state.bfRoute = bfRouteBtn.dataset.bfRoute;
+    store.set('bfRoute', state.bfRoute);
+    render(false);
     return;
   }
 
