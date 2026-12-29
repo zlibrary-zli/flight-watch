@@ -6,6 +6,15 @@ on:
     # 夜间（北京时间 00:19–07:19）降为每小时一次，消除凌晨 8 小时放票盲区（分钟 9/39/19 均避开整点高峰）。
     - cron: "9,39 0-15 * * *"
     - cron: "19 16-23 * * *"
+  push:
+    branches: [main]
+    paths:
+      - "config.json"
+      - "web_fetch.py"
+      - "watch.py"
+      - "flight_core/**"
+      - ".github/workflows/update.yml"
+
   workflow_dispatch:
     inputs:
       begin_date:
