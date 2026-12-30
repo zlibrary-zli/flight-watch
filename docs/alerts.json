@@ -48,15 +48,6 @@
   "ts": "2026-12-30T09:49:16",
   "route": "ZUH-TSN",
   "source": "tongcheng",
-  "date": "2027-02-04",
-  "kind": "drop",
-  "price": 1235,
-  "desc": "较上次下降 ¥339（原 ¥1574）"
- },
- {
-  "ts": "2026-12-30T09:49:16",
-  "route": "ZUH-TSN",
-  "source": "tongcheng",
   "date": "2027-02-03",
   "kind": "drop",
   "price": 1121,
