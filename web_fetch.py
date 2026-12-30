@@ -175,6 +175,7 @@ def _run_fetch():
         "cities": all_city_map(),
         "config_template": config_tool.clean_for_save(cfg),
         "below_price": cfg["rules"]["below_price"],
+        "flight_mode": cfg["rules"].get("flight_mode", "direct"),
         "lookback_days": cfg["rules"].get("lookback_days", 60),
         "low_min_cover_days": cfg["rules"].get("low_min_cover_days", 7),
         "fee_as_of": cfg["rules"].get("fee_as_of"),

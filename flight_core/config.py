@@ -299,6 +299,10 @@ def normalize_config(cfg, today=None):
         if not (lo <= iv <= hi):
             raise ConfigError(f"{label}应在 {lo}~{hi} 之间", {key: f"范围 {lo}~{hi}"})
         rules[key] = iv
+    fm = rules.get("flight_mode", "direct")
+    if fm not in ("direct", "all"):
+        raise ConfigError("默认行程类型不合法", {"flight_mode": "请选择 direct（只看直飞）或 all（含中转）"})
+    rules["flight_mode"] = fm
 
     fp = c.setdefault("fetch_policy", {})
     for fk, default, lo, hi in (("polite_min_s", 1.5, 0, 30), ("polite_max_s", 3.5, 0, 60)):

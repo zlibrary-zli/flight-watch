@@ -1227,6 +1227,14 @@ function renderRules() {
             <p class="field-error" data-error-for="below_price" id="e-r-below"></p>
           </div>
           <div class="field">
+            <label for="r-flight-mode">默认行程类型（是否只看直飞）</label>
+            <select id="r-flight-mode" data-rkey="flight_mode" style="padding:8px 10px;border-radius:8px;border:1px solid rgba(148,163,184,.4);background:transparent;color:inherit">
+              <option value="direct" ${(rules.flight_mode || 'direct') === 'direct' ? 'selected' : ''}>只看直飞（中转不参与比价）</option>
+              <option value="all" ${rules.flight_mode === 'all' ? 'selected' : ''}>直飞 / 中转都可以</option>
+            </select>
+            <span class="field-hint">写入 config.json 并作为网页看板默认口径；浏览器手动切换会覆盖本机显示</span>
+          </div>
+          <div class="field">
             <label for="r-dmin">最小降价金额（元）</label>
             <input type="number" min="0" id="r-dmin" data-rkey="drop_min" value="${esc(rules.drop_min ?? 30)}">
             <p class="field-error" data-error-for="drop_min"></p>
@@ -1347,18 +1355,24 @@ function renderRules() {
     inp.removeAttribute('aria-invalid');
     syncDirtyUI();
   }));
-  el.querySelectorAll('[data-rkey]').forEach(inp => inp.addEventListener('input', () => {
-    const k = inp.dataset.rkey;
-    const raw = inp.value.trim();
-    state.draft.rules = state.draft.rules || {};
-    if (k === 'drop_pct' || k === 'rise_pct') {
-      state.draft.rules[k] = raw === '' ? raw : Number(raw);
-    } else {
-      state.draft.rules[k] = raw === '' ? '' : Number(raw);
-    }
-    inp.removeAttribute('aria-invalid');
-    syncDirtyUI();
-  }));
+  el.querySelectorAll('[data-rkey]').forEach(inp => {
+    const onRuleChange = () => {
+      const k = inp.dataset.rkey;
+      const raw = inp.value.trim();
+      state.draft.rules = state.draft.rules || {};
+      if (k === 'flight_mode') {
+        state.draft.rules[k] = raw === 'all' ? 'all' : 'direct';
+      } else if (k === 'drop_pct' || k === 'rise_pct') {
+        state.draft.rules[k] = raw === '' ? raw : Number(raw);
+      } else {
+        state.draft.rules[k] = raw === '' ? '' : Number(raw);
+      }
+      inp.removeAttribute('aria-invalid');
+      syncDirtyUI();
+    };
+    inp.addEventListener('input', onRuleChange);
+    inp.addEventListener('change', onRuleChange);
+  });
   document.getElementById('r-brand').addEventListener('input', e => {
     state.draft.brand_name = e.target.value;
     document.getElementById('brand-title').textContent = (e.target.value.trim() || '飞比') + ' · 机票监控';

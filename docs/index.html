@@ -236,6 +236,13 @@ a{text-decoration:none;color:inherit}
 .bf-kpi{background:var(--mint-bar);border-radius:10px;padding:8px 10px;display:flex;flex-direction:column;gap:2px}
 .bf-kpi span{font-size:10px;color:var(--ink-3)}
 .bf-kpi b{font-size:15px;color:var(--teal);font-variant-numeric:tabular-nums}
+.fm-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 14px;background:var(--card);border:1px solid var(--line);border-radius:14px}
+.fm-bar.compact{padding:0;background:transparent;border:none}
+.fm-lbl{font-size:12px;font-weight:700;color:var(--ink-2);white-space:nowrap}
+.fm-seg{display:inline-flex;background:#EDF5F3;border-radius:999px;padding:3px;gap:2px}
+.fm-opt{border:none;background:transparent;color:var(--ink-3);border-radius:999px;padding:6px 13px;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap;transition:all .15s}
+.fm-opt.on{background:var(--mint);color:#fff;box-shadow:0 1px 4px rgba(44,122,123,.2)}
+.fm-tip{font-size:11px;color:var(--ink-3)}
 @media(max-width:640px){.bf-kpis{grid-template-columns:repeat(2,1fr)}.bf-kpi b{font-size:14px}}
 .chart-head b{font-size:13px;font-weight:700}
 .legend{display:flex;align-items:center;gap:6px;font-size:10px;color:var(--bad);white-space:nowrap}
@@ -584,6 +591,7 @@ const state = {
   mroute: store.get('mroute', null),
     bfRoute: store.get('bfRoute', null),
     bfRange: store.get('bfRange', 'all'),
+    flightMode: store.get('flightMode', null),
   filter: store.get('filter', 'all'),
   sort: store.get('sort', 'date'),
   favs: store.get('favs', []),
@@ -653,6 +661,59 @@ function timeMDHM(ts) { return (ts || '').replace('T', ' ').slice(5, 16); }
 /* 报价工具：直飞 / 全部 */
 function directOffers(day) { return (day.offers || []).filter(o => !o.transit).slice().sort((a, b) => a.price - b.price); }
 function allOffers(day) { return (day.offers || []).slice().sort((a, b) => a.price - b.price); }
+
+function effectiveFlightMode() {
+  return state.flightMode || (state.data && state.data.flight_mode) || 'direct';
+}
+function flightChoice(route, day) {
+  if (!day) return {available: false, total: null, bare: null, transit: false, offer: null};
+  const dir = directOffers(day);
+  const all = allOffers(day);
+  const fee = (day.total_min != null && day.min != null)
+    ? (day.total_min - day.min)
+    : ((route.surcharge || 0) + (route.connect_cost || 0));
+  if (effectiveFlightMode() === 'direct') {
+    if (dir.length) {
+      const o = dir[0];
+      return {available: true, total: o.total != null ? o.total : o.price + fee, bare: o.price, transit: false, offer: o};
+    }
+    return {available: false, total: null, bare: null, transit: false, offer: null};
+  }
+  const cands = all.map(o => ({
+    total: o.total != null ? o.total : o.price + fee, bare: o.price, transit: !!o.transit, offer: o,
+  }));
+  if (!cands.length && day.min != null) {
+    cands.push({total: day.total_min, bare: day.min, transit: false, offer: null});
+  }
+  if (day.transit_min != null && !cands.some(c => c.transit && c.bare <= day.transit_min)) {
+    cands.push({total: day.transit_min + fee, bare: day.transit_min, transit: true, offer: null});
+  }
+  cands.sort((a, b) => a.total - b.total);
+  const c = cands[0];
+  return c ? {available: true, total: c.total, bare: c.bare, transit: c.transit, offer: c.offer}
+           : {available: false, total: null, bare: null, transit: false, offer: null};
+}
+function viewTotal(route, day) {
+  const fc = flightChoice(route, day);
+  return fc.available ? fc.total : null;
+}
+function viewPlatformLabel(route, day) {
+  const fc = flightChoice(route, day);
+  if (!fc.available) return '无直飞';
+  if (fc.transit) return ((fc.offer && fc.offer.name) || '中转') + ' · 中转';
+  return bestPlatformLabel(day);
+}
+function flightModeBarHtml(compact) {
+  const m = effectiveFlightMode();
+  return `<div class="fm-bar${compact ? ' compact' : ''}">
+    <span class="fm-lbl">机票类型</span>
+    <div class="fm-seg" role="group" aria-label="选择机票是否直飞">
+      <button type="button" class="fm-opt${m === 'direct' ? ' on' : ''}" data-flight-mode="direct" aria-pressed="${m === 'direct'}">✈ 只看直飞</button>
+      <button type="button" class="fm-opt${m === 'all' ? ' on' : ''}" data-flight-mode="all" aria-pressed="${m === 'all'}">直飞 / 中转都可</button>
+    </div>
+    ${compact ? '' : `<span class="fm-tip">${m === 'direct' ? '只算直飞航班价格，当天无直飞标「无直飞」' : '直飞与中转一起比含税总价，格子会标明「中转票」'}</span>`}
+  </div>`;
+}
 function cheapestDirect(day) { const d = directOffers(day); return d[0] || allOffers(day)[0] || null; }
 function bestPlatformLabel(day) {
   const dir = directOffers(day);
@@ -675,7 +736,8 @@ function buildModel(data) {
   const cards = [...dateSet].sort().map(date => {
     const rows = routes.map(route => {
       const day = (route.days || []).find(d => d.date === date) || null;
-      return {route, day, total: day ? day.total_min : null};
+      const fc = day ? flightChoice(route, day) : null;
+      return {route, day, total: fc && fc.available ? fc.total : null, transit: !!(fc && fc.transit)};
     });
     const avail = rows.filter(r => r.day);
     const first = avail.length ? avail[0].day.week : weekOf(date);
@@ -686,8 +748,11 @@ function buildModel(data) {
   });
   const totals = cards.flatMap(c => c.rows.filter(r => r.day).map(r => r.total));
   const all = [];
-  routes.forEach(r => (r.days || []).forEach(d => all.push({route: r, day: d})));
-  all.sort((a, b) => a.day.total_min - b.day.total_min);
+  routes.forEach(r => (r.days || []).forEach(d => {
+    const vt = viewTotal(r, d);
+    if (vt != null) all.push({route: r, day: d, total: vt, transit: flightChoice(r, d).transit});
+  }));
+  all.sort((a, b) => a.total - b.total);
   const primary = routes.find(r => r.single_flight) || routes[0] || null;
   return {routes, cards, all, primary,
     min: totals.length ? Math.min(...totals) : null,
@@ -738,7 +803,8 @@ function isLowest(day) {
 function dayTags(d, opts) {
   const o = opts || {};
   const tags = [];
-  if (o.threshold != null && d.total_min <= o.threshold) tags.push('<span class="stag hit">达标</span>');
+  const cmpT = o.total != null ? o.total : d.total_min;
+  if (o.threshold != null && cmpT <= o.threshold) tags.push('<span class="stag hit">达标</span>');
   if (o.withDelta) {
     const dl = ydelta(d);
     if (dl) {
@@ -746,7 +812,7 @@ function dayTags(d, opts) {
       else tags.push(`<span class="stag ${dl.dir}">${dl.dir === 'down' ? '↓' : '↑'}¥${Math.abs(dl.diff)}</span>`);
     }
   }
-  if (d.transit_deal) tags.push(`<span class="stag deal">中转特价 ¥${d.transit_min}</span>`);
+  if (d.transit_deal && effectiveFlightMode() !== 'direct') tags.push(`<span class="stag deal">中转特价 ¥${d.transit_min}</span>`);
   if (isLowest(d)) tags.push(`<span class="stag low">近${lookback()}天最低</span>`);
   if (d.pct_rank != null && d.pct_rank <= 20) tags.push(`<span class="stag low" title="当前裸票价处于历史低分位 ${d.pct_rank}%">低分位</span>`);
   if (d.suspect) tags.push('<span class="stag warn">两平台价差大</span>');
@@ -795,7 +861,7 @@ function visibleCards(m) {
   const below = state.data.below_price;
   let cards = m.cards;
   if (state.filter === 'direct') {
-    cards = cards.filter(c => c.rows.some(r => r.day && r.route.single_flight));
+    cards = cards.filter(c => c.rows.some(r => r.day && directOffers(r.day).length > 0));
   } else if (state.filter === 'cheap') {
     cards = cards.filter(c => c.rows.some(r =>
       r.day && r.day.min <= (r.route.below_price ?? below)));
@@ -803,6 +869,9 @@ function visibleCards(m) {
     cards = cards.filter(c => isFav(c.date));
   } else if (state.filter === 'hit') {
     cards = cards.filter(c => state.target != null && c.best != null && c.best <= state.target);
+  }
+  if (effectiveFlightMode() === 'direct') {
+    cards = cards.filter(c => c.rows.some(r => r.total != null));
   }
   if (state.sort === 'price') {
     cards = cards.slice().sort((a, b) => (a.best ?? 1e9) - (b.best ?? 1e9));
@@ -978,15 +1047,21 @@ function dCompareMain(m) {
       if (!row || !row.day) {
         return `<span class="mx-cell na"><span class="mv">—</span><span class="mp">当日无</span></span>`;
       }
+      if (row.total == null) {
+        return `<button class="mx-cell na clickable" type="button" data-open="${esc(r.key)}|${esc(c.date)}">
+          <span class="mv">—</span><span class="mp">无直飞</span>
+          <span class="mt"><span class="stag">看含中转</span></span></button>`;
+      }
       const d = row.day;
-      const isLow = d.total_min === m.min;
-      const isBest = !isLow && d.total_min === c.best;
-      const cls = isLow ? 'win' : isBest ? 'best' : tints[r.key](d.total_min);
-      const tags = dayTags(d, {threshold: state.target, withDelta: true});
+      const isLow = row.total === m.min;
+      const isBest = !isLow && row.total === c.best;
+      const cls = isLow ? 'win' : isBest ? 'best' : tints[r.key](row.total);
+      const tags = dayTags(d, {threshold: state.target, withDelta: true, total: row.total});
+      const ttag = row.transit ? '<span class="stag" style="background:#FFF1DC;color:#B4650F">中转票</span>' : '';
       return `<button class="mx-cell ${cls} clickable" type="button" data-open="${esc(r.key)}|${esc(c.date)}">
-        <span class="mv">${yen(d.total_min)}</span>
-        <span class="mp">${esc(bestPlatformLabel(d))}</span>
-        ${tags ? `<span class="mt">${tags}</span>` : ''}
+        <span class="mv">${yen(row.total)}</span>
+        <span class="mp">${esc(viewPlatformLabel(r, d))}</span>
+        ${(tags || ttag) ? `<span class="mt">${ttag}${tags}</span>` : ''}
         ${refLowsHtml(d, r, 'mr', true)}
       </button>`;
     }).join('');
@@ -1016,6 +1091,7 @@ function dCompareMain(m) {
     <div class="t"><h1>比价矩阵</h1><p>行 = 日期 · 列 = 航线 · 单元格为含税最低价，绿色越深越便宜</p></div>
     <div class="filters">${chips}</div>
   </div>
+  ${flightModeBarHtml(false)}
   ${kpis}
   ${bareFluctuationCard(m)}
   ${cards.length ? matrix : empty}
@@ -1052,24 +1128,27 @@ function dCompareRail(m) {
 
 /* ===== 航线视图（手机 / 桌面共用） ===== */
 function fcardHtml(r, d, min) {
-  const dir = directOffers(d);
-  const boxes = dir.slice(0, 2).map((o, i) => `<div class="pbox${i === 0 ? '' : ' muted'}">
-      <span class="pn">${esc(o.name)}${i === 0 ? '<span class="pill-mini">最低</span>' : ''}</span>
+  const fc = flightChoice(r, d);
+  const tot = fc.total;
+  const list = effectiveFlightMode() === 'direct' ? directOffers(d) : allOffers(d);
+  const boxes = list.slice(0, 2).map((o, i) => `<div class="pbox${i === 0 ? '' : ' muted'}">
+      <span class="pn">${esc(o.name)}${o.transit ? '·中转' : '·直飞'}${i === 0 ? '<span class="pill-mini">最低</span>' : ''}</span>
       <span class="pp"><b>${yen(o.price)}</b><span>裸票</span></span>
     </div>`).join('');
-  const o = dir[0] || allOffers(d)[0];
+  const o = fc.offer || list[0] || cheapestDirect(d);
   const foot = (o && (o.dep || o.arr))
     ? `${esc(o.flightno || '')}${esc(o.star || '')} · ${esc(o.dep || '—')} → ${esc(o.arr || '—')}${o.discount ? ' · ' + esc(o.discount) : ''}`
     : (o && o.discount ? esc(o.discount) : '时刻以平台为准');
-  const transitNote = d.has_transit && d.transit_min != null
-    ? ` · 另有中转 ¥${d.transit_min}${d.transit_deal ? '（特价）' : '（默认不计入）'}` : '';
+  const transitNote = (effectiveFlightMode() !== 'direct' && d.has_transit && d.transit_min != null)
+    ? ` · 最低中转裸票 ¥${d.transit_min}` : '';
+  const typeBadge = `<span class="stag" style="${fc.transit ? 'background:#FFF1DC;color:#B4650F' : 'background:#E6F6F3;color:#2C7A7B'}">${fc.transit ? '中转' : '直飞'}</span>`;
   return `<button type="button" class="fcard" data-open="${esc(r.key)}|${esc(d.date)}">
     <div class="fcard-top">
-      <div class="fcard-date"><b class="mono">${esc(md(d.date))}</b><span>${esc(d.week)}</span>${d.total_min === min ? '<span class="pill-mini">线路最低</span>' : ''}</div>
-      <div class="fcard-total"><span class="k">含税总价</span><b>${yen(d.total_min)}</b></div>
+      <div class="fcard-date"><b class="mono">${esc(md(d.date))}</b><span>${esc(d.week)}</span>${typeBadge}${tot === min ? '<span class="pill-mini">线路最低</span>' : ''}</div>
+      <div class="fcard-total"><span class="k">含税总价</span><b>${tot != null ? yen(tot) : '无直飞'}</b></div>
     </div>
-    <div class="platforms">${boxes}</div>
-    <div class="mtags fcard-tags">${dayTags(d, {threshold: state.target})}</div>
+    ${boxes ? `<div class="platforms">${boxes}</div>` : ''}
+    <div class="mtags fcard-tags">${dayTags(d, {threshold: state.target, total: tot})}</div>
     <div class="fcard-foot">${foot}${transitNote}</div>
     ${refLowsHtml(d, r, 'mref fcard-ref', false)}
   </button>`;
@@ -1078,18 +1157,20 @@ function fcardHtml(r, d, min) {
 function dRouteMain(m, key, mobile) {
   const r = m.routes.find(x => x.key === key);
   if (!r) return '<div class="empty">没有这条航线的数据</div>';
-  const days = routeDays(r);
-  if (!days.length) return '<div class="empty">窗口内没有可用航班</div>';
-  const totals = days.map(d => d.total_min);
+  const routeAllDays = routeDays(r);
+  const days = effectiveFlightMode() === 'direct' ? routeAllDays.filter(d => directOffers(d).length > 0) : routeAllDays;
+  if (!days.length) return `${flightModeBarHtml(false)}<div class="empty">当前「只看直飞」模式下这条航线暂无直飞报价日期，可切到「直飞 / 中转都可」查看</div>`;
+  const totOf = d => { const tv = viewTotal(r, d); return tv != null ? tv : d['total_min']; };
+  const totals = days.map(d => totOf(d));
   const min = Math.min(...totals), max = Math.max(...totals);
-  const lowest = days.find(d => d.total_min === min);
-  const maxDay = days.find(d => d.total_min === max);
+  const lowest = days.find(d => totOf(d) === min);
+  const maxDay = days.find(d => totOf(d) === max);
   const hit = state.target != null && min <= state.target;
 
   const head = mobile
-    ? `<p class="route-sub">${esc(r.label)} · ${esc(r.tag || '')} · 窗口内共 ${days.length} 班 · 含税总价</p>`
+    ? `<p class="route-sub">${esc(r.label)} · ${esc(r.tag || '')} · 窗口内共 ${days.length} 班 · 含税总价（${effectiveFlightMode() === 'direct' ? '只看直飞' : '含中转'}）</p>`
     : `<div class="page-head">
-        <div class="t"><h1>${esc(shortName(r))}</h1><p>${esc(r.label)} · ${esc(r.tag || '')} · 窗口内共 ${days.length} 班 · 含税总价</p></div>
+        <div class="t"><h1>${esc(shortName(r))}</h1><p>${esc(r.label)} · ${esc(r.tag || '')} · 窗口内共 ${days.length} 班 · 含税总价（${effectiveFlightMode() === 'direct' ? '只看直飞' : '含中转'}）</p></div>
         ${state.target != null ? `<span class="mind-chip">心理价 ${yen(state.target)}</span>` : ''}
       </div>`;
 
@@ -1103,11 +1184,11 @@ function dRouteMain(m, key, mobile) {
   const cards = days.map(d => fcardHtml(r, d, min)).join('');
 
   const bars = days.map((d, i) => {
-    const w = Math.max(6, Math.round(d.total_min / max * 100));
+    const w = Math.max(6, Math.round(totOf(d) / max * 100));
     return `<div class="pbar-row" style="--i:${i}">
       <span class="bd mono">${esc(md(d.date))}</span>
-      <span class="pbar-track"><span class="pbar${d.total_min === min ? ' low' : ''}" style="width:${w}%"></span></span>
-      <span class="bp mono${d.total_min === min ? ' low' : ''}">${yen(d.total_min)}</span>
+      <span class="pbar-track"><span class="pbar${totOf(d) === min ? ' low' : ''}" style="width:${w}%"></span></span>
+      <span class="bp mono${totOf(d) === min ? ' low' : ''}">${yen(totOf(d))}</span>
     </div>`;
   }).join('');
 
@@ -1143,6 +1224,7 @@ function dRouteMain(m, key, mobile) {
 
   return `${banners(state.data)}${r.stale ? '<div class="banner">这条线本次没抓到数据，下面是上一次的结果</div>' : ''}
   ${head}
+  ${flightModeBarHtml(false)}
   ${stats}
   <div class="route-body"><div class="route-list">${cards}</div>${panel}</div>
   ${foot}`;
@@ -1159,19 +1241,19 @@ function mCompare(m) {
 
   let badge = '';
   if (state.target != null && best) {
-    badge = best.day.total_min <= state.target
+    badge = (best.total ?? best.day.total_min) <= state.target
       ? '<span class="badge-ok">达标</span>'
       : `<span class="badge-ok gray">心理价 ${yen(state.target)}</span>`;
   }
   const bestO = best ? cheapestDirect(best.day) : null;
   const hero = best ? `<section class="card card-lg hero">
-      <div class="hero-top"><span class="label">窗口内最省 · 含税总价</span>${badge}</div>
+      <div class="hero-top"><span class="label">窗口内最省 · 含税总价 · ${best.transit ? '中转' : '直飞'}</span>${badge}</div>
       <div class="hero-mid">
-        <span class="hero-price">${yen(best.day.total_min)}</span>
+        <span class="hero-price">${yen(best.total != null ? best.total : best.day.total_min)}</span>
         <span class="hero-meta"><span class="hero-route">${esc(md(best.day.date))} · ${esc(best.route.label)}${bestO ? ' · ' + esc(bestO.name) : ''}</span>
         ${deltaChip(best.day)}</span>
       </div>
-      <div class="mtags" style="margin-top:10px">${dayTags(best.day, {threshold: state.target})}</div>
+      <div class="mtags" style="margin-top:10px">${dayTags(best.day, {threshold: state.target, total: best.total})}</div>
       ${refLowsHtml(best.day, best.route, 'mref', false)}
     </section>` : '';
 
@@ -1206,16 +1288,16 @@ function mCompare(m) {
       const row = c.rows.find(x => x.route.key === r.key);
       if (!row || !row.day) return '';
       const d = row.day;
-      const isBest = c.best != null && d.total_min === c.best;
+      const isBest = c.best != null && row.total != null && row.total === c.best; const hasP = row.total != null;
       return `<button class="route-row${isBest ? ' best' : ''}" type="button" data-open="${esc(r.key)}|${esc(c.date)}">
         <span class="route-info">
           <span class="route-name"><b>${esc(shortName(r))}</b>${isBest ? '<span class="badge-best">最省</span>' : ''}</span>
           ${r.tag ? `<span class="route-meta">${esc(r.tag)}</span>` : ''}
-          <span class="mtags">${dayTags(d, {threshold: state.target})}</span>
+          <span class="mtags">${dayTags(d, {threshold: state.target, total: row.total})}</span>
           ${refLowsHtml(d, r, 'mref', false)}
         </span>
         <span class="route-right">
-          <span class="price-col"><span class="p1">${yen(d.total_min)}</span><span class="p2">${esc(bestPlatformLabel(d))}</span></span>
+          <span class="price-col"><span class="p1">${hasP ? yen(row.total) : '无直飞'}</span><span class="p2">${hasP ? esc(row.transit ? '中转 · 含税' : bestPlatformLabel(d)) : '切含中转可看'}</span></span>
           ${deltaChip(d, true)}
         </span>
       </button>`;
@@ -1235,6 +1317,7 @@ function mCompare(m) {
   return `${header}
   ${banners(data)}
   ${hero}
+  ${flightModeBarHtml(true)}
   ${bareFluctuationCard(m)}
   ${alertStrip}
   <section class="card bars-card"><div class="bars-head"><b>每日最省一览</b><span>${esc(md(win.begin || ''))} – ${esc(md(win.end || ''))} · 含税</span></div><div class="bars">${bars}</div></section>
@@ -1483,14 +1566,17 @@ function detailHtml(routeKey, date) {
   if (!route) return '';
   const day = (route.days || []).find(d => d.date === date);
   if (!day) return '';
-  const offers = allOffers(day);
+  const all = allOffers(day);
   const dir = directOffers(day);
-  const cheapest = dir[0] || offers[0];
+  const fcD = flightChoice(route, day);
+  const heroTotal = fcD.available ? fcD.total : null;
+  const offers = effectiveFlightMode() === 'direct' ? dir : all;
+  const cheapest = fcD.offer || offers[0] || all[0] || null;
   const threshold = route.below_price ?? data.below_price;
   const below = day.min <= threshold;
   const dl = ydelta(day);
   const fav = isFav(date);
-  const qualified = state.target != null && day.total_min <= state.target;
+  const qualified = state.target != null && heroTotal != null && heroTotal <= state.target;
   const badge = state.target != null
     ? `<span class="badge-ok${qualified ? '' : ' gray'}">${qualified ? '达标 · ' : ''}心理价 ${yen(state.target)}</span>`
     : '';
@@ -1509,7 +1595,7 @@ function detailHtml(routeKey, date) {
   }
 
   const feeHtml = `<div class="fee-box">
-    <div class="fee-row"><span class="k">裸票价${day.min_sources && day.min_sources.length ? ' · ' + esc(day.min_sources.join('/')) : ''}</span><span class="v">${yen(day.min)}</span></div>
+    <div class="fee-row"><span class="k">裸票价（${fcD.transit ? '中转' : '直飞'}）</span><span class="v">${yen(fcD.bare != null ? fcD.bare : day.min)}</span></div>
     <div class="fee-row"><span class="k">机建燃油</span><span class="v">${yen(route.surcharge)}</span></div>
     <div class="fee-row"><span class="k">接驳费用</span><span class="v">${route.connect_cost ? '+¥' + route.connect_cost + (route.note ? '（' + esc(route.note) + '）' : '') : '无'}</span></div>
   </div>`;
@@ -1520,7 +1606,7 @@ function detailHtml(routeKey, date) {
       : (o.discount ? esc(o.discount) : '时刻以平台为准');
     const url = platformUrl(o.source, route, date);
     const isDeal = o.transit && day.transit_deal && o.price === day.transit_min;
-    const tr = o.transit ? `<span class="tag mint">中转${isDeal ? '特价' : ''}</span>` : '';
+    const tr = o.transit ? `<span class="tag" style="background:#FFF1DC;color:#B4650F;border-color:transparent">中转${isDeal ? '特价' : ''}</span>` : '<span class="tag mint">直飞</span>';
     const primary = cheapest && o === cheapest;
     return `<div class="plat-row${primary ? ' primary' : ''}">
       <div class="plat-info"><div class="plat-name"><span class="plat-dot${primary ? ' primary' : ''}"></span>${esc(o.name)}${tr}</div><div class="plat-note">${info}</div></div>
@@ -1548,7 +1634,7 @@ function detailHtml(routeKey, date) {
 
   const others = (route.days || []).filter(x => x.date !== date)
     .slice().sort((x, y) => x.date < y.date ? -1 : 1).slice(0, 6)
-    .map(x => `<button type="button" class="orow" data-open="${esc(route.key)}|${esc(x.date)}"><span>${esc(md(x.date))} ${esc(x.week)}</span><b>${yen(x.total_min)}</b></button>`).join('');
+    .map(x => `<button type="button" class="orow" data-open="${esc(route.key)}|${esc(x.date)}"><span>${esc(md(x.date))} ${esc(x.week)}</span><b>${viewTotal(route, x) != null ? yen(viewTotal(route, x)) : '无直飞'}</b></button>`).join('');
 
   const recoUrl = cheapest ? platformUrl(cheapest.source, route, date) : '#';
   const recoName = cheapest ? cheapest.name : '平台';
@@ -1560,15 +1646,16 @@ function detailHtml(routeKey, date) {
         <button class="star" type="button" data-fav="${esc(date)}" aria-pressed="${fav}" aria-label="收藏" style="width:20px;height:20px;color:${fav ? 'var(--mint)' : '#C3D3D0'}">${fav ? ICON.starFill : ICON.starLine}</button>
       </div>
       <section class="card card-lg price-card">
-        <div class="hero-top"><span class="label">含税总价</span>${badge}</div>
-        <div class="hero-mid"><span class="hero-price">${yen(day.total_min)}</span>${deltaChip(day)}</div>
+        <div class="hero-top"><span class="label">含税总价 · ${fcD.transit ? '中转' : '直飞'}</span>${badge}</div>
+        <div class="hero-mid"><span class="hero-price">${heroTotal != null ? yen(heroTotal) : '无直飞'}</span>${deltaChip(day)}</div>
+        <div style="margin-top:10px">${flightModeBarHtml(true)}</div>
         ${feeHtml}
-        <div class="mtags" style="margin-top:10px">${dayTags(day, {threshold: state.target})}</div>
+        <div class="mtags" style="margin-top:10px">${dayTags(day, {threshold: state.target, total: heroTotal})}</div>
         ${refLowsHtml(day, route, 'mref', false)}
       </section>
       ${hints.length ? `<div class="hints">${hints.join('')}</div>` : ''}
       ${adv}
-      <section class="card plat-card">${platRows}</section>
+      <section class="card plat-card">${platRows || '<div class="empty" style="padding:18px 12px">当日暂无直飞报价，可切到「直飞 / 中转都可」查看含中转机票</div>'}</section>
       ${chart}
       ${rangeBlock(day)}
       ${others ? `<div class="others"><h3>${esc(shortName(route))} · 其他日期</h3><div class="orows">${others}</div></div>` : ''}
@@ -1766,6 +1853,13 @@ function settingsBody() {
   const surText = [...new Set((d.routes || []).map(r => r.surcharge || 200))].map(x => '¥' + x).join('/');
   return `
   ${timeLocationCard()}
+  <section class="set-card">
+    <div class="set-head"><b>默认行程类型（是否直飞）</b><span>当前：${effectiveFlightMode() === 'direct' ? '只看直飞' : '直飞 / 中转都可'}</span></div>
+    <div style="margin-top:10px">${flightModeBarHtml(true)}</div>
+    <span class="set-note">上面的「机票类型」开关立即在本机生效并记忆。云端默认口径：<b>${(d.flight_mode || 'direct') === 'direct' ? '只看直飞' : '含中转'}</b>。</span>
+    <div class="tl-btns" style="margin-top:8px"><button type="button" class="btnwide ghost" data-save-flight-default>把当前选择保存为云端默认（提交 config.json）</button></div>
+    <span class="set-note" id="fm-save-note">保存需 GitHub Token（复用上方「监控时间与地点」里填的 Token，勾选记住可少输一次）。保存后 Actions 会自动抓取并更新默认口径。</span>
+  </section>
   <section class="set-card">
     <div class="set-head"><b>心理价</b><span>低于它时高亮并提醒</span></div>
     <div class="stepper">
@@ -1974,6 +2068,35 @@ function unb64Utf8(b64) {
   for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
   return new TextDecoder().decode(bytes);
 }
+async function saveFlightModeDefault() {
+  const noteEl = document.getElementById('fm-save-note');
+  const setNote = (txt, isErr) => { if (noteEl) { noteEl.textContent = txt; noteEl.style.color = isErr ? '#D95C5C' : ''; } };
+  const repo = String((document.getElementById('gh-repo') && document.getElementById('gh-repo').value) || store.get('ghRepo', '') || inferRepoSlug()).trim();
+  const token = String((document.getElementById('gh-token') && document.getElementById('gh-token').value) || state.ghToken || '').trim();
+  const mode = effectiveFlightMode() === 'all' ? 'all' : 'direct';
+  if (!/^[\w.-]+\/[\w.-]+$/.test(repo)) { setNote('请先在下方「监控时间与地点」填好 GitHub 仓库（owner/repo）。', true); return; }
+  if (!token) { setNote('请先在下方「监控时间与地点」填好 GitHub Token，再点击保存。', true); return; }
+  const headers = {'Authorization': 'Bearer ' + token, 'Accept': 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28'};
+  setNote('正在读取远端 config.json …');
+  try {
+    const g = await fetch(`https://api.github.com/repos/${repo}/contents/config.json?ref=main`, {headers});
+    if (!g.ok) throw new Error(`读取失败 HTTP ${g.status}（请检查 Token 是否有 Contents 读写权限）`);
+    const gj = await g.json();
+    const merged = JSON.parse(unb64Utf8(gj.content));
+    merged.rules = Object.assign({}, merged.rules || {}, {flight_mode: mode});
+    setNote('正在写入 config.json …');
+    const put = await fetch(`https://api.github.com/repos/${repo}/contents/config.json`, {
+      method: 'PUT', headers: Object.assign({'Content-Type': 'application/json'}, headers),
+      body: JSON.stringify({message: `chore: set default flight_mode=${mode}`, content: b64Utf8(JSON.stringify(merged, null, 2) + '\n'), sha: gj.sha, branch: 'main'}),
+    });
+    if (!put.ok) { const tx = await put.text(); throw new Error(`写入失败 HTTP ${put.status}：${tx.slice(0, 120)}`); }
+    setNote(`已保存：云端默认行程类型 = ${mode === 'direct' ? '只看直飞' : '直飞/中转都可'}。config.json 变更会自动触发云端抓取，1–3 分钟内全端生效。`);
+    toast('已保存云端默认行程类型');
+  } catch (e) {
+    setNote('保存失败：' + e.message, true);
+  }
+}
+
 async function tlPushToGithub() {
   const repo = (document.getElementById('gh-repo').value || '').trim().replace(/^https?:\/\/github\.com\//i, '').replace(/\.git$/i, '').replace(/\/$/, '');
   const token = (document.getElementById('gh-token').value || '').trim();
@@ -2112,6 +2235,18 @@ document.addEventListener('click', e => {
     closeOverlay();
     render(!same);
     if (!same) window.scrollTo({top: 0});
+    return;
+  }
+
+  const fmBtn = e.target.closest('[data-flight-mode]');
+  if (fmBtn) {
+    state.flightMode = fmBtn.dataset.flightMode === 'all' ? 'all' : 'direct';
+    store.set('flightMode', state.flightMode);
+    render(false);
+    return;
+  }
+  if (e.target.closest('[data-save-flight-default]')) {
+    saveFlightModeDefault();
     return;
   }
 
