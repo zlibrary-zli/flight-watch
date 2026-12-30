@@ -1,5 +1,14 @@
 [
  {
+  "ts": "2026-12-30T22:21:06",
+  "route": "ZUH-SJW",
+  "source": "tongcheng",
+  "date": "2027-02-03",
+  "kind": "target",
+  "price": 1118,
+  "desc": "低于目标价 ¥1200"
+ },
+ {
   "ts": "2026-12-30T14:08:35",
   "route": "ZUH-SJW",
   "source": "tongcheng",
@@ -106,15 +115,6 @@
   "kind": "target",
   "price": 676,
   "desc": "低于目标价 ¥1000"
- },
- {
-  "ts": "2026-12-29T16:03:55",
-  "route": "ZUH-SJW",
-  "source": "ctrip",
-  "date": "2027-02-04",
-  "kind": "target",
-  "price": 1020,
-  "desc": "低于目标价 ¥1200"
  },
  {
   "ts": "2026-12-29T16:03:55",
