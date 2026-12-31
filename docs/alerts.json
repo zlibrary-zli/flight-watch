@@ -63,15 +63,6 @@
   "desc": "较上次下降 ¥272（原 ¥1484）"
  },
  {
-  "ts": "2026-12-30T09:49:16",
-  "route": "ZUH-TSN",
-  "source": "tongcheng",
-  "date": "2027-02-03",
-  "kind": "drop",
-  "price": 1121,
-  "desc": "较上次下降 ¥217（原 ¥1338）"
- },
- {
   "ts": "2026-12-30T06:16:32",
   "route": "ZUH-TNA",
   "source": "ctrip",
