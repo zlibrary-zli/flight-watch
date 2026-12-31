@@ -4,7 +4,7 @@
 免费手机版数据生成器（给 GitHub Actions 定时跑）
 - 复用 watch.py 的抓取器（同程 + 携程）
 - 生成 docs/data.json 给手机页面读取
-- 追加 docs/history.jsonl（历史价格）与 docs/alerts.json（提醒去重记录）
+- 滚动历史存 data/history.jsonl（不进 Pages 包，兼容旧 docs/history.jsonl 自动迁移），提醒存 docs/alerts.json
 - 若配置了 PUSHPLUS_TOKEN 且有触发规则，直接推送微信
 
 本地也可以直接跑：python web_fetch.py
@@ -25,6 +25,9 @@ from flight_core import config as config_tool, rules as domain_rules, notify, so
 from flight_core.airports import city_name, all_city_map  # noqa: E402
 
 DOCS = BASE_DIR / "docs"
+HISTORY_DIR = BASE_DIR / "data"
+HISTORY_PATH = HISTORY_DIR / "history.jsonl"
+LEGACY_HISTORY_PATH = DOCS / "history.jsonl"
 LOOKBACK_DAYS = 60
 TREND_POINTS = 300
 CN_TZ = timezone(timedelta(hours=8))
@@ -109,7 +112,10 @@ def _run_fetch():
         print(f"[配置] {n}")
     DOCS.mkdir(exist_ok=True)
     ts = now_cn().isoformat(timespec="seconds")
-    history = [h for h in load_jsonl(DOCS / "history.jsonl") if h.get("price", 0) > 0]
+    hist_read_path = HISTORY_PATH if HISTORY_PATH.exists() else LEGACY_HISTORY_PATH
+    active_route_keys = {domain_rules.route_key(r) for r in cfg["routes"]}
+    history = [h for h in load_jsonl(hist_read_path)
+               if h.get("price", 0) > 0 and h.get("route") in active_route_keys]
     history = _clean_direct_history(history, cfg)
     history_cut = (now_cn() - timedelta(days=180)).isoformat(timespec="seconds")
     alerts_log = json.loads((DOCS / "alerts.json").read_text(encoding="utf-8")) if (DOCS / "alerts.json").exists() else []
@@ -157,6 +163,8 @@ def _run_fetch():
     prev_routes = {}
     prev_push = {}
     prev_runs = []
+    prev_tracking = {}
+    prev_generated_at = None
     data_path = DOCS / "data.json"
     if data_path.exists():
         try:
@@ -164,6 +172,8 @@ def _run_fetch():
             prev_routes = {r["key"]: r for r in prev_data.get("routes", [])}
             prev_push = prev_data.get("push_state", {}) or {}
             prev_runs = prev_data.get("runs", []) or []
+            prev_tracking = prev_data.get("tracking", {}) or {}
+            prev_generated_at = prev_data.get("generated_at")
         except (json.JSONDecodeError, OSError):
             prev_routes = {}
 
@@ -192,6 +202,9 @@ def _run_fetch():
     out["cooldown"] = cooling
     src_stats = {"tongcheng": {"ok": 0, "fail": 0}, "ctrip": {"ok": 0, "fail": 0}}
     logged_cooldown = set()
+
+    gone_dates = dict(prev_tracking.get("gone_dates") or {})
+    out["tracking"] = {"gone_dates": gone_dates}
 
     new_history = []
     new_alerts = []
@@ -281,6 +294,16 @@ def _run_fetch():
                 if not it.get("direct", True):
                     continue  # 中转价不参与提醒
                 p = it["price"]
+                # 恢复有票：上次（或历史某轮）标记为查不到航班，这次重新有直飞报价
+                gk = f"{key}|{d}|{source}"
+                if gk in gone_dates:
+                    gone_dates.pop(gk, None)
+                    rk_key = (key, d, "restored")
+                    if rk_key not in seen_alert_keys:
+                        seen_alert_keys.add(rk_key)
+                        new_alerts.append({"ts": ts, "route": key, "source": source, "date": d,
+                                           "kind": "restored", "price": p,
+                                           "desc": f"恢复有票：重新查到航班，当前最低裸票 ¥{p}"})
                 if not baseline:
                     if domain_rules.match_target(p, below):
                         k = (key, d, "target")
@@ -288,6 +311,12 @@ def _run_fetch():
                             new_alerts.append({"ts": ts, "route": key, "source": source, "date": d,
                                                "kind": "target", "price": p,
                                                "desc": f"低于目标价 ¥{below}"})
+                    if domain_rules.match_near_target(p, below, cfg["rules"].get("near_target_pct", 0)):
+                        k = (key, d, "near_target")
+                        if emit_alert(k, p):
+                            new_alerts.append({"ts": ts, "route": key, "source": source, "date": d,
+                                               "kind": "near_target", "price": p,
+                                               "desc": f"接近心理价 ¥{below}，仅差 ¥{p - below}（临近提醒）"})
                     if domain_rules.match_drop(prev.get(d), p, cfg["rules"]):
                         k = (key, d, "drop")
                         if emit_alert(k, p):
@@ -325,6 +354,7 @@ def _run_fetch():
                         continue
                     if not (win["begin"] <= d <= win["end"]):
                         continue
+                    gone_dates[f"{key}|{d}|{source}"] = ts
                     k = (key, d, "gone")
                     if emit_alert(k, 0):
                         new_alerts.append({"ts": ts, "route": key, "source": source, "date": d,
@@ -357,6 +387,8 @@ def _run_fetch():
                     "flightno": fno, "dep": dep, "arr": arr,
                     "discount": disc, "star": star,
                     "transit": not det.get("direct", True),
+                    "inferred": bool(det.get("direct_inferred")) and not det.get("flightno"),
+                    "inferred_no_ref": bool(det.get("inferred_no_ref")) and not det.get("flightno"),
                 })
             if not offers:
                 continue
@@ -484,6 +516,17 @@ def _run_fetch():
             now_ts=time.time(), base_min=int(fp.get("backoff_base_min", 30)))
     save_json(cooldown_path, cooldown_state)
     out["cooldown"] = source_http.source_cooldown_snapshot(cooldown_state, time.time())
+    if any(v.get("ok", 0) > 0 for v in src_stats.values()):
+        out["push_state"]["last_success_ts"] = ts
+    elif not out["push_state"].get("last_success_ts"):
+        out["push_state"]["last_success_ts"] = prev_generated_at or prev_push.get("last_push") or ts
+    today_iso = now_cn().date().isoformat()
+    win_b, win_e = cfg["monitor_window"]["begin"], cfg["monitor_window"]["end"]
+    out["tracking"]["gone_dates"] = {
+        k: v for k, v in gone_dates.items()
+        if len(k.split("|")) == 3 and today_iso <= k.split("|")[1] and win_b <= k.split("|")[1] <= win_e
+    }
+
     out["health"] = {"ok": not failures, "failed": failures}
     out["runs"] = (prev_runs + [{"ts": ts, "ok": not failures, "failed": len(failures)}])[-24:]
     out["push_configured"] = bool(
@@ -500,9 +543,18 @@ def _run_fetch():
     save_json(DOCS / "data.json", out)
 
     kept_history = [h for h in history if h["ts"] >= history_cut] + new_history
-    with open(DOCS / "history.jsonl", "w", encoding="utf-8") as f:
+    HISTORY_PATH.parent.mkdir(parents=True, exist_ok=True)
+    tmp_h = HISTORY_PATH.with_name(HISTORY_PATH.name + ".tmp")
+    with open(tmp_h, "w", encoding="utf-8") as f:
         for h in kept_history:
             f.write(json.dumps(h, ensure_ascii=False) + "\n")
+    os.replace(tmp_h, HISTORY_PATH)
+    if LEGACY_HISTORY_PATH.exists() and LEGACY_HISTORY_PATH.resolve() != HISTORY_PATH.resolve():
+        try:
+            LEGACY_HISTORY_PATH.unlink()
+            print("[历史迁移] 已将历史库迁移到 data/history.jsonl，并移出 Pages 目录")
+        except OSError as e:
+            print(f"[历史迁移] 清理旧 docs/history.jsonl 失败（不影响新库写入）: {e}")
     save_json(DOCS / "alerts.json", (new_alerts[::-1] + alerts_log)[:200])
 
     print(f"数据已生成：{DOCS / 'data.json'}")
@@ -513,83 +565,177 @@ def _run_fetch():
     wecom = os.environ.get(cfg["push"].get("wecom_webhook_env", "WECOM_WEBHOOK"), "").strip()
     out["push_configured"] = bool(token or wecom)
     save_json(DOCS / "data.json", out)
+    # ---- 统一推送（单次运行最多发一条消息；普通提醒 + 失联告警 + 晨报/周报合并）----
     if token or wecom:
         now = now_cn()
+        rules = cfg["rules"] or {}
         today = now.date().isoformat()
+        site_url = (cfg.get("site_url") or "").strip()
         route_names = {r["key"]: (r.get("short") or r["label"]) for r in out["routes"]}
         quiet = cfg.get("quiet_hours") or []
         in_quiet = len(quiet) == 2 and (now.hour >= quiet[0] or now.hour < quiet[1])
-        title = text = None
-        is_digest = False
-        def esc_cell(x):
-            return str(x).replace("|", "/").replace("\n", " ")
+        brand = cfg.get("brand_name") or "飞比"
+        pstate = out["push_state"]
 
-        kind_cn = {"target": "目标价", "drop": "降价", "rise": "涨价", "low": "新低", "low_pct": "低分位", "gone": "无航班"}
-        if new_alerts or failures:
+        # 1) 失联判断：距上次成功抓到源数据超过 stale_alert_hours 小时，且距上次失联推送超过间隔
+        last_ok_s = pstate.get("last_success_ts")
+        stale_hours = float(rules.get("stale_alert_hours", 3) or 3)
+        hours_since_ok = None
+        if last_ok_s:
+            try:
+                hours_since_ok = (now - datetime.fromisoformat(last_ok_s)).total_seconds() / 3600
+            except ValueError:
+                pass
+        stale_due = bool(hours_since_ok is not None and hours_since_ok >= stale_hours)
+        if stale_due and pstate.get("last_stale_alert"):
+            try:
+                gap_h = (now - datetime.fromisoformat(pstate["last_stale_alert"])).total_seconds() / 3600
+                stale_interval = float(rules.get("stale_alert_interval_hours", 6) or 6)
+                if gap_h < stale_interval:
+                    stale_due = False
+            except ValueError:
+                pass
+
+        # 2) 晨报/周报时间判断（受免打扰时段约束）
+        daily_due, weekly_due, monday_s = domain_rules.digest_due(
+            now, bool(cfg.get("push_daily")), rules.get("daily_digest_time", ""),
+            pstate.get("last_daily"), bool(rules.get("weekly_digest", True)),
+            rules.get("weekly_digest_day", 1), rules.get("weekly_digest_time", "09:00"),
+            pstate.get("last_weekly"))
+        if in_quiet:
+            daily_due = weekly_due = False
+
+        sections = []
+        kind_cn = {"target": "目标价", "drop": "降价", "rise": "涨价", "low": "新低", "low_pct": "低分位",
+                   "gone": "无航班", "restored": "恢复有票", "near_target": "临近心理价"}
+
+        # 普通提醒段
+        has_alert_sec = bool(new_alerts or failures)
+        if has_alert_sec:
             lines = [f"**机票提醒 {now.strftime('%m-%d %H:%M')}**", "",
                      "| 类型 | 航线 | 日期 | 裸票价 | 说明 |", "|---|---|---|---|---|"]
             for a in new_alerts[:10]:
-                price_txt = f"¥{a['price']}" if a["kind"] != "gone" else "—"
-                desc = esc_cell(a["desc"])
-                lines.append(f"| {kind_cn.get(a['kind'], a['kind'])} | {esc_cell(route_names.get(a['route'], a['route']))} "
+                price_txt = "—" if a["kind"] == "gone" else f"¥{a['price']}"
+                desc = str(a["desc"]).replace("|", "/").replace("\n", " ")
+                lines.append(f"| {kind_cn.get(a['kind'], a['kind'])} | {route_names.get(a['route'], a['route'])} "
                              f"| {a['date'][5:]} | {price_txt} | {desc} |")
             for f in failures[:3]:
-                lines.append(f"| 抓取失败 | {esc_cell(route_names.get(f['route'], f['route']))} "
+                lines.append(f"| 抓取失败 | {route_names.get(f['route'], f['route'])} "
                              f"| — | — | {domain_rules.source_name(f['source'])}接口异常 |")
             if len(new_alerts) > 10:
                 lines.append(f"\n其余 {len(new_alerts) - 10} 条提醒已合并写入看板，点击查看完整列表。")
-            site_url = (cfg.get("site_url") or "").strip()
+            # 每条提醒附「直达详情」链接（| 已编码为 %7C，点开后自动弹出该航线该日详情）
+            links_added = 0
+            for a in new_alerts[:10]:
+                lnk = domain_rules.date_deep_link(site_url, a["route"], a["date"])
+                if lnk:
+                    if links_added == 0:
+                        lines.append("\n**点链接直达当天报价详情：**")
+                    lines.append(f"- [{route_names.get(a['route'], a['route'])} {a['date'][5:]} · {kind_cn.get(a['kind'], a['kind'])}]({lnk})")
+                    links_added += 1
             if site_url:
                 lines.append(f"\n[查看完整看板]({site_url})")
-            title, text = "机票提醒", "\n".join(lines)
-        elif cfg.get("push_daily") and prev_push.get("last_daily") != today and not in_quiet:
-            is_digest = True
-            win = cfg["monitor_window"]
-            brand = cfg.get("brand_name") or "飞比"
-            lines = [f"**{brand}每日摘要 {now.strftime('%m-%d %H:%M')}**", "",
-                     f"监控窗口 {win['begin'][5:]}–{win['end'][5:]}，目标裸票价 ¥{cfg['rules']['below_price']}", "",
-                     "| 航线 | 最便宜日期 | 含税总价 | 裸票价 | 历史分位 |", "|---|---|---|---|---|"]
-            for r in out["routes"]:
-                if r.get("stale") or not r.get("days"):
-                    continue
-                best = min(r["days"], key=lambda x: x["total_min"])
-                pct_s = f"{best['pct_rank']}%" if best.get("pct_rank") is not None else "样本积累中"
-                lines.append(f"| {esc_cell(route_names.get(r['key'], r['label']))} | {best['date'][5:]} {best['week']} "
-                             f"| ¥{best['total_min']} | ¥{best['min']} | {pct_s} |")
-            site_url = (cfg.get("site_url") or "").strip()
+            sections.append("\n".join(lines))
+
+        # 失联 / 抓取异常段
+        if stale_due:
+            slines = ["**⚠️ 监控健康提醒**"]
+            if hours_since_ok is not None and hours_since_ok >= stale_hours:
+                slines.append(f"已约 **{hours_since_ok:.1f} 小时** 未成功抓到最新价格（阈值 {stale_hours:g} 小时），请检查 Actions 是否被限流或接口风控。")
+            cd = out.get("cooldown") or {}
+            cd_on = [f"{domain_rules.source_name(k)} 冷却剩余约 {int(v)} 分钟" for k, v in cd.items() if v > 0]
+            if cd_on:
+                slines.append("防风控退避中：" + "、".join(cd_on))
+            if failures:
+                slines.append(f"本轮有 {len(failures)} 个航线/平台源抓取失败。")
             if site_url:
-                lines.append(f"\n[查看完整看板]({site_url})")
-            title, text = f"{brand}每日摘要", "\n".join(lines)
-        min_interval = (cfg.get("rules") or {}).get("push_min_interval_min", 0)
-        last_push_s = prev_push.get("last_push")
-        if text and not is_digest and min_interval and last_push_s:
-            try:
-                elapsed_min = (now - datetime.fromisoformat(last_push_s)).total_seconds() / 60
-                if elapsed_min < min_interval:
-                    print(f"[推送降噪] 距上次推送仅 {elapsed_min:.1f} 分钟（设定最小间隔 {min_interval} 分钟），"
-                          f"本次提醒已合并记录到看板，暂不重复推送微信")
-                    text = None
-            except ValueError:
-                pass
-        if text:
-            sent_ok = False
-            if token:
+                slines.append(f"[查看运行记录]({site_url})")
+            sections.append("\n".join(slines))
+        has_stale_sec = (len(sections) - (1 if has_alert_sec else 0)) > 0
+
+        # 晨报 / 周报段（与提醒合并成一条消息，避免连发）
+        if daily_due or weekly_due:
+            dlines = []
+            if daily_due:
+                dlines.append(f"**{brand}每日摘要 {now.strftime('%m-%d %H:%M')}**")
+            if weekly_due:
+                dlines.append(f"**{brand}每周价格周报（{monday_s[5:]} 当周）**")
+            dlines += ["", f"监控窗口 {cfg['monitor_window']['begin'][5:]}–{cfg['monitor_window']['end'][5:]}",
+                       "", "| 航线 | 最便宜日期 | 含税总价 | 裸票价 | 历史分位 |", "|---|---|---|---|---|"]
+            drows = domain_rules.digest_rows(out, site_url)
+            for dr in drows:
+                pct_s = f"{dr['pct']}%" if dr["pct"] is not None else "样本积累中"
+                target_s = f"¥{dr['total']}" if dr["total"] is not None else "—"
+                bare_s = f"¥{dr['bare']}" if dr["bare"] is not None else "—"
+                dlines.append(f"| {dr['label']} | {dr['date'][5:]} {dr['week']} | {target_s} | {bare_s} | {pct_s} |")
+            tlines = []
+            for dr in drows:
+                extras = []
+                if dr["target"]:
+                    extras.append(f"心理价 ¥{dr['target']}")
+                if dr["transit_min"] is not None:
+                    extras.append(f"中转裸票低至 ¥{dr['transit_min']}")
+                if dr["ydiff"]:
+                    extras.append(f"较昨日最低{'降' if dr['ydiff'] < 0 else '涨'} ¥{abs(dr['ydiff'])}")
+                extra_txt = ("（" + "；".join(extras) + "）") if extras else ""
+                link_txt = f" [直达详情]({dr['link']})" if dr["link"] else ""
+                tlines.append(f"- {dr['label']} 最便宜日 {dr['date'][5:]}{extra_txt}{link_txt}")
+            if tlines:
+                dlines += ["", "**分航线明细与直达：**"] + tlines
+            if site_url:
+                dlines.append(f"\n[打开看板]({site_url})")
+            sections.append("\n".join(dlines))
+
+        if sections:
+            if has_alert_sec and daily_due:
+                title = "机票提醒 · 每日摘要"
+            elif has_alert_sec:
+                title = "机票提醒"
+            elif daily_due:
+                title = f"{brand}每日摘要"
+            elif weekly_due:
+                title = f"{brand}每周价格周报"
+            else:
+                title = "⚠️ 监控健康提醒"
+            text = "\n\n".join(sections)
+
+            min_interval = rules.get("push_min_interval_min", 0)
+            last_push_s = pstate.get("last_push")
+            # 普通事件提醒受最小间隔限制；晨报/周报和失联健康告警有各自独立去重节奏，不被吞掉
+            if text and not (daily_due or weekly_due or has_stale_sec) and min_interval and last_push_s:
                 try:
-                    print("PushPlus:", watch.push_pushplus(token, title, text))
-                    sent_ok = True
-                except Exception as e:  # noqa: BLE001
-                    print("PushPlus 推送失败:", e)
-            if wecom:
-                try:
-                    print("企业微信:", notify.push_wecom(wecom, text))
-                    sent_ok = True
-                except Exception as e:  # noqa: BLE001
-                    print("企业微信推送失败:", e)
-            if sent_ok:
-                if is_digest:
-                    out["push_state"]["last_daily"] = today
-                out["push_state"]["last_push"] = ts
-                out["push_state"]["last_push_title"] = title
+                    elapsed_min = (now - datetime.fromisoformat(last_push_s)).total_seconds() / 60
+                    if elapsed_min < min_interval:
+                        print(f"[推送降噪] 距上次推送仅 {elapsed_min:.1f} 分钟（设定最小间隔 {min_interval} 分钟），"
+                              f"本次提醒已合并记录到看板，暂不重复推送微信")
+                        text = None
+                except ValueError:
+                    pass
+
+            if text:
+                sent_ok = False
+                if token:
+                    try:
+                        print("PushPlus:", watch.push_pushplus(token, title, text))
+                        sent_ok = True
+                    except Exception as e:  # noqa: BLE001
+                        print("PushPlus 推送失败:", e)
+                if wecom:
+                    try:
+                        print("企业微信:", notify.push_wecom(wecom, text))
+                        sent_ok = True
+                    except Exception as e:  # noqa: BLE001
+                        print("企业微信推送失败:", e)
+                if sent_ok:
+                    if daily_due:
+                        pstate["last_daily"] = today
+                    if weekly_due:
+                        pstate["last_weekly"] = monday_s
+                    if has_stale_sec:
+                        pstate["last_stale_alert"] = ts
+                    pstate["last_push"] = ts
+                    pstate["last_push_title"] = title
+                    save_json(DOCS / "data.json", out)
                 save_json(DOCS / "data.json", out)
 
 

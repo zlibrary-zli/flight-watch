@@ -304,6 +304,42 @@ def normalize_config(cfg, today=None):
         raise ConfigError("默认行程类型不合法", {"flight_mode": "请选择 direct（只看直飞）或 all（含中转）"})
     rules["flight_mode"] = fm
 
+    # 晨报时间：留空 "" 表示沿用旧行为（非免打扰时段第一次抓取即发），也可设 "08:00" 等 HH:MM
+    from .rules import valid_hhmm as _valid_hhmm
+    dt_s = str(rules.get("daily_digest_time", "") or "").strip()
+    if dt_s and not _valid_hhmm(dt_s):
+        raise ConfigError("晨报时间格式应为 HH:MM（如 08:00），或留空", {"daily_digest_time": "格式应为 HH:MM 或留空"})
+    rules["daily_digest_time"] = dt_s
+    rules["weekly_digest"] = bool(rules.get("weekly_digest", True))
+    try:
+        wday = int(rules.get("weekly_digest_day", 1))
+    except (TypeError, ValueError):
+        raise ConfigError("周报星期应为 1~7 的整数", {"weekly_digest_day": "1 表示周一，7 表示周日"})
+    if not (1 <= wday <= 7):
+        raise ConfigError("周报星期应在 1~7 之间（1=周一）", {"weekly_digest_day": "范围 1~7"})
+    rules["weekly_digest_day"] = wday
+    wt_s = str(rules.get("weekly_digest_time", "09:00") or "09:00").strip()
+    if not _valid_hhmm(wt_s):
+        raise ConfigError("周报时间格式应为 HH:MM（如 09:00）", {"weekly_digest_time": "格式应为 HH:MM"})
+    rules["weekly_digest_time"] = wt_s
+    try:
+        npct = float(rules.get("near_target_pct", 0.05))
+    except (TypeError, ValueError):
+        raise ConfigError("接近心理价提醒比例必须是数字", {"near_target_pct": "如 0.05 表示高于心理价 5% 以内预告，0 关闭"})
+    if not (0 <= npct <= 0.5):
+        raise ConfigError("接近心理价提醒比例应在 0~0.5 之间", {"near_target_pct": "范围 0~0.5，0 表示关闭"})
+    rules["near_target_pct"] = npct
+    for hk, hl, hd, hlo, hhi in (
+            ("stale_alert_hours", "监控失联告警小时数", 3, 1, 48),
+            ("stale_alert_interval_hours", "失联告警最小间隔小时数", 6, 1, 72)):
+        try:
+            hiv = int(rules.get(hk, hd))
+        except (TypeError, ValueError):
+            raise ConfigError(f"{hl}必须是整数", {hk: "请输入整数小时数"})
+        if not (hlo <= hiv <= hhi):
+            raise ConfigError(f"{hl}应在 {hlo}~{hhi} 之间", {hk: f"范围 {hlo}~{hhi}"})
+        rules[hk] = hiv
+
     fp = c.setdefault("fetch_policy", {})
     for fk, default, lo, hi in (("polite_min_s", 1.5, 0, 30), ("polite_max_s", 3.5, 0, 60)):
         try:

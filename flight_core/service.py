@@ -29,6 +29,13 @@ from .airports import all_city_map
 UPSTREAM_SLUG = "icecode03/flight-watch"
 
 
+def _resolve_history_file(docs_dir):
+    """优先读新位置 data/history.jsonl（不进 Pages 部署包），兼容旧的 docs/history.jsonl。"""
+    docs_dir = Path(docs_dir)
+    new_p = docs_dir.parent / "data" / "history.jsonl"
+    return new_p if new_p.exists() else (docs_dir / "history.jsonl")
+
+
 def _atomic_write_text(path: Path, text: str, backup=False):
     path.parent.mkdir(parents=True, exist_ok=True)
     if backup and path.exists():
@@ -257,7 +264,7 @@ class FlightService:
                     if isinstance(row, list) and len(row) == 2 and isinstance(row[1], (int, float)):
                         buckets.setdefault(rk, {})[str(row[0])] = int(row[1])
         else:
-            hp = self.docs_dir / "history.jsonl"
+            hp = _resolve_history_file(self.docs_dir)
             if hp.exists():
                 for line in hp.read_text(encoding="utf-8", errors="replace").splitlines():
                     try:
@@ -334,7 +341,7 @@ class FlightService:
         except Exception:  # noqa: BLE001
             cfg_meta = {}
         buckets = {}
-        hp = self.docs_dir / "history.jsonl"
+        hp = _resolve_history_file(self.docs_dir)
         if hp.exists():
             for line in hp.read_text(encoding="utf-8", errors="replace").splitlines():
                 try:
@@ -798,7 +805,7 @@ class FlightService:
         except Exception:  # noqa: BLE001
             pass
 
-        hp = self.docs_dir / "history.jsonl"
+        hp = _resolve_history_file(self.docs_dir)
         entries = []
         if hp.exists():
             for line in hp.read_text(encoding="utf-8", errors="replace").splitlines():

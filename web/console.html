@@ -957,7 +957,7 @@ function renderPlanner() {
         <table aria-label="监控航线编辑表">
           <thead><tr>
             <th>启用</th><th>出发地</th><th>目的地</th><th style="min-width:130px">自定义标签（可空）</th>
-            <th>机建燃油 ¥</th><th>接驳成本 ¥</th><th style="min-width:140px">接驳说明</th><th>操作</th>
+            <th>机建燃油 ¥</th><th>接驳成本 ¥</th><th style="min-width:140px">接驳说明</th><th>航线心理价 ¥</th><th>操作</th>
           </tr></thead>
           <tbody id="route-tbody"></tbody>
         </table>
@@ -1126,6 +1126,7 @@ function renderRouteRows() {
       <td style="width:92px"><input type="number" min="0" class="inline-input" data-ri="${i}" data-rf="surcharge" value="${esc(r.surcharge ?? 70)}" aria-label="第 ${i+1} 行机建燃油"></td>
       <td style="width:92px"><input type="number" min="0" class="inline-input" data-ri="${i}" data-rf="connect_cost" value="${esc(r.connect_cost ?? 0)}" aria-label="第 ${i+1} 行接驳成本"></td>
       <td><input type="text" class="inline-input" data-ri="${i}" data-rf="connect_note" value="${esc(r.connect_note || '')}" placeholder="如：高铁接驳 / 直飞" aria-label="第 ${i+1} 行接驳说明"></td>
+      <td style="width:108px"><input type="number" min="50" class="inline-input" data-ri="${i}" data-rf="below_price" value="${r.below_price != null ? esc(r.below_price) : ''}" placeholder="默认" aria-label="第 ${i+1} 行航线心理价" title="该航线专属目标裸票价，留空继承全局 below_price"></td>
       <td>
         <div class="row-actions">
           <button type="button" class="btn btn-sm btn-ghost" data-inv="${i}" title="添加反向航线">加返程</button>
@@ -1141,6 +1142,7 @@ function renderRouteRows() {
       if (!r) return;
       if (f === 'enabled') r.enabled = inp.checked;
       else if (f === 'surcharge' || f === 'connect_cost') r[f] = inp.value === '' ? 0 : Number(inp.value);
+      else if (f === 'below_price') { if (inp.value.trim() === '') delete r.below_price; else r.below_price = Number(inp.value); }
       else if (f === 'label') {
         if (inp.value.trim()) { r.label = inp.value.trim(); state.editedLabels.add(i); }
         else { delete r.label; state.editedLabels.delete(i); }
@@ -1233,6 +1235,57 @@ function renderRules() {
               <option value="all" ${rules.flight_mode === 'all' ? 'selected' : ''}>直飞 / 中转都可以</option>
             </select>
             <span class="field-hint">写入 config.json 并作为网页看板默认口径；浏览器手动切换会覆盖本机显示</span>
+          </div>
+          <div class="field">
+            <label for="c-push-daily">每日摘要（晨报）总开关</label>
+            <select id="c-push-daily" data-rkey="push_daily">
+              <option value="true" ${state.draft.push_daily ? 'selected' : ''}>开启（按晨报时间合并推送）</option>
+              <option value="false" ${!state.draft.push_daily ? 'selected' : ''}>关闭每日摘要</option>
+            </select>
+            <span class="field-hint">需仓库 Secrets 配置 PUSHPLUS_TOKEN / WECOM_WEBHOOK 后生效</span>
+          </div>
+          <div class="field">
+            <label for="r-ddt">晨报发送时间（HH:MM）</label>
+            <input type="text" id="r-ddt" data-rkey="daily_digest_time" value="${esc(rules.daily_digest_time ?? '08:00')}" placeholder="08:00">
+            <span class="field-hint">免打扰时段内不发；留空则恢复旧的非静默首抓即发行为</span>
+            <p class="field-error" data-error-for="daily_digest_time"></p>
+          </div>
+          <div class="field">
+            <label for="r-wd">每周价格周报</label>
+            <select id="r-wd" data-rkey="weekly_digest">
+              <option value="true" ${rules.weekly_digest !== false ? 'selected' : ''}>开启周报</option>
+              <option value="false" ${rules.weekly_digest === false ? 'selected' : ''}>关闭周报</option>
+            </select>
+            <span class="field-hint">按各航线含税总价最低日期汇总一周推荐</span>
+          </div>
+          <div class="field">
+            <label for="r-wday">周报星期几发送（1–7）</label>
+            <input type="number" min="1" max="7" id="r-wday" data-rkey="weekly_digest_day" value="${esc(rules.weekly_digest_day ?? 1)}">
+            <span class="field-hint">1 = 周一，7 = 周日</span>
+            <p class="field-error" data-error-for="weekly_digest_day"></p>
+          </div>
+          <div class="field">
+            <label for="r-wt">周报发送时间（HH:MM）</label>
+            <input type="text" id="r-wt" data-rkey="weekly_digest_time" value="${esc(rules.weekly_digest_time ?? '09:00')}" placeholder="09:00">
+            <p class="field-error" data-error-for="weekly_digest_time"></p>
+          </div>
+          <div class="field">
+            <label for="r-near">临近心理价预提醒幅度</label>
+            <input type="text" id="r-near" data-rkey="near_target_pct" value="${esc(rules.near_target_pct ?? 0.05)}">
+            <span class="field-hint">裸票略高于目标价但幅度 ≤ 此比例时预提醒（0.05 = 5%，填 0 关闭）</span>
+            <p class="field-error" data-error-for="near_target_pct"></p>
+          </div>
+          <div class="field">
+            <label for="r-stale-h">抓取失联告警阈值（小时）</label>
+            <input type="number" min="1" max="48" id="r-stale-h" data-rkey="stale_alert_hours" value="${esc(rules.stale_alert_hours ?? 3)}">
+            <span class="field-hint">超过该小时数两源均无新数据成功入库时触发健康告警</span>
+            <p class="field-error" data-error-for="stale_alert_hours"></p>
+          </div>
+          <div class="field">
+            <label for="r-stale-int">失联告警最小间隔（小时）</label>
+            <input type="number" min="1" max="72" id="r-stale-int" data-rkey="stale_alert_interval_hours" value="${esc(rules.stale_alert_interval_hours ?? 6)}">
+            <span class="field-hint">避免故障期间重复轰炸，建议 6 小时</span>
+            <p class="field-error" data-error-for="stale_alert_interval_hours"></p>
           </div>
           <div class="field">
             <label for="r-dmin">最小降价金额（元）</label>
@@ -1360,9 +1413,15 @@ function renderRules() {
       const k = inp.dataset.rkey;
       const raw = inp.value.trim();
       state.draft.rules = state.draft.rules || {};
-      if (k === 'flight_mode') {
+      if (k === 'push_daily') {
+        state.draft.push_daily = (raw === 'true');
+      } else if (k === 'flight_mode') {
         state.draft.rules[k] = raw === 'all' ? 'all' : 'direct';
-      } else if (k === 'drop_pct' || k === 'rise_pct') {
+      } else if (k === 'daily_digest_time' || k === 'weekly_digest_time') {
+        state.draft.rules[k] = raw;
+      } else if (k === 'weekly_digest') {
+        state.draft.rules[k] = (raw === 'true');
+      } else if (k === 'drop_pct' || k === 'rise_pct' || k === 'near_target_pct') {
         state.draft.rules[k] = raw === '' ? raw : Number(raw);
       } else {
         state.draft.rules[k] = raw === '' ? '' : Number(raw);
@@ -1777,7 +1836,7 @@ async function saveAll() {
       // 跳到时间与地点视图让用户看到具体哪个字段错，同时草稿不丢
       location.hash = '#planner';
       setTimeout(() => applyErrors(e), 60);
-    } else if (state.view !== 'rules' && e.fields && Object.keys(e.fields).some(k => /^(below_price|drop_|rise_|alert_percentile|push_min_interval_min|polite_|backoff_|pushplus_token|wecom_webhook)/.test(k))) {
+    } else if (state.view !== 'rules' && e.fields && Object.keys(e.fields).some(k => /^(below_price|drop_|rise_|alert_percentile|push_min_interval_min|polite_|backoff_|pushplus_token|wecom_webhook|daily_digest|weekly_digest|near_target_pct|stale_alert|push_daily)/.test(k))) {
       location.hash = '#rules';
       setTimeout(() => applyErrors(e), 60);
     }

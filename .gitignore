@@ -1,6 +1,7 @@
 __pycache__/
 *.pyc
-data/
+data/*
+!data/history.jsonl
 report.html
 report_fragment.html
 watch_v1_backup.py

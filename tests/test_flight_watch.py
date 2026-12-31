@@ -64,7 +64,11 @@ class WebFetchFlow(unittest.TestCase):
         self.addCleanup(tmp.cleanup)
         self.docs = Path(tmp.name)
         self.addCleanup(setattr, web_fetch, "DOCS", web_fetch.DOCS)
+        self.addCleanup(setattr, web_fetch, "HISTORY_PATH", web_fetch.HISTORY_PATH)
+        self.addCleanup(setattr, web_fetch, "LEGACY_HISTORY_PATH", web_fetch.LEGACY_HISTORY_PATH)
         web_fetch.DOCS = self.docs
+        web_fetch.HISTORY_PATH = self.docs / "data" / "history.jsonl"
+        web_fetch.LEGACY_HISTORY_PATH = self.docs / "history.jsonl"
 
         # 固定用测试航线，避免生产 config.json 增删航线影响断言
         real_cfg = watch.load_config(web_fetch.BASE_DIR / "config.json")

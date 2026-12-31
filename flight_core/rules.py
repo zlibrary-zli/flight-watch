@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import date, datetime, timedelta, timezone
+from urllib.parse import quote
 
 WEEK_CN = "一二三四五六日"
 SOURCE_NAMES = {"tongcheng": "同程", "ctrip": "携程"}
@@ -123,10 +124,14 @@ def classify_ctrip(window, ref_window, cfg):
     gap = cfg["rules"].get("transit_gap_pct", 0.10)
     for d, it in window.items():
         ref = ref_window.get(d)
-        if ref and ref.get("direct"):
+        has_ref = bool(ref and ref.get("direct"))
+        if has_ref:
             it["direct"] = not (it["price"] < ref["price"] * (1 - gap))
         else:
             it["direct"] = True  # 没有可核对的直飞基准，暂按直飞处理
+        # 携程接口不返回航班号与起降时刻，直飞身份是按价差推断的，供看板标「直飞待核」
+        it["direct_inferred"] = bool(it["direct"])
+        it["inferred_no_ref"] = not has_ref
 
 
 def match_target(price, below):
@@ -156,7 +161,7 @@ def ctrip_date_ms(value):
 
 
 
-REPEATABLE_DROP_KINDS = ("target", "drop", "low", "low_pct")
+REPEATABLE_DROP_KINDS = ("target", "drop", "low", "low_pct", "near_target")
 
 
 def should_emit_alert(kind, price, prev_prices, seen_this_run=False):
@@ -214,3 +219,89 @@ def build_bare_series(direct_history, window=None):
         buckets.setdefault(rk, {}).setdefault(ts, []).append(int(round(price)))
     return {rk: [[t, min(ps)] for t, ps in sorted(by_t.items())]
             for rk, by_t in buckets.items()}
+
+
+# ---------- 新增：心理价预提醒 / 晨报周报 / 推送直达链接 纯函数 ----------
+
+def valid_hhmm(s):
+    """是否为合法 HH:MM 字符串。"""
+    if not isinstance(s, str) or len(s) != 5 or s[2] != ":":
+        return False
+    try:
+        h, m = int(s[:2]), int(s[3:])
+    except ValueError:
+        return False
+    return 0 <= h <= 23 and 0 <= m <= 59
+
+
+def match_near_target(price, below, near_pct):
+    """接近心理价但尚未跌破：below < price <= below * (1 + near_pct)。near_pct<=0 时关闭。"""
+    try:
+        pct = float(near_pct or 0)
+    except (TypeError, ValueError):
+        return False
+    if not price or not below or pct <= 0:
+        return False
+    return below < price <= below * (1 + pct)
+
+
+def digest_due(now_dt, daily_enabled, daily_time, last_daily,
+               weekly_enabled, weekly_day, weekly_time, last_weekly):
+    """计算本轮是否该发晨报/周报（纯函数，不判静默时段，静默由调用方叠加）。
+
+    daily_time 为空串时按 00:00 处理（即非静默期第一次抓取即发，兼容旧 push_daily 语义）。
+    返回 (daily_due, weekly_due, monday_date_str)。
+    """
+    daily_t = daily_time if valid_hhmm(daily_time) else "00:00"
+    weekly_t = weekly_time if valid_hhmm(weekly_time) else "09:00"
+    try:
+        wday = int(weekly_day)
+    except (TypeError, ValueError):
+        wday = 1
+    today_s = now_dt.date().isoformat()
+    from datetime import timedelta as _td
+    monday_s = (now_dt - _td(days=now_dt.weekday())).date().isoformat()
+    hm = now_dt.strftime("%H:%M")
+    daily_due = bool(daily_enabled and hm >= daily_t and last_daily != today_s)
+    weekly_due = bool(weekly_enabled and 1 <= wday <= 7 and (now_dt.weekday() + 1) == wday
+                      and hm >= weekly_t and last_weekly != monday_s)
+    return daily_due, weekly_due, monday_s
+
+
+def date_deep_link(site_url, route_key, date_str):
+    """生成直达某航线某日详情弹层的链接（| 编码为 %7C，避免破坏推送 markdown 表格）。"""
+    base = (site_url or "").strip().rstrip("/")
+    if not base or not route_key or not date_str:
+        return ""
+    return f"{base}/?open={quote(f'{route_key}|{date_str}', safe='')}"
+
+
+def digest_rows(out, site_url=""):
+    """按航线汇总看板摘要行（纯函数，供晨报/周报复用）。优先直飞口径，与看板一致。"""
+    rows = []
+    for r in out.get("routes") or []:
+        days = [d for d in (r.get("days") or []) if d.get("min") is not None]
+        if r.get("stale") or not days:
+            continue
+        best = min(days, key=lambda x: (x.get("total_min") or 10**9, x.get("min") or 10**9))
+        best_date = best["date"]
+        # 直飞口径最小值：优先用直飞池 min（后端 day.min 默认已是直飞优先池）
+        bare = best.get("min")
+        total = best.get("total_min")
+        ylow = best.get("yday_low")
+        ydiff = (bare - ylow) if (ylow is not None and bare is not None) else None
+        tmin = best.get("transit_min")
+        rows.append({
+            "route": r["key"],
+            "label": r.get("short") or r.get("label") or r["key"],
+            "date": best_date,
+            "week": best.get("week") or "",
+            "bare": bare,
+            "total": total,
+            "pct": best.get("pct_rank"),
+            "transit_min": tmin if (tmin is not None and (bare is None or tmin < bare)) else None,
+            "target": r.get("below_price"),
+            "ydiff": ydiff,
+            "link": date_deep_link(site_url, r["key"], best_date),
+        })
+    return rows

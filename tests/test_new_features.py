@@ -62,7 +62,11 @@ class FetchHarness(unittest.TestCase):
         self.docs = self.tmp / "docs"
         self.docs.mkdir()
         self.addCleanup(setattr, web_fetch, "DOCS", web_fetch.DOCS)
+        self.addCleanup(setattr, web_fetch, "HISTORY_PATH", web_fetch.HISTORY_PATH)
+        self.addCleanup(setattr, web_fetch, "LEGACY_HISTORY_PATH", web_fetch.LEGACY_HISTORY_PATH)
         web_fetch.DOCS = self.docs
+        web_fetch.HISTORY_PATH = self.tmp / "data" / "history.jsonl"
+        web_fetch.LEGACY_HISTORY_PATH = self.docs / "history.jsonl"
         self.clock = [FIXED_NOW]
         self.addCleanup(setattr, web_fetch, "now_cn", web_fetch.now_cn)
         web_fetch.now_cn = lambda: self.clock[0]
