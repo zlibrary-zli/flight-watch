@@ -1,5 +1,23 @@
 [
  {
+  "ts": "2026-12-31T22:31:16",
+  "route": "ZUH-TSN",
+  "source": "tongcheng",
+  "date": "2027-02-03",
+  "kind": "near_target",
+  "price": 1013,
+  "desc": "接近心理价 ¥1000，仅差 ¥13（临近提醒）"
+ },
+ {
+  "ts": "2026-12-31T22:31:16",
+  "route": "ZUH-TSN",
+  "source": "tongcheng",
+  "date": "2027-02-02",
+  "kind": "drop",
+  "price": 1060,
+  "desc": "较上次下降 ¥160（原 ¥1220）"
+ },
+ {
   "ts": "2026-12-31T14:08:09",
   "route": "ZUH-TSN",
   "source": "ctrip",
@@ -43,15 +61,6 @@
   "kind": "target",
   "price": 860,
   "desc": "低于目标价 ¥1000"
- },
- {
-  "ts": "2026-12-31T04:53:07",
-  "route": "ZUH-TSN",
-  "source": "ctrip",
-  "date": "2027-02-04",
-  "kind": "drop",
-  "price": 1220,
-  "desc": "较上次下降 ¥365（原 ¥1585）"
  },
  {
   "ts": "2026-12-30T22:21:06",
