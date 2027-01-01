@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="fw-build" content="feibi-ui-2027-01-01">
+<meta name="fw-build" content="feibi-ui-2027-01-01-r2">
 <meta name="theme-color" content="#F2F8F7">
 <title>飞比 · 机票比价监控</title>
 <link rel="icon" href="./icons/icon.svg" type="image/svg+xml">
@@ -2807,5 +2807,24 @@ if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) {
 load();
 startAuto();
 </script>
+<style>
+/* 飞比对比度精修 r2：涨跌/持平胶囊 + 深色矩阵色阶与当日最省列 + 矩阵小字防溢出 + 深色心理价说明 */
+.chip-delta.up,.chip-delta.up .mono{background:#FEE4E2;color:#B42318}
+.chip-delta.down,.chip-delta.down .mono{background:#E3F5EC;color:#0E6B47}
+.chip-delta.flat,.chip-delta.flat .mono{background:#EEF3F2;color:#3F5E59}
+html[data-theme="dark"] .chip-delta.up,html[data-theme="dark"] .chip-delta.up .mono{background:#3A1D20;color:#FDA29B}
+html[data-theme="dark"] .chip-delta.down,html[data-theme="dark"] .chip-delta.down .mono{background:#12332B;color:#6EE7B7}
+html[data-theme="dark"] .chip-delta.flat,html[data-theme="dark"] .chip-delta.flat .mono{background:#22383B;color:#C7DDD9}
+.mx-cell .mr{max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.mx-min{color:#256465}
+html[data-theme="dark"] .mx-t0{background:#1E3D3B}
+html[data-theme="dark"] .mx-t1{background:#1B3436}
+html[data-theme="dark"] .mx-t2{background:#1A2F32}
+html[data-theme="dark"] .mx-cell.mx-t0,html[data-theme="dark"] .mx-cell.mx-t1,html[data-theme="dark"] .mx-cell.mx-t2{color:#E8F3F1}
+html[data-theme="dark"] .mx-cell.mx-t0 .mp,html[data-theme="dark"] .mx-cell.mx-t1 .mp,html[data-theme="dark"] .mx-cell.mx-t2 .mp,
+html[data-theme="dark"] .mx-cell.mx-t0 .mr,html[data-theme="dark"] .mx-cell.mx-t1 .mr,html[data-theme="dark"] .mx-cell.mx-t2 .mr{color:#B8D4CF}
+html[data-theme="dark"] .mx-min{background:#1B3436;border-color:#2A4F4D;color:#6EE7B7}
+html[data-theme="dark"] .mind-note{color:#B8D0CC}
+</style>
 </body>
 </html>
