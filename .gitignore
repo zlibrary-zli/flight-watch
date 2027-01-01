@@ -12,3 +12,5 @@ config.json.bak
 manager_error.log
 .local_settings.json
 profiles/
+# 本地内部迭代草稿不入公开仓库
+docs/specs/

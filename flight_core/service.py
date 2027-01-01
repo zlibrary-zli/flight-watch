@@ -26,7 +26,6 @@ from pathlib import Path
 from . import airports, board, config as config_tool, notify, rules as domain_rules
 from .airports import all_city_map
 
-UPSTREAM_SLUG = "icecode03/flight-watch"
 
 
 def _resolve_history_file(docs_dir):
@@ -168,8 +167,8 @@ class FlightService:
                 return ""
         origin = run_git("config", "--get", "remote.origin.url")
         branch = run_git("rev-parse", "--abbrev-ref", "HEAD") or "main"
-        is_upstream = (not origin) or (UPSTREAM_SLUG.lower() in origin.lower())
-        data = {"origin": origin, "branch": branch, "is_upstream": is_upstream}
+        origin_needs_setup = (not origin) or ("github.com" not in origin.lower())
+        data = {"origin": origin, "branch": branch, "origin_needs_setup": origin_needs_setup}
         self._git_cache = (now, data)
         return data
 
@@ -1039,9 +1038,6 @@ class FlightService:
             raise config_tool.ConfigError(
                 "仓库地址格式不正确，应形如 https://github.com/你的用户名/flight-watch.git",
                 {"remote_url": "请填写完整 GitHub 仓库地址（https://github.com/...）"})
-        if UPSTREAM_SLUG.lower() in url.lower():
-            raise config_tool.ConfigError("不能推送到原作者仓库 icecode03/flight-watch，请换成你自己新建的仓库",
-                                          {"remote_url": "这是原作者仓库，请填你自己的 GitHub 仓库地址"})
         return url
 
     def launch_git_push(self, remote_url):
@@ -1053,7 +1049,7 @@ class FlightService:
         script = f"""$Host.UI.RawUI.WindowTitle = "飞比 - 推送到你自己的 GitHub"
 Set-Location -LiteralPath '{bd}'
 Write-Host "=== 1/3 暂存项目文件（不含本地密钥 .local_secrets.json） ===" -ForegroundColor Cyan
-git add config.json watch.py web_fetch.py app.py scheduled_fetch.py flight_core web docs .github tests README.md .gitignore run_watch.bat open_report.bat push_to_github.bat "启动机票监控.bat"
+git add config.json watch.py web_fetch.py app.py scheduled_fetch.py flight_core web docs .github tests README.md DEPLOY.md CHANGELOG.md .gitignore run_watch.bat open_report.bat push_to_github.bat "启动机票监控.bat"
 git diff --cached --quiet
 if ($LASTEXITCODE -ne 0) {{
   Write-Host "=== 提交本地改动 ==="

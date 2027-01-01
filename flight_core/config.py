@@ -3,7 +3,7 @@
 
 设计目标：
 1. 用户可以用中文城市名（珠海）或三字码（ZUH）填写出发地/目的地；
-2. 修改时间窗口后自动保证 query.end_date >= monitor_window.end（原版常因漏改 end_date 而抓不到后半段）；
+2. 修改时间窗口后自动保证 query.end_date >= monitor_window.end（防止因漏改 end_date 而抓不到后半段）；
 3. 修改地点后 label（如“珠海→杭州”）自动跟随更新，不再残留旧的“杭州→玉林”；
 4. 同一套逻辑供 GUI 管理器、GitHub Actions 环境变量覆盖、命令行、单元测试使用。
 """

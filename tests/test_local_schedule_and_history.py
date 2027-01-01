@@ -57,7 +57,7 @@ class LockAndScheduleTests(unittest.TestCase):
     def test_git_push_bat_has_guard_and_complete_add_list(self):
         raw = (BASE_DIR / "push_to_github.bat").read_bytes()
         txt = raw.decode("gbk")
-        self.assertIn("icecode03", txt)
+        self.assertIn("github.com", txt)
         self.assertIn("拒绝执行", txt)
         self.assertIn("scheduled_fetch.py", txt)
         self.assertIn("push_to_github.bat", txt)

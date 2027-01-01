@@ -5,54 +5,60 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>飞比 · 机票监控控制台</title>
 <link rel="icon" type="image/svg+xml" href="/favicon.ico">
-<link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Fira+Sans:wght@400;500;600;700&family=Fira+Code:wght@400;500&display=swap">
+<!-- 字体使用本机系统字体栈，零外网字体请求，内网/弱网秒开 -->
 <style>
-:root {
-  --bg: #0F172A;
-  --bg-deep: #0B1120;
-  --card: #1B2336;
-  --card-hover: #222C42;
-  --sidebar: #111A2E;
-  --text: #F8FAFC;
-  --muted: #94A3B8;
-  --border: #334155;
-  --border-strong: #64748B;
-  --accent: #22C55E;
-  --accent-hover: #16A34A;
-  --accent-text: #0F172A;
-  --accent-soft: rgba(34,197,94,0.13);
+ :root {
+  --bg: #0F191B;
+  --bg-deep: #0B1315;
+  --card: #172629;
+  --card-hover: #1D3337;
+  --sidebar: #122023;
+  --text: #E8F3F1;
+  --muted: #A8C6C1;
+  --border: #294144;
+  --border-strong: #3D6367;
+  --accent: #2DD4BF;
+  --accent-hover: #5EEAD4;
+  --accent-ink: #5EEAD4;
+  --accent-text: #072320;
+  --accent-soft: rgba(45,212,191,0.13);
+  --accent-border: rgba(45,212,191,0.36);
+  --accent-ring: rgba(45,212,191,0.30);
   --blue: #38BDF8;
   --blue-soft: rgba(56,189,248,0.12);
-  --danger: #EF4444;
-  --danger-soft: rgba(239,68,68,0.14);
-  --warning: #F59E0B;
-  --warning-soft: rgba(245,158,11,0.14);
-  --shadow: 0 8px 24px rgba(2,6,23,0.28);
-  --radius: 12px;
-  --font: "Fira Sans","PingFang SC","Microsoft YaHei",system-ui,-apple-system,"Segoe UI",sans-serif;
-  --mono: "Fira Code",Consolas,"SFMono-Regular","Microsoft YaHei",monospace;
+  --danger: #F87171;
+  --danger-soft: rgba(248,113,113,0.14);
+  --warning: #FBBF24;
+  --warning-soft: rgba(251,191,36,0.14);
+  --shadow: 0 8px 24px rgba(0,0,0,0.28);
+  --radius: 14px;
+  --font: -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei","Noto Sans SC","Segoe UI",sans-serif;
+  --mono: ui-monospace,SFMono-Regular,Menlo,Consolas,"Microsoft YaHei",monospace;
 }
 [data-theme="light"] {
-  --bg: #F1F5F9;
-  --bg-deep: #E2E8F0;
+  --bg: #F2F8F7;
+  --bg-deep: #E5F2F0;
   --card: #FFFFFF;
-  --card-hover: #F8FAFC;
+  --card-hover: #F0FAF8;
   --sidebar: #FFFFFF;
-  --text: #0F172A;
-  --muted: #475569;
-  --border: #CBD5E1;
-  --border-strong: #64748B;
-  --accent: #16A34A;
-  --accent-hover: #15803D;
+  --text: #172E2B;
+  --muted: #536F6B;
+  --border: #D5E7E4;
+  --border-strong: #AFCFCA;
+  --accent: #2C7A7B;
+  --accent-hover: #236566;
+  --accent-ink: #236566;
   --accent-text: #FFFFFF;
-  --accent-soft: rgba(22,163,74,0.1);
-  --blue: #0284C7;
-  --blue-soft: rgba(2,132,199,0.1);
+  --accent-soft: rgba(44,122,123,0.10);
+  --accent-border: rgba(44,122,123,0.32);
+  --accent-ring: rgba(44,122,123,0.24);
+  --blue: #0369A1;
+  --blue-soft: rgba(3,105,161,0.10);
   --danger: #DC2626;
-  --danger-soft: rgba(220,38,38,0.1);
+  --danger-soft: rgba(220,38,38,0.09);
   --warning: #B45309;
-  --warning-soft: rgba(180,83,9,0.12);
-  --shadow: 0 6px 20px rgba(15,23,42,0.07);
+  --warning-soft: rgba(180,83,9,0.11);
+  --shadow: 0 6px 20px rgba(23,46,43,0.06);
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; padding: 0; background: var(--bg); color: var(--text); font-family: var(--font); font-size: 14px; line-height: 1.55; }
@@ -70,13 +76,13 @@ button { cursor: pointer; }
 .app-shell { display: grid; grid-template-columns: 232px minmax(0, 1fr); min-height: 100vh; }
 .sidebar { background: var(--sidebar); border-right: 1px solid var(--border); display: flex; flex-direction: column; position: sticky; top: 0; height: 100vh; }
 .brand { display: flex; align-items: center; gap: 10px; padding: 20px 18px 16px; border-bottom: 1px solid var(--border); }
-.brand-logo { width: 36px; height: 36px; border-radius: 10px; background: var(--accent); color: #0F172A; display: grid; place-items: center; flex: none; }
+.brand-logo { width: 36px; height: 36px; border-radius: 10px; background: var(--accent); color: var(--accent-text); display: grid; place-items: center; flex: none; }
 .brand-name { font-weight: 700; font-size: 16px; letter-spacing: .3px; }
 .brand-sub { font-size: 11px; color: var(--muted); font-family: var(--mono); }
 .nav { padding: 14px 10px; display: flex; flex-direction: column; gap: 4px; }
 .nav-item { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 9px; color: var(--muted); font-weight: 500; border: 1px solid transparent; background: transparent; text-align: left; width: 100%; transition: background-color 180ms ease, color 180ms ease; }
 .nav-item:hover { background: var(--card); color: var(--text); text-decoration: none; }
-.nav-item.active { background: var(--accent-soft); color: var(--accent); border-color: rgba(34,197,94,0.25); font-weight: 600; }
+.nav-item.active { background: var(--accent-soft); color: var(--accent); border-color: var(--accent-border); font-weight: 600; }
 .nav-item svg { width: 19px; height: 19px; flex: none; }
 .sidebar-foot { margin-top: auto; padding: 14px 16px; font-size: 12px; color: var(--muted); border-top: 1px solid var(--border); }
 
@@ -87,7 +93,7 @@ button { cursor: pointer; }
 .topbar-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .dirty-pill { font-size: 12px; color: var(--warning); background: var(--warning-soft); border: 1px solid rgba(245,158,11,0.35); padding: 3px 9px; border-radius: 999px; }
 .status-pill { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border); color: var(--muted); background: var(--card); }
-.status-pill.ok { color: var(--accent); border-color: rgba(34,197,94,0.35); background: var(--accent-soft); }
+.status-pill.ok { color: var(--accent); border-color: var(--accent-border); background: var(--accent-soft); }
 .status-pill.err { color: var(--danger); border-color: rgba(239,68,68,0.35); background: var(--danger-soft); }
 .status-pill.run { color: var(--blue); border-color: rgba(56,189,248,0.35); background: var(--blue-soft); }
 .dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; display: inline-block; }
@@ -115,8 +121,8 @@ button { cursor: pointer; }
 .btn:hover:not(:disabled) { background: var(--card-hover); border-color: var(--border-strong); text-decoration: none; }
 .btn:disabled { opacity: .5; cursor: not-allowed; }
 .btn-primary { background: var(--accent); border-color: var(--accent); color: var(--accent-text); font-weight: 600; }
-.btn-primary:hover:not(:disabled) { background: var(--accent-hover); border-color: var(--accent-hover); color: #FFFFFF; }
-[data-theme="dark"] .btn-primary:hover:not(:disabled) { color: #0F172A; }
+.btn-primary:hover:not(:disabled) { background: var(--accent-hover); border-color: var(--accent-hover); color: var(--accent-text); }
+[data-theme="dark"] .btn-primary:hover:not(:disabled) { color: var(--accent-text); }
 .btn-danger { background: var(--danger-soft); border-color: rgba(239,68,68,0.4); color: var(--danger); }
 .btn-sm { padding: 5px 9px; font-size: 12.5px; }
 .btn-ghost { background: transparent; }
@@ -144,7 +150,7 @@ input[type="date"] { font-family: var(--mono); color-scheme: dark; }
 .alert-err svg { color: var(--danger); }
 .alert-warn { background: var(--warning-soft); border-color: rgba(245,158,11,0.4); color: var(--text); }
 .alert-warn svg { color: var(--warning); }
-.alert-ok { background: var(--accent-soft); border-color: rgba(34,197,94,0.35); }
+.alert-ok { background: var(--accent-soft); border-color: var(--accent-border); }
 .alert-ok svg { color: var(--accent); }
 
 .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 10px; }
@@ -174,7 +180,7 @@ td .inline-input { min-height: 32px; padding: 4px 8px; font-size: 13px; }
 .terminal-line .t { color: #64748B; margin-right: 10px; }
 
 .badge { display: inline-block; font-size: 11.5px; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--border); color: var(--muted); }
-.badge-ok { color: var(--accent); border-color: rgba(34,197,94,0.35); background: var(--accent-soft); }
+.badge-ok { color: var(--accent); border-color: var(--accent-border); background: var(--accent-soft); }
 .switch-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 
 @media (max-width: 1080px) {
@@ -213,7 +219,19 @@ dialog.profile-dlg { background: var(--card); color: var(--text); border: 1px so
 dialog.profile-dlg::backdrop { background: rgba(15, 23, 42, 0.72); }
 .seg-wrap { display: inline-flex; background: rgba(148,163,184,0.12); border-radius: 8px; padding: 2px; gap: 2px; }
 .seg-btn { border: 0; background: transparent; color: var(--muted); padding: 5px 10px; border-radius: 6px; cursor: pointer; font-size: 12.5px; }
-.seg-btn.on { background: var(--accent); color: #0F172A; font-weight: 600; }
+.seg-btn.on { background: var(--accent); color: var(--accent-text); font-weight: 600; }
+
+/* 飞比品牌精修层 */
+.nav-item.active, .status-pill.ok, .badge-ok, .alert-ok { color: var(--accent-ink); }
+.btn, .seg-btn, .nav-item, .chip { touch-action: manipulation; }
+table td, .mono { font-variant-numeric: tabular-nums; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; box-shadow: 0 0 0 4px var(--accent-ring); }
+@media (hover: hover) { .btn-primary:hover:not(:disabled) { box-shadow: 0 4px 14px rgba(44,122,123,.20); } }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+}
+
+.skip-link { background: var(--accent) !important; color: var(--accent-text) !important; }
 </style>
 </head>
 <body>
@@ -327,7 +345,7 @@ const state = {
   secrets: { pushplus_set: false, pushplus_mask: '', wecom_set: false },
   local: { auto_enabled: false, auto_interval_min: 30 },
   board: { exists: false },
-  git: { origin: '', branch: 'main', is_upstream: true },
+  git: { origin: '', branch: 'main', origin_needs_setup: true },
   fetch: { running: false },
   lastLogSeq: 0,
   autoScrollLog: true,
@@ -731,7 +749,7 @@ function renderMatrixBox() {
   const bgFor = t => {
     const ratio = (t - minT) / span;  // 0 = 最便宜
     const alpha = (0.30 - 0.24 * ratio).toFixed(3);
-    return state.theme === 'dark' ? `background:rgba(34,197,94,${alpha})` : `background:rgba(22,163,74,${(0.36 - 0.28 * ratio).toFixed(3)})`;
+    return state.theme === 'dark' ? `background:rgba(45,212,191,${alpha})` : `background:rgba(44,122,123,${(0.34 - 0.26 * ratio).toFixed(3)})`;
   };
   let html = '';
   if (m.stale) html += `<p class="field-hint" style="margin-top:0">提示：部分航线快照日期早于当前窗口（旧数据），建议点「先抓取最新往返票价」刷新。</p>`;
@@ -1328,7 +1346,7 @@ function renderRules() {
         <div class="card-head">
           <div>
             <h2 class="card-title">${icon('dashboard')} 品牌与推送落地链接</h2>
-            <p class="card-desc">品牌名会出现在网页看板标题、推送标题和摘要里，替换原作者写死的「飞比」。</p>
+            <p class="card-desc">品牌名会出现在网页看板标题、推送标题和摘要里，自定义你的专属品牌名称。</p>
           </div>
         </div>
         <div class="field" style="margin-bottom:12px">
@@ -1588,10 +1606,10 @@ function renderOps() {
         <div class="card-head">
           <div>
             <h2 class="card-title">${icon('swap')} GitHub Pages 同步推送</h2>
-            <p class="card-desc">把本地改动推到你自己的 GitHub 仓库，触发 Actions 更新线上看板。已内置原作者仓库防误推保护。</p>
+            <p class="card-desc">把本地改动推到你自己的 GitHub 仓库，触发 Actions 更新线上看板。推送前会自动校验 GitHub 仓库地址格式。</p>
           </div>
         </div>
-        ${g.is_upstream ? `<div class="alert alert-warn" style="margin-bottom:12px">${icon('warning')}<div>当前仓库 origin 是 <span class="mono">${esc(g.origin || '未设置')}</span>，直接 push 会被拒绝或误推。请在下面填你自己的仓库地址。</div></div>` : `<div class="muted" style="margin-bottom:10px;font-size:12.5px">当前 origin：<span class="mono">${esc(g.origin)}</span>（分支 ${esc(g.branch)}）</div>`}
+        ${g.origin_needs_setup ? `<div class="alert alert-warn" style="margin-bottom:12px">${icon('warning')}<div>当前仓库 origin 为 <span class="mono">${esc(g.origin || '未设置')}</span>，尚未指向你的 GitHub 仓库。请在下面确认填写你的仓库地址。</div></div>` : `<div class="muted" style="margin-bottom:10px;font-size:12.5px">当前 origin：<span class="mono">${esc(g.origin)}</span>（分支 ${esc(g.branch)}）</div>`}
         <div class="field" style="margin-bottom:12px">
           <label for="remote-url">你自己的 GitHub 仓库地址</label>
           <input type="text" id="remote-url" placeholder="https://github.com/你的用户名/flight-watch.git">

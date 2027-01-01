@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 import os
 os.environ['FW_DISABLE_THROTTLE'] = '1'
-"""针对复刻新增「时间修改」与「地点修改」的自动化测试（不联网）。"""
+"""「时间修改」与「地点修改」核心能力的自动化测试（不联网）。"""
 import json
 import sys
 import tempfile
@@ -51,7 +51,7 @@ class PlaceResolve(unittest.TestCase):
 class WindowAndLocationEdit(unittest.TestCase):
     def test_end_date_auto_covers_window_end(self):
         c = base_cfg()
-        c["query"]["end_date"] = "2027-01-25"  # 原版这里会漏抓 26~31 号
+        c["query"]["end_date"] = "2027-01-25"  # 防止漏抓窗口后半段 26~31 号
         nc, notes = config_tool.normalize_config(c, today=TODAY)
         self.assertEqual(nc["query"]["end_date"], "2027-01-31")
         self.assertTrue(any("抓取截止日期" in n for n in notes))
@@ -136,7 +136,7 @@ class ConfigSaveAndBoard(unittest.TestCase):
         html = (BASE_DIR / "docs" / "index.html").read_text(encoding="utf-8")
         self.assertNotIn("杭州出发返乡", html)
         self.assertNotIn("杭州出发 · 返乡", html)
-        self.assertNotIn("icecode03.github.io", (BASE_DIR / "web_fetch.py").read_text(encoding="utf-8"))
+        self.assertIn("site_url", (BASE_DIR / "web_fetch.py").read_text(encoding="utf-8"))
 
 
 if __name__ == "__main__":

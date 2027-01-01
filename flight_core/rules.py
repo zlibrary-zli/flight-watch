@@ -167,7 +167,7 @@ REPEATABLE_DROP_KINDS = ("target", "drop", "low", "low_pct", "near_target")
 def should_emit_alert(kind, price, prev_prices, seen_this_run=False):
     """提醒去重口径：同轮同一 (航线,日期,类型) 只发一次；跨轮同价不重复。
 
-    原版一旦 (route,date,kind) 提醒过就永不重发，会把后来降得更低的票漏掉。
+    旧式永久去重一旦 (route,date,kind) 提醒过就永不重发，会漏掉后来降得更低的票。
     改进：降价类只在跌破「历史已提醒最低价」时再发；rise 只在突破「历史已提醒最高价」时再发；
     gone 等事件类同航线同日期仍只发一次。prev_prices 为该键历史已提醒价格列表。
     """
