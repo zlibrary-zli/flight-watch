@@ -1,13 +1,13 @@
 {
-  "name": "飞比 · 珠海出发比价",
-  "short_name": "飞比",
-  "description": "珠海→北京 / 天津 / 济南 / 石家庄 机票价格监控与比价",
+  "name": "票价雷达 · ZLI Radar",
+  "short_name": "票价雷达",
+  "description": "票价雷达 ZLI Radar — 双源机票比价、裸票价长期波动与心理价提醒看板",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#F2F8F7",
-  "theme_color": "#F2F8F7",
+  "background_color": "#EEF4F4",
+  "theme_color": "#0E2A2D",
   "lang": "zh-CN",
   "icons": [
     {

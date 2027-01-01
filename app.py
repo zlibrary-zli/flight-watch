@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""飞比 · 机票监控控制台启动入口（纯标准库，无 Tkinter 依赖，任意 Python 3.10+ 可跑）。
+"""票价雷达 · 机票监控控制台启动入口（纯标准库，无 Tkinter 依赖，任意 Python 3.10+ 可跑）。
 
 双击「启动机票监控.bat」或直接运行：
     python app.py                # 启动本机服务并打开独立应用窗口（优先 Edge/Chrome --app 模式）
@@ -57,11 +57,11 @@ def open_app_window(url):
 
 
 
-APP_TAG = "feibi-flight-watch"
+APP_TAG = "zli-radar"
 
 
 def find_running_instance(host="127.0.0.1", start_port=8765, span=10, timeout=0.4):
-    """探测本机候选端口上是否已有飞比控制台在运行；有则返回端口号，否则返回 None。
+    """探测本机候选端口上是否已有票价雷达控制台在运行；有则返回端口号，否则返回 None。
 
     通过轻量接口 /api/ping 校验身份，避免把其他占用 8765 端口的软件误认为本服务。
     """
@@ -79,7 +79,7 @@ def find_running_instance(host="127.0.0.1", start_port=8765, span=10, timeout=0.
 
 
 def main(argv=None):
-    ap = argparse.ArgumentParser(description="飞比 · 机票价格监控控制台")
+    ap = argparse.ArgumentParser(description="票价雷达 · 机票价格监控控制台")
     ap.add_argument("--host", default="127.0.0.1", help="默认仅本机 127.0.0.1")
     ap.add_argument("--port", type=int, default=8765, help="默认端口 8765，被占用时自动尝试后续端口")
     ap.add_argument("--no-browser", action="store_true", help="启动后不自动打开窗口")
@@ -89,7 +89,7 @@ def main(argv=None):
     if existing_port:
         url = f"http://{args.host}:{existing_port}/"
         print("=" * 60)
-        print(f"  ✈ 检测到飞比控制台已在运行（端口 {existing_port}），直接复用，不再重复起后台进程")
+        print(f"  [票价雷达] 检测到票价雷达控制台已在运行（端口 {existing_port}），直接复用，不再重复起后台进程")
         print(f"  本机地址：{url}")
         print("=" * 60, flush=True)
         if not args.no_browser:
@@ -109,7 +109,7 @@ def main(argv=None):
 
     url = f"http://{args.host}:{server.server_port}/"
     print("=" * 60)
-    print("  ✈ 飞比 · 机票价格监控控制台已启动（无需 Tkinter）")
+    print("  [票价雷达] 票价雷达 · 机票价格监控控制台已启动（无需 Tkinter）")
     print(f"  本机地址：{url}")
     print("  关闭本窗口或按 Ctrl+C 即可停止服务")
     print("=" * 60, flush=True)

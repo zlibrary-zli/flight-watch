@@ -2,13 +2,13 @@
 setlocal EnableExtensions
 chcp 936 >nul
 cd /d "%~dp0"
-title 飞比 - 推送到你自己的 GitHub 仓库
+title 票价雷达 - 推送到你自己的 GitHub 仓库
 
 echo.
-echo === 飞比 · 推送到你自己的 GitHub ===
+echo === 票价雷达 · 推送到你自己的 GitHub ===
 echo.
 echo 请先在 https://github.com/new 新建一个空公开仓库（不要勾选初始化 README）。
-echo 下方输入仓库地址，例如 https://github.com/你的用户名/flight-watch.git
+echo 下方输入仓库地址，例如 https://github.com/你的用户名/zli-radar.git
 echo.
 
 set /p REPO_URL=GitHub 仓库地址:
@@ -24,7 +24,7 @@ if errorlevel 1 goto no_git
 
 git add config.json watch.py web_fetch.py app.py scheduled_fetch.py flight_core web docs .github tests README.md DEPLOY.md CHANGELOG.md .gitignore run_watch.bat open_report.bat push_to_github.bat "启动机票监控.bat"
 git diff --cached --quiet
-if errorlevel 1 git commit -m "chore: update flight-watch config and core"
+if errorlevel 1 git commit -m "chore: update zli-radar config and core"
 
 git remote remove origin >nul 2>nul
 git remote add origin "%REPO_URL%"

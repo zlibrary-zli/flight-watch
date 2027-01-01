@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""flight-watch 的自动化测试（只用标准库）。
+"""票价雷达的自动化测试（只用标准库）。
 
 跑法：python -m unittest discover -s tests -v
 不联网、不写仓库里的真实数据，全部在临时目录里跑。

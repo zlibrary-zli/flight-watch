@@ -73,7 +73,7 @@ class UpstreamBorrowTests(unittest.TestCase):
     def test_find_running_instance_reuses_matching_server(self):
         class H(BaseHTTPRequestHandler):
             def do_GET(self):
-                body = json.dumps({"ok": True, "app": "feibi-flight-watch"}).encode()
+                body = json.dumps({"ok": True, "app": "zli-radar"}).encode()
                 self.send_response(200)
                 self.send_header("Content-Type", "application/json")
                 self.send_header("Content-Length", str(len(body)))

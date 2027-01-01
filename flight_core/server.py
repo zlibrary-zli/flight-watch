@@ -40,7 +40,7 @@ class _Server(ThreadingHTTPServer):
 
 
 class _Handler(BaseHTTPRequestHandler):
-    server_version = "FeibiFlightWatch/2.0"
+    server_version = "ZliRadar/2.1"
 
     @property
     def service(self):
@@ -90,7 +90,7 @@ class _Handler(BaseHTTPRequestHandler):
             parsed = urlparse(self.path)
             path = parsed.path
             if path == "/api/ping":
-                self._json(200, {"ok": True, "app": "feibi-flight-watch"})
+                self._json(200, {"ok": True, "app": "zli-radar"})
                 return
             if path in ("/", "/index.html"):
                 self._file(self.service.console_html_path)

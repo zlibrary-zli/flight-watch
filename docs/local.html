@@ -3,8 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#F2F8F7">
-<title>飞比 · 机票比价监控</title>
+<meta name="fw-build" content="zli-radar-ui-2027-01-01">
+<meta name="theme-color" content="#0E2A2D">
+<title>票价雷达 · ZLI Radar</title>
 <link rel="icon" href="./icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="./icons/icon-192.png">
 <link rel="manifest" href="./manifest.webmanifest">
@@ -15,7 +16,7 @@
   --mint:#5BCFC5; --mint-soft:#DCF3F0; --mint-tint:#F0FAF8; --mint-bar:#D8E9E5;
   --best-row:#EEF9F6; --mint-t0:#CDEFE8; --mint-t1:#E7F4F1; --mint-t2:#F3F7F6;
   --teal:#2C7A7B;
-  --ink:#172E2B; --ink-2:#5F7A76; --ink-3:#8FA6A2; --ink-4:#9AB3AF;
+  --ink:#172E2B; --ink-2:#536F6B; --ink-3:#567570; --ink-4:#567570;
   --ok:#27946B; --ok-bg:#E3F5EC; --bad:#D95C5C; --bad-bg:#FBEAEA; --amber:#E8A33D;
   --line:#E0ECEA; --shadow:0 2px 10px rgba(91,207,197,.14); --shadow-lg:0 4px 16px rgba(91,207,197,.18);
   --sans:-apple-system,BlinkMacSystemFont,"PingFang SC","Noto Sans SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
@@ -224,6 +225,26 @@ a{text-decoration:none;color:inherit}
 .chart-card,.range-card{padding:16px}
 .chart-card > * + *{margin-top:12px}
 .chart-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.bf-card{padding:16px}
+.bf-card > * + *{margin-top:10px}
+.bf-title{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap}
+.bf-title h3{margin:0;font-size:14px;font-weight:700}
+.bf-title p{margin:3px 0 0;font-size:11px;color:var(--ink-3)}
+.bf-pills{display:flex;gap:6px;flex-wrap:wrap}
+.bf-pill{border:1px solid var(--line);background:var(--card);color:var(--ink-2);border-radius:999px;padding:4px 10px;font-size:11px;font-weight:600;cursor:pointer}
+.bf-pill.on{background:var(--mint);border-color:var(--mint);color:#fff}
+.bf-kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.bf-kpi{background:var(--mint-bar);border-radius:10px;padding:8px 10px;display:flex;flex-direction:column;gap:2px}
+.bf-kpi span{font-size:10px;color:var(--ink-3)}
+.bf-kpi b{font-size:15px;color:var(--teal);font-variant-numeric:tabular-nums}
+.fm-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 14px;background:var(--card);border:1px solid var(--line);border-radius:14px}
+.fm-bar.compact{padding:0;background:transparent;border:none}
+.fm-lbl{font-size:12px;font-weight:700;color:var(--ink-2);white-space:nowrap}
+.fm-seg{display:inline-flex;background:#EDF5F3;border-radius:999px;padding:3px;gap:2px}
+.fm-opt{border:none;background:transparent;color:var(--ink-3);border-radius:999px;padding:6px 13px;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap;transition:all .15s}
+.fm-opt.on{background:var(--mint);color:#fff;box-shadow:0 1px 4px rgba(44,122,123,.2)}
+.fm-tip{font-size:11px;color:var(--ink-3)}
+@media(max-width:640px){.bf-kpis{grid-template-columns:repeat(2,1fr)}.bf-kpi b{font-size:14px}}
 .chart-head b{font-size:13px;font-weight:700}
 .legend{display:flex;align-items:center;gap:6px;font-size:10px;color:var(--bad);white-space:nowrap}
 .axis{display:flex;justify-content:space-between;font-size:10px;color:var(--ink-4)}
@@ -470,6 +491,137 @@ button.mx-h.on{color:var(--teal);font-weight:700}
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{transition:none !important;animation:none !important}
 }
+
+html[data-theme="dark"]{
+  --bg:#0F191B;--card:#172629;--mint:#2DD4BF;--mint-soft:#244B46;--mint-tint:#1B3532;--mint-bar:#24514B;
+  --best-row:#1D3835;--teal:#2DD4BF;--ink:#E8F3F1;--ink-2:#B8D0CC;--ink-3:#8BA9A4;--ink-4:#8BA9A4;
+  --ok:#34D399;--ok-bg:#16382C;--bad:#F87171;--bad-bg:#3B2024;--amber:#FBBF24;--line:#294144;
+  --shadow:0 4px 16px rgba(0,0,0,.28);--shadow-lg:0 18px 50px rgba(0,0,0,.5);color-scheme:dark;
+}
+html[data-theme="dark"] body{background:var(--bg);color:var(--ink)}
+html[data-theme="dark"] .topbar{border-bottom-color:var(--line)}
+html[data-theme="dark"] input,html[data-theme="dark"] select,html[data-theme="dark"] textarea{background:var(--card);color:var(--ink);border-color:var(--line)}
+html[data-theme="dark"] .banner{background:#2B2618;border-color:#4A3E22;color:#F3D28B}
+html[data-theme="dark"] .banner.bad{background:#341C20;border-color:#5B2A31;color:#FCA5A5}
+html[data-theme="dark"] .mx-cell.na,html[data-theme="dark"] .stag{background:var(--mint-tint)}
+.tag.unver{background:rgba(148,163,184,.16);color:var(--ink-2);border-color:transparent;font-weight:500;margin-left:4px}
+.tw-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 12px;background:var(--card);border:1px solid var(--line);border-radius:12px;font-size:12px}
+.tw-lbl{color:var(--ink-2);font-weight:600}
+.tw-chips{display:flex;gap:6px;flex-wrap:wrap}
+.tw-chip{border:1px solid var(--line);border-radius:999px;padding:4px 10px;font-size:11.5px;color:var(--ink-2);background:var(--card);cursor:pointer}
+.tw-chip.on{background:var(--teal);color:#0B1F1E;border-color:var(--teal);font-weight:600}
+.tw-custom{display:inline-flex;align-items:center;gap:4px;font-size:11px;color:var(--ink-2)}
+.tw-custom input{width:90px;padding:2px 4px;border-radius:6px;border:1px solid var(--line);font-size:11.5px;background:var(--bg);color:var(--ink)}
+.tw-tip{font-size:11px;color:var(--ink-3);flex-basis:100%}
+.tw-btn{margin-left:0;border:1px solid var(--line);border-radius:999px;padding:3px 9px;font-size:11.5px;color:var(--ink-2);background:var(--card);cursor:pointer}
+.tgt-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);font-size:12.5px}
+.tgt-row:last-child{border-bottom:none}
+.tgt-row .lbl{flex:1;color:var(--ink-2)}
+.tgt-row input{width:110px;padding:6px 8px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:13px}
+html[data-theme="dark"] [role="tablist"]{background:var(--card);border-color:var(--line)}
+
+/* ====== 票价雷达品牌精修层（对比度 AA / SVG 图标 / 触屏热区 / 暗色配对） ====== */
+:root{
+  --chip-on-bg:#2C7A7B; --chip-on-fg:#FFFFFF; --chip-on-line:#2C7A7B;
+  --seg-active-fg:#FFFFFF;
+  --mint-fg:#256465; --tag-bg:#EDF5F3; --tag-fg:#4E6D68;
+  --seg-track:#EDF5F3; --tabbar-bg:rgba(242,248,247,.92); --scrim:rgba(23,46,43,.32);
+  --hover-bg:#F0FAF8; --focus-ring:rgba(44,122,123,.28);
+  --t-fast:140ms ease; --t-base:200ms cubic-bezier(.22,.61,.36,1);
+}
+html[data-theme="dark"]{
+  --chip-on-bg:#2DD4BF; --chip-on-fg:#072320; --chip-on-line:#2DD4BF;
+  --seg-active-fg:#072320;
+  --mint-fg:#2DD4BF; --tag-bg:#1E3538; --tag-fg:#B8D0CC;
+  --seg-track:#102022; --tabbar-bg:rgba(15,25,27,.92); --scrim:rgba(0,0,0,.58);
+  --hover-bg:#1D3337; --focus-ring:rgba(45,212,191,.30);
+}
+.card{border:1px solid var(--line);transition:border-color var(--t-base),box-shadow var(--t-base)}
+.seg{background:var(--card)}
+.seg-ind{background:var(--teal)}
+.tab.active,.seg button[aria-selected="true"]{color:var(--seg-active-fg);font-weight:700}
+.tab span{font-size:11.5px}
+.fm-seg{background:var(--seg-track);border:1px solid var(--line)}
+.fm-opt{display:inline-flex;align-items:center;justify-content:center;gap:5px;padding:6px 14px;min-height:32px;touch-action:manipulation;transition:background-color var(--t-base),color var(--t-base),box-shadow var(--t-base)}
+.fm-opt.on{background:var(--chip-on-bg);color:var(--chip-on-fg);box-shadow:0 1px 4px rgba(44,122,123,.22)}
+.fm-opt svg,.tw-btn svg,.tw-lbl svg{width:14px;height:14px;flex:none}
+.fm-tip{font-size:12px;color:var(--ink-3);line-height:1.5}
+.tw-bar{gap:10px;padding:9px 14px;border-radius:14px}
+.tw-lbl{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;font-size:12.5px}
+.tw-chips{gap:7px;align-items:center}
+.tw-chip{display:inline-flex;align-items:center;justify-content:center;min-height:32px;padding:5px 12px;font-size:12px;line-height:1.35;white-space:nowrap;touch-action:manipulation;transition:background-color var(--t-base),border-color var(--t-base),color var(--t-base)}
+.tw-chip.on{background:var(--chip-on-bg);color:var(--chip-on-fg);border-color:var(--chip-on-line);font-weight:600}
+.tw-btn{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:32px;padding:5px 12px;font-size:12px;line-height:1.35;white-space:nowrap;touch-action:manipulation;transition:background-color var(--t-base),border-color var(--t-base),color var(--t-base)}
+.th-ico{display:inline-flex;align-items:center;justify-content:center;flex:none}
+.th-ico svg{display:block}
+.tb-btn .th-ico svg{width:17px;height:17px}
+.tw-custom{font-size:12px}
+.tw-custom input{min-height:32px;padding:3px 6px;font-size:12px}
+.tw-tip{font-size:12px;line-height:1.5;color:var(--ink-3)}
+.tag{font-size:11px;line-height:1.35;padding:2px 8px;background:var(--tag-bg);color:var(--tag-fg);border-color:transparent;white-space:nowrap}
+.tag.mint{background:var(--mint-soft);color:var(--mint-fg)}
+.btnwide{background:var(--mint-soft);color:var(--mint-fg);min-height:34px}
+.btnwide.ghost{background:var(--card)}
+.topbar{border-bottom-color:var(--line)}
+.tabbar{background:var(--tabbar-bg)}
+.mx-cell.na{background:var(--mint-tint);color:var(--ink-3)}
+.kpi .s{font-size:12px}
+#view-detail.active{background:var(--scrim)}
+.mv,.kpi .v,.hero-price,.mx-cell{font-variant-numeric:tabular-nums}
+button:disabled{cursor:not-allowed;opacity:.55}
+:focus-visible{outline:2px solid var(--teal);outline-offset:2px;box-shadow:0 0 0 4px var(--focus-ring)}
+@media (hover:hover){
+  .tw-chip:not(.on):hover{background:var(--hover-bg);border-color:var(--teal)}
+  .tw-btn:hover{background:var(--hover-bg);border-color:var(--teal)}
+  .fm-opt:not(.on):hover{color:var(--ink)}
+}
+@media (pointer:coarse){
+  .tw-chip,.tw-btn{min-height:40px;padding:8px 14px;font-size:13px}
+  .fm-opt{min-height:40px;padding:8px 15px}
+  .tw-chip svg,.tw-btn svg,.fm-opt svg{width:16px;height:16px}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+}
+
+/* ====== 高亮格与状态徽章对比度收尾（全部 >= 4.5:1 AA） ====== */
+.mx-cell.best{background:var(--mint);color:#0B2B28}
+html[data-theme="dark"] .mx-cell.best{background:var(--mint);color:#072320}
+.mx-cell.win{background:#2C7A7B;color:#FFFFFF}
+.mx-cell .mp{font-size:10px;opacity:1}
+.mx-cell .mr{font-size:10px;opacity:1}
+.mx-cell.best .mp,.mx-cell.best .mr{opacity:.9}
+.mx-cell.best .stag,.mx-cell.win .stag{background:rgba(255,255,255,.94);color:#1F5756}
+html[data-theme="dark"] .mx-cell.best .stag,html[data-theme="dark"] .mx-cell.win .stag{background:#0F2E2B;color:#A7F3D0}
+.stag{font-size:11px}
+.stag.low,.stag.hit{background:var(--mint-soft);color:var(--mint-fg)}
+.stag.up{background:#FEE2E2;color:#B91C1C}
+.stag.down{background:#DCFCE7;color:#15803D}
+.stag.deal{background:#FEF3C7;color:#92400E}
+.stag.warn{background:#FFEDD5;color:#9A3412}
+html[data-theme="dark"] .stag.low,html[data-theme="dark"] .stag.hit{background:#1B3532;color:#5EEAD4}
+html[data-theme="dark"] .stag.up{background:#3B2024;color:#FCA5A5}
+html[data-theme="dark"] .stag.down{background:#16382C;color:#86EFAC}
+html[data-theme="dark"] .stag.deal{background:#3A2E14;color:#FCD34D}
+html[data-theme="dark"] .stag.warn{background:#3A2418;color:#FDBA74}
+.bf-pill{font-size:12px;padding:5px 12px;touch-action:manipulation}
+.bf-pill.on{background:var(--chip-on-bg);border-color:var(--chip-on-line);color:var(--chip-on-fg)}
+.mind-chip{background:var(--chip-on-bg);color:var(--chip-on-fg)}
+.bf-kpi span{font-size:11px;color:#4C6864}
+.bf-kpi b{color:var(--ink)}
+html[data-theme="dark"] .bf-kpi{background:var(--mint-tint)}
+html[data-theme="dark"] .bf-kpi span{color:var(--ink-3)}
+.update-chip{color:var(--mint-fg)}
+.tb-badge{background:#C43C3C}
+
+.chip-count,.pill.sort{color:var(--mint-fg)}
+.badge-best{background:var(--chip-on-bg);color:var(--chip-on-fg)}
+
+.alert .body span{color:var(--ink-2)}
+.alert .bell,.alert .chev{color:var(--teal)}
+
+.pill.active{background:var(--chip-on-bg);color:var(--chip-on-fg)}
+.tab{color:var(--ink-2)}
 </style>
 </head>
 <body>
@@ -488,12 +640,12 @@ button.mx-h.on{color:var(--teal);font-weight:700}
 <!-- 桌面端（宽屏） -->
 <div id="desktop">
   <header class="topbar">
-    <div class="l"><span class="logo"><svg viewBox="0 0 64 64" width="100%" height="100%" aria-hidden="true"><rect width="64" height="64" rx="18" fill="#5BCFC5"/><path d="M53 11L11 24L29 33Z" fill="#fff"/><path d="M53 11L29 33L30 53Z" fill="#CDEFE9"/></svg></span><span id="dbrand">飞比 · 机票票价监控</span></div>
+    <div class="l"><span class="logo"><svg viewBox="0 0 64 64" width="100%" height="100%" aria-hidden="true"><rect width="64" height="64" rx="15" fill="#0F3D3E"/><circle cx="32" cy="32" r="21" fill="none" stroke="#5EEAD4" stroke-opacity=".55" stroke-width="2"/><circle cx="32" cy="32" r="13" fill="none" stroke="#5EEAD4" stroke-opacity=".35" stroke-width="1.6"/><path d="M32 9v46M9 32h46" stroke="#5EEAD4" stroke-opacity=".28" stroke-width="1.6"/><path d="M32 32L49 15A24 24 0 0 0 32 8Z" fill="#2DD4BF" fill-opacity=".2"/><path d="M32 32L49 15" stroke="#5EEAD4" stroke-width="3" stroke-linecap="round"/><circle cx="43" cy="22" r="3.4" fill="#FBBF24"/><circle cx="23" cy="42" r="2.4" fill="#5EEAD4"/><circle cx="32" cy="32" r="3" fill="#E6FFFA"/></svg></span><span id="dbrand">票价雷达 · ZLI Radar</span><span class="brand-en desk-en">ZLI RADAR</span></div>
     <div class="r">
       <span id="dwin"></span>
       <span class="update-chip"><span class="dot"></span><span id="dup"></span></span>
       <button class="tb-btn" type="button" data-alerts aria-label="消息提醒"><svg viewBox="0 0 20 20" fill="none"><path d="M10 3.2a4.6 4.6 0 0 1 4.6 4.6c0 2.8.7 3.7 1.6 4.6H3.8c.9-.9 1.6-1.8 1.6-4.6A4.6 4.6 0 0 1 10 3.2z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M8.2 15.2a1.9 1.9 0 0 0 3.6 0" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><i class="tb-badge" id="bellBadge" hidden></i></button>
-      <button class="tb-btn" type="button" data-settings aria-label="设置与说明"><svg viewBox="0 0 20 20" fill="none"><circle cx="10" cy="10" r="2.8" stroke="currentColor" stroke-width="1.6"/><path d="M10 2.8v1.6M10 15.6v1.6M2.8 10h1.6M15.6 10h1.6M5 5l1.1 1.1M13.9 13.9L15 15M15 5l-1.1 1.1M6.1 13.9L5 15" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>
+      <button class="tb-btn" type="button" data-toggle-theme aria-label="切换夜间模式" title="切换夜间模式"><span class="th-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg></span></button><button class="tb-btn" type="button" data-settings aria-label="设置与说明"><svg viewBox="0 0 20 20" fill="none"><circle cx="10" cy="10" r="2.8" stroke="currentColor" stroke-width="1.6"/><path d="M10 2.8v1.6M10 15.6v1.6M2.8 10h1.6M15.6 10h1.6M5 5l1.1 1.1M13.9 13.9L15 15M15 5l-1.1 1.1M6.1 13.9L5 15" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>
       <button class="tb-btn" type="button" data-refresh aria-label="刷新数据"><svg viewBox="0 0 20 20" fill="none"><path d="M16 10a6 6 0 1 1-1.8-4.2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path d="M16 4v3.4h-3.4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
     </div>
   </header>
@@ -508,13 +660,13 @@ button.mx-h.on{color:var(--teal);font-weight:700}
 <section id="view-detail" aria-modal="true" role="dialog"></section>
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-<script>window.__INLINE_DATA__ = {"generated_at": "2026-12-29T17:33:01", "brand": "飞比", "site_url": "https://zlibrary-zli.github.io/flight-watch/", "window": {"begin": "2027-02-02", "end": "2027-02-04"}, "cities": {"PEK": "北京", "PKX": "北京", "TSN": "天津", "SJW": "石家庄", "HDG": "邯郸", "TVS": "唐山", "BPE": "秦皇岛", "ZQZ": "张家口", "CDE": "承德", "TYN": "太原", "DAT": "大同", "YCU": "运城", "CIH": "长治", "LFQ": "临汾", "LLV": "吕梁", "WUT": "忻州", "HET": "呼和浩特", "BAV": "包头", "DSN": "鄂尔多斯", "HLD": "呼伦贝尔", "NZH": "满洲里", "CIF": "赤峰", "TGO": "通辽", "HLH": "乌兰浩特", "XIL": "锡林浩特", "WUA": "乌海", "RLK": "巴彦淖尔", "SHE": "沈阳", "DLC": "大连", "CGQ": "长春", "HRB": "哈尔滨", "YNJ": "延吉", "MDG": "牡丹江", "JMU": "佳木斯", "NDG": "齐齐哈尔", "DQA": "大庆", "JXA": "鸡西", "HEK": "黑河", "OHE": "漠河", "DDG": "丹东", "JNZ": "锦州", "NBS": "白山", "HGH": "杭州", "NGB": "宁波", "WNZ": "温州", "YIW": "义乌", "HSN": "舟山", "HYN": "台州", "JUZ": "衢州", "SHA": "上海", "PVG": "上海", "NKG": "南京", "WUX": "无锡", "CZX": "常州", "NTG": "南通", "XUZ": "徐州", "YTY": "扬州", "YNZ": "盐城", "HIA": "淮安", "LYG": "连云港", "HFE": "合肥", "TXN": "黄山", "FUG": "阜阳", "AQG": "安庆", "WHA": "芜湖", "BFU": "蚌埠", "KHN": "南昌", "KOW": "赣州", "JIU": "九江", "JDZ": "景德镇", "JGS": "吉安", "SQD": "上饶", "FOC": "福州", "XMN": "厦门", "JJN": "泉州", "WUS": "武夷山", "LCX": "龙岩", "TNA": "济南", "TAO": "青岛", "YNT": "烟台", "WEH": "威海", "LYI": "临沂", "RIZ": "日照", "WEF": "潍坊", "DOY": "东营", "JNG": "济宁", "CGO": "郑州", "LYA": "洛阳", "NNY": "南阳", "XYN": "信阳", "WUH": "武汉", "YIH": "宜昌", "XFN": "襄阳", "WDS": "十堰", "ENH": "恩施", "SHS": "荆州", "CSX": "长沙", "DYG": "张家界", "CGD": "常德", "HJJ": "怀化", "LLF": "永州", "HNY": "衡阳", "CAN": "广州", "SZX": "深圳", "ZUH": "珠海", "SWA": "揭阳", "FUO": "佛山", "HUZ": "惠州", "ZHA": "湛江", "MXZ": "梅州", "NNG": "南宁", "KWL": "桂林", "BHY": "北海", "LZH": "柳州", "WUZ": "梧州", "YLX": "玉林", "AEB": "百色", "HCJ": "河池", "HAK": "海口", "SYX": "三亚", "BAR": "琼海", "CKG": "重庆", "WXN": "万州", "JIQ": "黔江", "CTU": "成都", "TFU": "成都", "MIG": "绵阳", "NAO": "南充", "YBP": "宜宾", "LZO": "泸州", "DAX": "达州", "GYS": "广元", "PZI": "攀枝花", "JZH": "九寨沟", "KGT": "康定", "XIC": "西昌", "KWE": "贵阳", "ZYI": "遵义", "WMT": "遵义", "AVA": "安顺", "BFJ": "毕节", "TEN": "铜仁", "ACX": "兴义", "KJH": "凯里", "LPZ": "六盘水", "KMG": "昆明", "LJG": "丽江", "DLU": "大理", "JHG": "西双版纳", "LUM": "芒市", "TCZ": "腾冲", "BSD": "保山", "SYM": "普洱", "LNJ": "临沧", "WNH": "文山", "DIG": "香格里拉", "LXA": "拉萨", "LZY": "林芝", "RKZ": "日喀则", "BPX": "昌都", "XIY": "西安", "ENY": "延安", "UYN": "榆林", "HZG": "汉中", "AKA": "安康", "LHW": "兰州", "DNH": "敦煌", "JGN": "嘉峪关", "YZY": "张掖", "IQN": "庆阳", "XNN": "西宁", "GOQ": "格尔木", "YUS": "玉树", "INC": "银川", "ZHY": "中卫", "URC": "乌鲁木齐", "KHG": "喀什", "YIN": "伊宁", "KRL": "库尔勒", "AKU": "阿克苏", "HTN": "和田", "TLQ": "吐鲁番", "KRY": "克拉玛依", "AAT": "阿勒泰", "HMI": "哈密", "KCA": "库车", "HKG": "香港", "MFM": "澳门", "TPE": "台北", "TSA": "台北", "KHH": "高雄"}, "config_template": {"brand_name": "飞比", "site_url": "https://zlibrary-zli.github.io/flight-watch/", "routes": [{"label": "珠海→北京", "from": "ZUH", "to": "PEK", "sources": ["tongcheng", "ctrip"], "surcharge": 200, "single_flight": false, "enabled": true}, {"label": "珠海→天津", "from": "ZUH", "to": "TSN", "sources": ["tongcheng", "ctrip"], "surcharge": 200, "single_flight": false, "enabled": true, "connect_cost": 0}, {"label": "珠海→济南", "from": "ZUH", "to": "TNA", "sources": ["tongcheng", "ctrip"], "surcharge": 200, "single_flight": false, "enabled": true}, {"label": "珠海→石家庄", "from": "ZUH", "to": "SJW", "sources": ["tongcheng", "ctrip"], "surcharge": 200, "single_flight": false, "enabled": true, "below_price": 1200}], "query": {"end_date": "2027-02-04"}, "monitor_window": {"begin": "2027-02-02", "end": "2027-02-04"}, "rules": {"below_price": 1000, "drop_pct": 0.1, "drop_min": 30, "rise_pct": 0.15, "rise_min": 50, "lookback_days": 60, "transit_gap_pct": 0.1, "transit_deal_pct": 0.25, "max_direct_minutes": 360, "low_min_cover_days": 7, "fee_as_of": "2026-12-23", "alert_percentile": 20, "push_min_interval_min": 0}, "push": {"wecom_webhook_env": "WECOM_WEBHOOK", "pushplus_env": "PUSHPLUS_TOKEN"}, "push_daily": false, "quiet_hours": [23, 7], "db_path": "data/prices.db", "fetch_policy": {"polite_min_s": 1.5, "polite_max_s": 3.5, "backoff_base_min": 30}, "transfer_templates": [{"from_airport": "ZUH", "label": "珠海金湾机场（本地出发）", "cost": 0, "note": "珠海本地出发，公交/打车自理"}, {"from_airport": "CAN", "label": "广州白云机场（城际大巴）", "cost": 100, "note": "珠海至白云机场大巴约¥100，车程2.5~3小时"}, {"from_airport": "SZX", "label": "深圳宝安机场（城际大巴/船）", "cost": 80, "note": "珠海/周边至深圳机场接驳约¥80，预留2小时以上"}, {"from_airport": "MFM", "label": "澳门国际机场（港珠澳大桥）", "cost": 130, "note": "港珠澳大桥金巴+口岸接驳约¥130，注意证件有效期"}, {"from_airport": "HKG", "label": "香港国际机场（跨境船/巴士）", "cost": 200, "note": "跨境快船或直通巴士约¥200，预留过关时间"}]}, "below_price": 1000, "lookback_days": 60, "low_min_cover_days": 7, "fee_as_of": "2026-12-23", "routes": [{"key": "ZUH-PEK", "label": "珠海→北京", "from": "ZUH", "to": "PEK", "from_name": "珠海", "to_name": "北京", "tag": "", "note": "", "connect_cost": 0, "surcharge": 200, "single_flight": false, "below_price": 1000, "stale": false, "days": [{"date": "2027-02-02", "week": "周二", "offers": [{"source": "tongcheng", "name": "同程", "price": 771, "total": 971, "flightno": "MU6412", "dep": "22:00", "arr": "01:00", "discount": "3.2折", "star": "", "transit": false, "diff": 0, "best": true}], "min": 771, "total_min": 971, "min_sources": ["同程"], "suspect": false, "has_transit": false, "transit_min": null, "transit_deal": false, "summary": "窗口最低 ¥771（02-02 周二 · 同程），总价约 ¥971", "trend": [{"t": "12-29 14:41", "p": 877}, {"t": "12-29 15:24", "p": 877}, {"t": "12-29 15:29", "p": 877}, {"t": "12-29 16:03", "p": 877}, {"t": "12-29 16:33", "p": 877}, {"t": "12-29 17:03", "p": 779}, {"t": "12-29 17:33", "p": 771}], "low60": 771, "high60": 877, "cover_days": 1, "yday": null, "yday_low": null, "week_low": 771, "pct_rank": 0, "hist_low": 771, "diff_low": 0}, {"date": "2027-02-03", "week": "周三", "offers": [{"source": "tongcheng", "name": "同程", "price": 990, "total": 1190, "flightno": "KN5386", "dep": "14:10", "arr": "17:15", "discount": "4.5折", "star": "", "transit": false, "diff": 0, "best": true}], "min": 990, "total_min": 1190, "min_sources": ["同程"], "suspect": false, "has_transit": false, "transit_min": null, "transit_deal": false, "summary": "窗口最低 ¥990（02-03 周三 · 同程），总价约 ¥1190", "trend": [{"t": "12-29 14:41", "p": 890}, {"t": "12-29 15:24", "p": 990}, {"t": "12-29 15:29", "p": 990}, {"t": "12-29 16:03", "p": 990}, {"t": "12-29 16:33", "p": 990}, {"t": "12-29 17:03", "p": 990}, {"t": "12-29 17:33", "p": 990}], "low60": 890, "high60": 990, "cover_days": 1, "yday": null, "yday_low": null, "week_low": 890, "pct_rank": 14, "hist_low": 890, "diff_low": 100}, {"date": "2027-02-04", "week": "周四", "offers": [{"source": "tongcheng", "name": "同程", "price": 676, "total": 876, "flightno": "MU6412", "dep": "22:00", "arr": "01:00", "discount": "2.8折", "star": "", "transit": false, "diff": 0, "best": true}], "min": 676, "total_min": 876, "min_sources": ["同程"], "suspect": false, "has_transit": false, "transit_min": null, "transit_deal": false, "summary": "窗口最低 ¥676（02-04 周四 · 同程），总价约 ¥876", "trend": [{"t": "12-29 14:41", "p": 779}, {"t": "12-29 15:24", "p": 779}, {"t": "12-29 15:29", "p": 779}, {"t": "12-29 16:03", "p": 779}, {"t": "12-29 16:33", "p": 676}, {"t": "12-29 17:03", "p": 676}, {"t": "12-29 17:33", "p": 676}], "low60": 676, "high60": 779, "cover_days": 1, "yday": null, "yday_low": null, "week_low": 676, "pct_rank": 0, "hist_low": 676, "diff_low": 0}], "pct_min": 0, "short": "北京"}, {"key": "ZUH-TSN", "label": "珠海→天津", "from": "ZUH", "to": "TSN", "from_name": "珠海", "to_name": "天津", "tag": "", "note": "", "connect_cost": 0, "surcharge": 200, "single_flight": false, "below_price": 1000, "stale": false, "days": [{"date": "2027-02-02", "week": "周二", "offers": [{"source": "tongcheng", "name": "同程", "price": 1484, "total": 1684, "flightno": "QW6048", "dep": "16:40", "arr": "19:45", "discount": "6.8折", "star": "", "transit": false, "diff": 0, "best": true}, {"source": "ctrip", "name": "携程", "price": 960, "total": 1160, "flightno": "", "dep": "", "arr": "", "discount": "", "star": "", "transit": true, "diff": -524, "best": false}], "min": 1484, "total_min": 1684, "min_sources": ["同程"], "suspect": true, "has_transit": true, "transit_min": 960, "transit_deal": true, "summary": "窗口最低 ¥1484（02-02 周二 · 同程），总价约 ¥1684", "trend": [{"t": "12-29 14:41", "p": 1484}, {"t": "12-29 15:24", "p": 1484}, {"t": "12-29 15:29", "p": 1484}, {"t": "12-29 16:03", "p": 1484}, {"t": "12-29 16:33", "p": 1484}, {"t": "12-29 17:03", "p": 1484}, {"t": "12-29 17:33", "p": 1484}], "low60": 1484, "high60": 1484, "cover_days": 1, "yday": null, "yday_low": null, "week_low": 1484, "pct_rank": 0, "hist_low": 1484, "diff_low": 0}, {"date": "2027-02-03", "week": "周三", "offers": [{"source": "tongcheng", "name": "同程", "price": 1338, "total": 1538, "flightno": "DZ6309", "dep": "13:10", "arr": "18:00", "discount": "6.1折", "star": "", "transit": false, "diff": 0, "best": true}, {"source": "ctrip", "name": "携程", "price": 700, "total": 900, "flightno": "", "dep": "", "arr": "", "discount": "", "star": "", "transit": true, "diff": -638, "best": false}], "min": 1338, "total_min": 1538, "min_sources": ["同程"], "suspect": true, "has_transit": true, "transit_min": 700, "transit_deal": true, "summary": "窗口最低 ¥1338（02-03 周三 · 同程），总价约 ¥1538", "trend": [{"t": "12-29 14:41", "p": 1338}, {"t": "12-29 15:24", "p": 1338}, {"t": "12-29 15:29", "p": 1338}, {"t": "12-29 16:03", "p": 1338}, {"t": "12-29 16:33", "p": 1338}, {"t": "12-29 17:03", "p": 1338}, {"t": "12-29 17:33", "p": 1338}], "low60": 1338, "high60": 1338, "cover_days": 1, "yday": null, "yday_low": null, "week_low": 1338, "pct_rank": 0, "hist_low": 1338, "diff_low": 0}, {"date": "2027-02-04", "week": "周四", "offers": [{"source": "tongcheng", "name": "同程", "price": 1574, "total": 1774, "flightno": "CA2890", "dep": "20:30", "arr": "23:40", "discount": "7.9折", "star": "", "transit": false, "diff": 0, "best": true}, {"source": "ctrip", "name": "携程", "price": 960, "total": 1160, "flightno": "", "dep": "", "arr": "", "discount": "", "star": "", "transit": true, "diff": -614, "best": false}], "min": 1574, "total_min": 1774, "min_sources": ["同程"], "suspect": true, "has_transit": true, "transit_min": 960, "transit_deal": true, "summary": "窗口最低 ¥1574（02-04 周四 · 同程），总价约 ¥1774", "trend": [{"t": "12-29 14:41", "p": 1567}, {"t": "12-29 15:24", "p": 1590}, {"t": "12-29 15:29", "p": 1590}, {"t": "12-29 16:03", "p": 1590}, {"t": "12-29 16:33", "p": 1590}, {"t": "12-29 17:03", "p": 1590}, {"t": "12-29 17:33", "p": 1574}], "low60": 1567, "high60": 1590, "cover_days": 1, "yday": null, "yday_low": null, "week_low": 1567, "pct_rank": 14, "hist_low": 1567, "diff_low": 7}], "pct_min": 0, "short": "天津"}, {"key": "ZUH-TNA", "label": "珠海→济南", "from": "ZUH", "to": "TNA", "from_name": "珠海", "to_name": "济南", "tag": "", "note": "", "connect_cost": 0, "surcharge": 200, "single_flight": false, "below_price": 1000, "stale": false, "days": [{"date": "2027-02-02", "week": "周二", "offers": [{"source": "tongcheng", "name": "同程", "price": 1500, "total": 1700, "flightno": "SC1180", "dep": "08:30", "arr": "12:45", "discount": "7.6折", "star": "", "transit": false, "diff": 0, "best": true}, {"source": "ctrip", "name": "携程", "price": 1500, "total": 1700, "flightno": "", "dep": "", "arr": "", "discount": "", "star": "", "transit": false, "diff": 0, "best": true}], "min": 1500, "total_min": 1700, "min_sources": ["同程", "携程"], "suspect": false, "has_transit": false, "transit_min": null, "transit_deal": false, "summary": "窗口最低 ¥1500（02-02 周二 · 同程/携程），总价约 ¥1700", "trend": [{"t": "12-29 14:41", "p": 1500}, {"t": "12-29 15:24", "p": 1500}, {"t": "12-29 15:29", "p": 1500}, {"t": "12-29 16:03", "p": 1500}, {"t": "12-29 16:33", "p": 1500}, {"t": "12-29 17:03", "p": 1500}, {"t": "12-29 17:33", "p": 1500}], "low60": 1500, "high60": 1500, "cover_days": 1, "yday": null, "yday_low": null, "week_low": 1500, "pct_rank": 0, "hist_low": 1500, "diff_low": 0}, {"date": "2027-02-03", "week": "周三", "offers": [{"source": "tongcheng", "name": "同程", "price": 1700, "total": 1900, "flightno": "SC1196", "dep": "07:30", "arr": "10:10", "discount": "8.6折", "star": "", "transit": false, "diff": 0, "best": true}, {"source": "ctrip", "name": "携程", "price": 1180, "total": 1380, "flightno": "", "dep": "", "arr": "", "discount": "", "star": "", "transit": true, "diff": -520, "best": false}], "min": 1700, "total_min": 1900, "min_sources": ["同程"], "suspect": false, "has_transit": true, "transit_min": 1180, "transit_deal": true, "summary": "窗口最低 ¥1700（02-03 周三 · 同程），总价约 ¥1900", "trend": [{"t": "12-29 14:41", "p": 1700}, {"t": "12-29 15:24", "p": 1700}, {"t": "12-29 15:29", "p": 1700}, {"t": "12-29 16:03", "p": 1700}, {"t": "12-29 16:33", "p": 1700}, {"t": "12-29 17:03", "p": 1700}, {"t": "12-29 17:33", "p": 1700}], "low60": 1700, "high60": 1700, "cover_days": 1, "yday": null, "yday_low": null, "week_low": 1700, "pct_rank": 0, "hist_low": 1700, "diff_low": 0}, {"date": "2027-02-04", "week": "周四", "offers": [{"source": "tongcheng", "name": "同程", "price": 1500, "total": 1700, "flightno": "SC1180", "dep": "08:30", "arr": "12:45", "discount": "7.6折", "star": "", "transit": false, "diff": 0, "best": true}, {"source": "ctrip", "name": "携程", "price": 1098, "total": 1298, "flightno": "", "dep": "", "arr": "", "discount": "", "star": "", "transit": true, "diff": -402, "best": false}], "min": 1500, "total_min": 1700, "min_sources": ["同程"], "suspect": false, "has_transit": true, "transit_min": 1098, "transit_deal": true, "summary": "窗口最低 ¥1500（02-04 周四 · 同程），总价约 ¥1700", "trend": [{"t": "12-29 14:41", "p": 1500}, {"t": "12-29 15:24", "p": 1380}, {"t": "12-29 15:29", "p": 1500}, {"t": "12-29 16:03", "p": 1500}, {"t": "12-29 16:33", "p": 1500}, {"t": "12-29 17:03", "p": 1500}, {"t": "12-29 17:33", "p": 1500}], "low60": 1380, "high60": 1500, "cover_days": 1, "yday": null, "yday_low": null, "week_low": 1380, "pct_rank": 14, "hist_low": 1380, "diff_low": 120}], "pct_min": 0, "short": "济南"}, {"key": "ZUH-SJW", "label": "珠海→石家庄", "from": "ZUH", "to": "SJW", "from_name": "珠海", "to_name": "石家庄", "tag": "", "note": "", "connect_cost": 0, "surcharge": 200, "single_flight": false, "below_price": 1200, "stale": false, "days": [{"date": "2027-02-02", "week": "周二", "offers": [{"source": "tongcheng", "name": "同程", "price": 1421, "total": 1621, "flightno": "NS3260", "dep": "21:15", "arr": "23:55", "discount": "6.5折", "star": "", "transit": false, "diff": 141, "best": false}, {"source": "ctrip", "name": "携程", "price": 1280, "total": 1480, "flightno": "", "dep": "", "arr": "", "discount": "", "star": "", "transit": false, "diff": 0, "best": true}], "min": 1280, "total_min": 1480, "min_sources": ["携程"], "suspect": false, "has_transit": false, "transit_min": null, "transit_deal": false, "summary": "窗口最低 ¥1280（02-02 周二 · 携程），总价约 ¥1480", "trend": [{"t": "12-29 15:24", "p": 1280}, {"t": "12-29 15:29", "p": 1280}, {"t": "12-29 16:03", "p": 1280}, {"t": "12-29 16:33", "p": 1280}, {"t": "12-29 17:03", "p": 1280}, {"t": "12-29 17:33", "p": 1280}], "low60": 1280, "high60": 1280, "cover_days": 1, "yday": null, "yday_low": null, "week_low": 1280, "pct_rank": 0, "hist_low": 1280, "diff_low": 0}, {"date": "2027-02-03", "week": "周三", "offers": [{"source": "tongcheng", "name": "同程", "price": 1180, "total": 1380, "flightno": "9C6184", "dep": "22:50", "arr": "01:55", "discount": "5.9折", "star": "", "transit": false, "diff": 60, "best": false}, {"source": "ctrip", "name": "携程", "price": 1120, "total": 1320, "flightno": "", "dep": "", "arr": "", "discount": "", "star": "", "transit": false, "diff": 0, "best": true}], "min": 1120, "total_min": 1320, "min_sources": ["携程"], "suspect": false, "has_transit": false, "transit_min": null, "transit_deal": false, "summary": "窗口最低 ¥1120（02-03 周三 · 携程），总价约 ¥1320", "trend": [{"t": "12-29 15:24", "p": 1120}, {"t": "12-29 15:29", "p": 1120}, {"t": "12-29 16:03", "p": 1120}, {"t": "12-29 16:33", "p": 1120}, {"t": "12-29 17:03", "p": 1120}, {"t": "12-29 17:33", "p": 1120}], "low60": 1120, "high60": 1120, "cover_days": 1, "yday": null, "yday_low": null, "week_low": 1120, "pct_rank": 0, "hist_low": 1120, "diff_low": 0}, {"date": "2027-02-04", "week": "周四", "offers": [{"source": "tongcheng", "name": "同程", "price": 1080, "total": 1280, "flightno": "9C6184", "dep": "22:50", "arr": "01:55", "discount": "5.4折", "star": "", "transit": false, "diff": 60, "best": false}, {"source": "ctrip", "name": "携程", "price": 1020, "total": 1220, "flightno": "", "dep": "", "arr": "", "discount": "", "star": "", "transit": false, "diff": 0, "best": true}], "min": 1020, "total_min": 1220, "min_sources": ["携程"], "suspect": false, "has_transit": false, "transit_min": null, "transit_deal": false, "summary": "窗口最低 ¥1020（02-04 周四 · 携程），总价约 ¥1220", "trend": [{"t": "12-29 15:24", "p": 1020}, {"t": "12-29 15:29", "p": 1020}, {"t": "12-29 16:03", "p": 1020}, {"t": "12-29 16:33", "p": 1020}, {"t": "12-29 17:03", "p": 1020}, {"t": "12-29 17:33", "p": 1020}], "low60": 1020, "high60": 1020, "cover_days": 1, "yday": null, "yday_low": null, "week_low": 1020, "pct_rank": 0, "hist_low": 1020, "diff_low": 0}], "pct_min": 0, "short": "石家庄"}], "alerts": [{"ts": "2026-12-29T17:33:01", "route": "ZUH-PEK", "source": "tongcheng", "date": "2027-02-02", "kind": "target", "price": 771, "desc": "低于目标价 ¥1000"}, {"ts": "2026-12-29T17:03:02", "route": "ZUH-PEK", "source": "tongcheng", "date": "2027-02-02", "kind": "drop", "price": 779, "desc": "较上次下降 ¥98（原 ¥877）"}, {"ts": "2026-12-29T17:03:02", "route": "ZUH-PEK", "source": "tongcheng", "date": "2027-02-02", "kind": "target", "price": 779, "desc": "低于目标价 ¥1000"}, {"ts": "2026-12-29T16:33:01", "route": "ZUH-PEK", "source": "tongcheng", "date": "2027-02-04", "kind": "drop", "price": 676, "desc": "较上次下降 ¥103（原 ¥779）"}, {"ts": "2026-12-29T16:33:01", "route": "ZUH-PEK", "source": "tongcheng", "date": "2027-02-04", "kind": "target", "price": 676, "desc": "低于目标价 ¥1000"}, {"ts": "2026-12-29T16:03:55", "route": "ZUH-SJW", "source": "ctrip", "date": "2027-02-04", "kind": "target", "price": 1020, "desc": "低于目标价 ¥1200"}, {"ts": "2026-12-29T16:03:55", "route": "ZUH-SJW", "source": "ctrip", "date": "2027-02-03", "kind": "target", "price": 1120, "desc": "低于目标价 ¥1200"}, {"ts": "2026-12-29T14:41:09", "route": "ZUH-PEK", "source": "tongcheng", "date": "2027-02-03", "kind": "target", "price": 890, "desc": "低于目标价 ¥1000"}, {"ts": "2026-12-29T14:36:57", "route": "HGH-YLX", "source": "ctrip", "date": "2027-01-28", "kind": "gone", "price": 0, "desc": "该日期已查不到航班（可能售罄或调整）"}, {"ts": "2026-12-29T14:36:57", "route": "HGH-YLX", "source": "ctrip", "date": "2027-01-26", "kind": "low_pct", "price": 1100, "desc": "进入历史低分位（分位 0%，越低越便宜）"}, {"ts": "2026-12-29T14:36:57", "route": "HGH-YLX", "source": "tongcheng", "date": "2027-01-28", "kind": "low_pct", "price": 1099, "desc": "进入历史低分位（分位 0%，越低越便宜）"}, {"ts": "2026-12-29T14:36:57", "route": "HGH-YLX", "source": "tongcheng", "date": "2027-01-23", "kind": "low_pct", "price": 929, "desc": "进入历史低分位（分位 0%，越低越便宜）"}, {"ts": "2026-12-29T11:20:18", "route": "HGH-NNG", "source": "ctrip", "date": "2027-01-30", "kind": "gone", "price": 0, "desc": "该日期已查不到航班（可能售罄或调整）"}, {"ts": "2026-12-29T09:50:16", "route": "HGH-HAK", "source": "ctrip", "date": "2027-01-26", "kind": "drop", "price": 1300, "desc": "较上次下降 ¥225（原 ¥1525）"}, {"ts": "2026-12-29T09:20:15", "route": "HGH-HAK", "source": "ctrip", "date": "2027-01-26", "kind": "rise", "price": 1525, "desc": "较上次上涨 ¥225（原 ¥1300）"}, {"ts": "2026-12-28T22:50:20", "route": "HGH-HAK", "source": "ctrip", "date": "2027-01-25", "kind": "drop", "price": 1100, "desc": "较上次下降 ¥160（原 ¥1260）"}, {"ts": "2026-12-28T19:50:19", "route": "HGH-HAK", "source": "tongcheng", "date": "2027-01-26", "kind": "low", "price": 1288, "desc": "近段历史新低"}, {"ts": "2026-12-28T19:20:19", "route": "HGH-ZHA", "source": "tongcheng", "date": "2027-01-25", "kind": "rise", "price": 970, "desc": "较上次上涨 ¥153（原 ¥817）"}, {"ts": "2026-12-28T17:50:17", "route": "HGH-ZHA", "source": "tongcheng", "date": "2027-01-31", "kind": "low", "price": 1544, "desc": "近段历史新低"}, {"ts": "2026-12-24T18:20:15", "route": "HGH-HAK", "source": "ctrip", "date": "2027-01-28", "kind": "gone", "price": 0, "desc": "该日期已查不到航班（可能售罄或调整）"}, {"ts": "2026-12-24T18:20:15", "route": "HGH-NNG", "source": "ctrip", "date": "2027-01-24", "kind": "gone", "price": 0, "desc": "该日期已查不到航班（可能售罄或调整）"}, {"ts": "2026-12-24T13:20:16", "route": "HGH-HAK", "source": "ctrip", "date": "2027-01-27", "kind": "gone", "price": 0, "desc": "该日期已查不到航班（可能售罄或调整）"}, {"ts": "2026-12-24T11:20:15", "route": "HGH-NNG", "source": "ctrip", "date": "2027-01-31", "kind": "gone", "price": 0, "desc": "该日期已查不到航班（可能售罄或调整）"}, {"ts": "2026-12-24T03:50:18", "route": "HGH-HAK", "source": "ctrip", "date": "2027-01-31", "kind": "drop", "price": 1500, "desc": "较上次下降 ¥236（原 ¥1736）"}, {"ts": "2026-12-24T00:20:32", "route": "HGH-HAK", "source": "ctrip", "date": "2027-01-30", "kind": "drop", "price": 1470, "desc": "较上次下降 ¥177（原 ¥1647）"}, {"ts": "2026-12-23T13:20:23", "route": "HGH-ZHA", "source": "tongcheng", "date": "2027-01-23", "kind": "drop", "price": 820, "desc": "较上次下降 ¥330（原 ¥1150）"}, {"ts": "2026-12-23T09:50:18", "route": "HGH-ZHA", "source": "tongcheng", "date": "2027-01-24", "kind": "target", "price": 820, "desc": "低于目标价 ¥1000"}, {"ts": "2026-12-23T09:13:39", "route": "HGH-ZHA", "source": "tongcheng", "date": "2027-01-25", "kind": "low", "price": 806, "desc": "近段历史新低"}, {"ts": "2026-12-23T09:13:39", "route": "HGH-ZHA", "source": "tongcheng", "date": "2027-01-25", "kind": "target", "price": 806, "desc": "低于目标价 ¥1000"}, {"ts": "2026-12-23T08:20:36", "route": "HGH-ZHA", "source": "tongcheng", "date": "2027-01-25", "kind": "drop", "price": 818, "desc": "较上次下降 ¥324（原 ¥1142）"}], "health": {"ok": true, "failed": []}, "push_state": {}, "runs": [{"ts": "2026-12-29T06:17:10", "ok": true, "failed": 0}, {"ts": "2026-12-29T06:20:34", "ok": true, "failed": 0}, {"ts": "2026-12-29T06:50:24", "ok": true, "failed": 0}, {"ts": "2026-12-29T07:20:17", "ok": true, "failed": 0}, {"ts": "2026-12-29T07:50:26", "ok": true, "failed": 0}, {"ts": "2026-12-29T08:20:13", "ok": true, "failed": 0}, {"ts": "2026-12-29T08:50:15", "ok": true, "failed": 0}, {"ts": "2026-12-29T09:20:15", "ok": true, "failed": 0}, {"ts": "2026-12-29T09:50:16", "ok": true, "failed": 0}, {"ts": "2026-12-29T10:20:19", "ok": true, "failed": 0}, {"ts": "2026-12-29T10:50:13", "ok": true, "failed": 0}, {"ts": "2026-12-29T11:20:18", "ok": true, "failed": 0}, {"ts": "2026-12-29T11:50:14", "ok": true, "failed": 0}, {"ts": "2026-12-29T12:16:53", "ok": true, "failed": 0}, {"ts": "2026-12-29T12:20:16", "ok": true, "failed": 0}, {"ts": "2026-12-29T12:42:53", "ok": true, "failed": 0}, {"ts": "2026-12-29T14:36:57", "ok": true, "failed": 0}, {"ts": "2026-12-29T14:41:09", "ok": true, "failed": 0}, {"ts": "2026-12-29T15:24:54", "ok": true, "failed": 0}, {"ts": "2026-12-29T15:29:36", "ok": true, "failed": 0}, {"ts": "2026-12-29T16:03:55", "ok": true, "failed": 0}, {"ts": "2026-12-29T16:33:01", "ok": true, "failed": 0}, {"ts": "2026-12-29T17:03:02", "ok": true, "failed": 0}, {"ts": "2026-12-29T17:33:01", "ok": true, "failed": 0}], "cooldown": {}, "data_start": "2026-12-01", "push_configured": false};</script>
+<script>window.__INLINE_DATA__ = {"generated_at": "2026-12-29T17:33:01", "brand": "票价雷达", "site_url": "https://zlibrary-zli.github.io/zli-radar/", "window": {"begin": "2027-02-02", "end": "2027-02-04"}, "cities": {"PEK": "北京", "PKX": "北京", "TSN": "天津", "SJW": "石家庄", "HDG": "邯郸", "TVS": "唐山", "BPE": "秦皇岛", "ZQZ": "张家口", "CDE": "承德", "TYN": "太原", "DAT": "大同", "YCU": "运城", "CIH": "长治", "LFQ": "临汾", "LLV": "吕梁", "WUT": "忻州", "HET": "呼和浩特", "BAV": "包头", "DSN": "鄂尔多斯", "HLD": "呼伦贝尔", "NZH": "满洲里", "CIF": "赤峰", "TGO": "通辽", "HLH": "乌兰浩特", "XIL": "锡林浩特", "WUA": "乌海", "RLK": "巴彦淖尔", "SHE": "沈阳", "DLC": "大连", "CGQ": "长春", "HRB": "哈尔滨", "YNJ": "延吉", "MDG": "牡丹江", "JMU": "佳木斯", "NDG": "齐齐哈尔", "DQA": "大庆", "JXA": "鸡西", "HEK": "黑河", "OHE": "漠河", "DDG": "丹东", "JNZ": "锦州", "NBS": "白山", "HGH": "杭州", "NGB": "宁波", "WNZ": "温州", "YIW": "义乌", "HSN": "舟山", "HYN": "台州", "JUZ": "衢州", "SHA": "上海", "PVG": "上海", "NKG": "南京", "WUX": "无锡", "CZX": "常州", "NTG": "南通", "XUZ": "徐州", "YTY": "扬州", "YNZ": "盐城", "HIA": "淮安", "LYG": "连云港", "HFE": "合肥", "TXN": "黄山", "FUG": "阜阳", "AQG": "安庆", "WHA": "芜湖", "BFU": "蚌埠", "KHN": "南昌", "KOW": "赣州", "JIU": "九江", "JDZ": "景德镇", "JGS": "吉安", "SQD": "上饶", "FOC": "福州", "XMN": "厦门", "JJN": "泉州", "WUS": "武夷山", "LCX": "龙岩", "TNA": "济南", "TAO": "青岛", "YNT": "烟台", "WEH": "威海", "LYI": "临沂", "RIZ": "日照", "WEF": "潍坊", "DOY": "东营", "JNG": "济宁", "CGO": "郑州", "LYA": "洛阳", "NNY": "南阳", "XYN": "信阳", "WUH": "武汉", "YIH": "宜昌", "XFN": "襄阳", "WDS": "十堰", "ENH": "恩施", "SHS": "荆州", "CSX": "长沙", "DYG": "张家界", "CGD": "常德", "HJJ": "怀化", "LLF": "永州", "HNY": "衡阳", "CAN": "广州", "SZX": "深圳", "ZUH": "珠海", "SWA": "揭阳", "FUO": "佛山", "HUZ": "惠州", "ZHA": "湛江", "MXZ": "梅州", "NNG": "南宁", "KWL": "桂林", "BHY": "北海", "LZH": "柳州", "WUZ": "梧州", "YLX": "玉林", "AEB": "百色", "HCJ": "河池", "HAK": "海口", "SYX": "三亚", "BAR": "琼海", "CKG": "重庆", "WXN": "万州", "JIQ": "黔江", "CTU": "成都", "TFU": "成都", "MIG": "绵阳", "NAO": "南充", "YBP": "宜宾", "LZO": "泸州", "DAX": "达州", "GYS": "广元", "PZI": "攀枝花", "JZH": "九寨沟", "KGT": "康定", "XIC": "西昌", "KWE": "贵阳", "ZYI": "遵义", "WMT": "遵义", "AVA": "安顺", "BFJ": "毕节", "TEN": "铜仁", "ACX": "兴义", "KJH": "凯里", "LPZ": "六盘水", "KMG": "昆明", "LJG": "丽江", "DLU": "大理", "JHG": "西双版纳", "LUM": "芒市", "TCZ": "腾冲", "BSD": "保山", "SYM": "普洱", "LNJ": "临沧", "WNH": "文山", "DIG": "香格里拉", "LXA": "拉萨", "LZY": "林芝", "RKZ": "日喀则", "BPX": "昌都", "XIY": "西安", "ENY": "延安", "UYN": "榆林", "HZG": "汉中", "AKA": "安康", "LHW": "兰州", "DNH": "敦煌", "JGN": "嘉峪关", "YZY": "张掖", "IQN": "庆阳", "XNN": "西宁", "GOQ": "格尔木", "YUS": "玉树", "INC": "银川", "ZHY": "中卫", "URC": "乌鲁木齐", "KHG": "喀什", "YIN": "伊宁", "KRL": "库尔勒", "AKU": "阿克苏", "HTN": "和田", "TLQ": "吐鲁番", "KRY": "克拉玛依", "AAT": "阿勒泰", "HMI": "哈密", "KCA": "库车", "HKG": "香港", "MFM": "澳门", "TPE": "台北", "TSA": "台北", "KHH": "高雄"}, "config_template": {"brand_name": "票价雷达", "site_url": "https://zlibrary-zli.github.io/zli-radar/", "routes": [{"label": "珠海→北京", "from": "ZUH", "to": "PEK", "sources": ["tongcheng", "ctrip"], "surcharge": 200, "single_flight": false, "enabled": true}, {"label": "珠海→天津", "from": "ZUH", "to": "TSN", "sources": ["tongcheng", "ctrip"], "surcharge": 200, "single_flight": false, "enabled": true, "connect_cost": 0}, {"label": "珠海→济南", "from": "ZUH", "to": "TNA", "sources": ["tongcheng", "ctrip"], "surcharge": 200, "single_flight": false, "enabled": true}, {"label": "珠海→石家庄", "from": "ZUH", "to": "SJW", "sources": ["tongcheng", "ctrip"], "surcharge": 200, "single_flight": false, "enabled": true, "below_price": 1200}], "query": {"end_date": "2027-02-04"}, "monitor_window": {"begin": "2027-02-02", "end": "2027-02-04"}, "rules": {"below_price": 1000, "drop_pct": 0.1, "drop_min": 30, "rise_pct": 0.15, "rise_min": 50, "lookback_days": 60, "transit_gap_pct": 0.1, "transit_deal_pct": 0.25, "max_direct_minutes": 360, "low_min_cover_days": 7, "fee_as_of": "2026-12-23", "alert_percentile": 20, "push_min_interval_min": 0}, "push": {"wecom_webhook_env": "WECOM_WEBHOOK", "pushplus_env": "PUSHPLUS_TOKEN"}, "push_daily": false, "quiet_hours": [23, 7], "db_path": "data/prices.db", "fetch_policy": {"polite_min_s": 1.5, "polite_max_s": 3.5, "backoff_base_min": 30}, "transfer_templates": [{"from_airport": "ZUH", "label": "珠海金湾机场（本地出发）", "cost": 0, "note": "珠海本地出发，公交/打车自理"}, {"from_airport": "CAN", "label": "广州白云机场（城际大巴）", "cost": 100, "note": "珠海至白云机场大巴约¥100，车程2.5~3小时"}, {"from_airport": "SZX", "label": "深圳宝安机场（城际大巴/船）", "cost": 80, "note": "珠海/周边至深圳机场接驳约¥80，预留2小时以上"}, {"from_airport": "MFM", "label": "澳门国际机场（港珠澳大桥）", "cost": 130, "note": "港珠澳大桥金巴+口岸接驳约¥130，注意证件有效期"}, {"from_airport": "HKG", "label": "香港国际机场（跨境船/巴士）", "cost": 200, "note": "跨境快船或直通巴士约¥200，预留过关时间"}]}, "below_price": 1000, "lookback_days": 60, "low_min_cover_days": 7, "fee_as_of": "2026-12-23", "routes": [{"key": "ZUH-PEK", "label": "珠海→北京", "from": "ZUH", "to": "PEK", "from_name": "珠海", "to_name": "北京", "tag": "", "note": "", "connect_cost": 0, "surcharge": 200, "single_flight": false, "below_price": 1000, "stale": false, "days": [{"date": "2027-02-02", "week": "周二", "offers": [{"source": "tongcheng", "name": "同程", "price": 771, "total": 971, "flightno": "MU6412", "dep": "22:00", "arr": "01:00", "discount": "3.2折", "star": "", "transit": false, "diff": 0, "best": true}], "min": 771, "total_min": 971, "min_sources": ["同程"], "suspect": false, "has_transit": false, "transit_min": null, "transit_deal": false, "summary": "窗口最低 ¥771（02-02 周二 · 同程），总价约 ¥971", "trend": [{"t": "12-29 14:41", "p": 877}, {"t": "12-29 15:24", "p": 877}, {"t": "12-29 15:29", "p": 877}, {"t": "12-29 16:03", "p": 877}, {"t": "12-29 16:33", "p": 877}, {"t": "12-29 17:03", "p": 779}, {"t": "12-29 17:33", "p": 771}], "low60": 771, "high60": 877, "cover_days": 1, "yday": null, "yday_low": null, "week_low": 771, "pct_rank": 0, "hist_low": 771, "diff_low": 0}, {"date": "2027-02-03", "week": "周三", "offers": [{"source": "tongcheng", "name": "同程", "price": 990, "total": 1190, "flightno": "KN5386", "dep": "14:10", "arr": "17:15", "discount": "4.5折", "star": "", "transit": false, "diff": 0, "best": true}], "min": 990, "total_min": 1190, "min_sources": ["同程"], "suspect": false, "has_transit": false, "transit_min": null, "transit_deal": false, "summary": "窗口最低 ¥990（02-03 周三 · 同程），总价约 ¥1190", "trend": [{"t": "12-29 14:41", "p": 890}, {"t": "12-29 15:24", "p": 990}, {"t": "12-29 15:29", "p": 990}, {"t": "12-29 16:03", "p": 990}, {"t": "12-29 16:33", "p": 990}, {"t": "12-29 17:03", "p": 990}, {"t": "12-29 17:33", "p": 990}], "low60": 890, "high60": 990, "cover_days": 1, "yday": null, "yday_low": null, "week_low": 890, "pct_rank": 14, "hist_low": 890, "diff_low": 100}, {"date": "2027-02-04", "week": "周四", "offers": [{"source": "tongcheng", "name": "同程", "price": 676, "total": 876, "flightno": "MU6412", "dep": "22:00", "arr": "01:00", "discount": "2.8折", "star": "", "transit": false, "diff": 0, "best": true}], "min": 676, "total_min": 876, "min_sources": ["同程"], "suspect": false, "has_transit": false, "transit_min": null, "transit_deal": false, "summary": "窗口最低 ¥676（02-04 周四 · 同程），总价约 ¥876", "trend": [{"t": "12-29 14:41", "p": 779}, {"t": "12-29 15:24", "p": 779}, {"t": "12-29 15:29", "p": 779}, {"t": "12-29 16:03", "p": 779}, {"t": "12-29 16:33", "p": 676}, {"t": "12-29 17:03", "p": 676}, {"t": "12-29 17:33", "p": 676}], "low60": 676, "high60": 779, "cover_days": 1, "yday": null, "yday_low": null, "week_low": 676, "pct_rank": 0, "hist_low": 676, "diff_low": 0}], "pct_min": 0, "short": "北京"}, {"key": "ZUH-TSN", "label": "珠海→天津", "from": "ZUH", "to": "TSN", "from_name": "珠海", "to_name": "天津", "tag": "", "note": "", "connect_cost": 0, "surcharge": 200, "single_flight": false, "below_price": 1000, "stale": false, "days": [{"date": "2027-02-02", "week": "周二", "offers": [{"source": "tongcheng", "name": "同程", "price": 1484, "total": 1684, "flightno": "QW6048", "dep": "16:40", "arr": "19:45", "discount": "6.8折", "star": "", "transit": false, "diff": 0, "best": true}, {"source": "ctrip", "name": "携程", "price": 960, "total": 1160, "flightno": "", "dep": "", "arr": "", "discount": "", "star": "", "transit": true, "diff": -524, "best": false}], "min": 1484, "total_min": 1684, "min_sources": ["同程"], "suspect": true, "has_transit": true, "transit_min": 960, "transit_deal": true, "summary": "窗口最低 ¥1484（02-02 周二 · 同程），总价约 ¥1684", "trend": [{"t": "12-29 14:41", "p": 1484}, {"t": "12-29 15:24", "p": 1484}, {"t": "12-29 15:29", "p": 1484}, {"t": "12-29 16:03", "p": 1484}, {"t": "12-29 16:33", "p": 1484}, {"t": "12-29 17:03", "p": 1484}, {"t": "12-29 17:33", "p": 1484}], "low60": 1484, "high60": 1484, "cover_days": 1, "yday": null, "yday_low": null, "week_low": 1484, "pct_rank": 0, "hist_low": 1484, "diff_low": 0}, {"date": "2027-02-03", "week": "周三", "offers": [{"source": "tongcheng", "name": "同程", "price": 1338, "total": 1538, "flightno": "DZ6309", "dep": "13:10", "arr": "18:00", "discount": "6.1折", "star": "", "transit": false, "diff": 0, "best": true}, {"source": "ctrip", "name": "携程", "price": 700, "total": 900, "flightno": "", "dep": "", "arr": "", "discount": "", "star": "", "transit": true, "diff": -638, "best": false}], "min": 1338, "total_min": 1538, "min_sources": ["同程"], "suspect": true, "has_transit": true, "transit_min": 700, "transit_deal": true, "summary": "窗口最低 ¥1338（02-03 周三 · 同程），总价约 ¥1538", "trend": [{"t": "12-29 14:41", "p": 1338}, {"t": "12-29 15:24", "p": 1338}, {"t": "12-29 15:29", "p": 1338}, {"t": "12-29 16:03", "p": 1338}, {"t": "12-29 16:33", "p": 1338}, {"t": "12-29 17:03", "p": 1338}, {"t": "12-29 17:33", "p": 1338}], "low60": 1338, "high60": 1338, "cover_days": 1, "yday": null, "yday_low": null, "week_low": 1338, "pct_rank": 0, "hist_low": 1338, "diff_low": 0}, {"date": "2027-02-04", "week": "周四", "offers": [{"source": "tongcheng", "name": "同程", "price": 1574, "total": 1774, "flightno": "CA2890", "dep": "20:30", "arr": "23:40", "discount": "7.9折", "star": "", "transit": false, "diff": 0, "best": true}, {"source": "ctrip", "name": "携程", "price": 960, "total": 1160, "flightno": "", "dep": "", "arr": "", "discount": "", "star": "", "transit": true, "diff": -614, "best": false}], "min": 1574, "total_min": 1774, "min_sources": ["同程"], "suspect": true, "has_transit": true, "transit_min": 960, "transit_deal": true, "summary": "窗口最低 ¥1574（02-04 周四 · 同程），总价约 ¥1774", "trend": [{"t": "12-29 14:41", "p": 1567}, {"t": "12-29 15:24", "p": 1590}, {"t": "12-29 15:29", "p": 1590}, {"t": "12-29 16:03", "p": 1590}, {"t": "12-29 16:33", "p": 1590}, {"t": "12-29 17:03", "p": 1590}, {"t": "12-29 17:33", "p": 1574}], "low60": 1567, "high60": 1590, "cover_days": 1, "yday": null, "yday_low": null, "week_low": 1567, "pct_rank": 14, "hist_low": 1567, "diff_low": 7}], "pct_min": 0, "short": "天津"}, {"key": "ZUH-TNA", "label": "珠海→济南", "from": "ZUH", "to": "TNA", "from_name": "珠海", "to_name": "济南", "tag": "", "note": "", "connect_cost": 0, "surcharge": 200, "single_flight": false, "below_price": 1000, "stale": false, "days": [{"date": "2027-02-02", "week": "周二", "offers": [{"source": "tongcheng", "name": "同程", "price": 1500, "total": 1700, "flightno": "SC1180", "dep": "08:30", "arr": "12:45", "discount": "7.6折", "star": "", "transit": false, "diff": 0, "best": true}, {"source": "ctrip", "name": "携程", "price": 1500, "total": 1700, "flightno": "", "dep": "", "arr": "", "discount": "", "star": "", "transit": false, "diff": 0, "best": true}], "min": 1500, "total_min": 1700, "min_sources": ["同程", "携程"], "suspect": false, "has_transit": false, "transit_min": null, "transit_deal": false, "summary": "窗口最低 ¥1500（02-02 周二 · 同程/携程），总价约 ¥1700", "trend": [{"t": "12-29 14:41", "p": 1500}, {"t": "12-29 15:24", "p": 1500}, {"t": "12-29 15:29", "p": 1500}, {"t": "12-29 16:03", "p": 1500}, {"t": "12-29 16:33", "p": 1500}, {"t": "12-29 17:03", "p": 1500}, {"t": "12-29 17:33", "p": 1500}], "low60": 1500, "high60": 1500, "cover_days": 1, "yday": null, "yday_low": null, "week_low": 1500, "pct_rank": 0, "hist_low": 1500, "diff_low": 0}, {"date": "2027-02-03", "week": "周三", "offers": [{"source": "tongcheng", "name": "同程", "price": 1700, "total": 1900, "flightno": "SC1196", "dep": "07:30", "arr": "10:10", "discount": "8.6折", "star": "", "transit": false, "diff": 0, "best": true}, {"source": "ctrip", "name": "携程", "price": 1180, "total": 1380, "flightno": "", "dep": "", "arr": "", "discount": "", "star": "", "transit": true, "diff": -520, "best": false}], "min": 1700, "total_min": 1900, "min_sources": ["同程"], "suspect": false, "has_transit": true, "transit_min": 1180, "transit_deal": true, "summary": "窗口最低 ¥1700（02-03 周三 · 同程），总价约 ¥1900", "trend": [{"t": "12-29 14:41", "p": 1700}, {"t": "12-29 15:24", "p": 1700}, {"t": "12-29 15:29", "p": 1700}, {"t": "12-29 16:03", "p": 1700}, {"t": "12-29 16:33", "p": 1700}, {"t": "12-29 17:03", "p": 1700}, {"t": "12-29 17:33", "p": 1700}], "low60": 1700, "high60": 1700, "cover_days": 1, "yday": null, "yday_low": null, "week_low": 1700, "pct_rank": 0, "hist_low": 1700, "diff_low": 0}, {"date": "2027-02-04", "week": "周四", "offers": [{"source": "tongcheng", "name": "同程", "price": 1500, "total": 1700, "flightno": "SC1180", "dep": "08:30", "arr": "12:45", "discount": "7.6折", "star": "", "transit": false, "diff": 0, "best": true}, {"source": "ctrip", "name": "携程", "price": 1098, "total": 1298, "flightno": "", "dep": "", "arr": "", "discount": "", "star": "", "transit": true, "diff": -402, "best": false}], "min": 1500, "total_min": 1700, "min_sources": ["同程"], "suspect": false, "has_transit": true, "transit_min": 1098, "transit_deal": true, "summary": "窗口最低 ¥1500（02-04 周四 · 同程），总价约 ¥1700", "trend": [{"t": "12-29 14:41", "p": 1500}, {"t": "12-29 15:24", "p": 1380}, {"t": "12-29 15:29", "p": 1500}, {"t": "12-29 16:03", "p": 1500}, {"t": "12-29 16:33", "p": 1500}, {"t": "12-29 17:03", "p": 1500}, {"t": "12-29 17:33", "p": 1500}], "low60": 1380, "high60": 1500, "cover_days": 1, "yday": null, "yday_low": null, "week_low": 1380, "pct_rank": 14, "hist_low": 1380, "diff_low": 120}], "pct_min": 0, "short": "济南"}, {"key": "ZUH-SJW", "label": "珠海→石家庄", "from": "ZUH", "to": "SJW", "from_name": "珠海", "to_name": "石家庄", "tag": "", "note": "", "connect_cost": 0, "surcharge": 200, "single_flight": false, "below_price": 1200, "stale": false, "days": [{"date": "2027-02-02", "week": "周二", "offers": [{"source": "tongcheng", "name": "同程", "price": 1421, "total": 1621, "flightno": "NS3260", "dep": "21:15", "arr": "23:55", "discount": "6.5折", "star": "", "transit": false, "diff": 141, "best": false}, {"source": "ctrip", "name": "携程", "price": 1280, "total": 1480, "flightno": "", "dep": "", "arr": "", "discount": "", "star": "", "transit": false, "diff": 0, "best": true}], "min": 1280, "total_min": 1480, "min_sources": ["携程"], "suspect": false, "has_transit": false, "transit_min": null, "transit_deal": false, "summary": "窗口最低 ¥1280（02-02 周二 · 携程），总价约 ¥1480", "trend": [{"t": "12-29 15:24", "p": 1280}, {"t": "12-29 15:29", "p": 1280}, {"t": "12-29 16:03", "p": 1280}, {"t": "12-29 16:33", "p": 1280}, {"t": "12-29 17:03", "p": 1280}, {"t": "12-29 17:33", "p": 1280}], "low60": 1280, "high60": 1280, "cover_days": 1, "yday": null, "yday_low": null, "week_low": 1280, "pct_rank": 0, "hist_low": 1280, "diff_low": 0}, {"date": "2027-02-03", "week": "周三", "offers": [{"source": "tongcheng", "name": "同程", "price": 1180, "total": 1380, "flightno": "9C6184", "dep": "22:50", "arr": "01:55", "discount": "5.9折", "star": "", "transit": false, "diff": 60, "best": false}, {"source": "ctrip", "name": "携程", "price": 1120, "total": 1320, "flightno": "", "dep": "", "arr": "", "discount": "", "star": "", "transit": false, "diff": 0, "best": true}], "min": 1120, "total_min": 1320, "min_sources": ["携程"], "suspect": false, "has_transit": false, "transit_min": null, "transit_deal": false, "summary": "窗口最低 ¥1120（02-03 周三 · 携程），总价约 ¥1320", "trend": [{"t": "12-29 15:24", "p": 1120}, {"t": "12-29 15:29", "p": 1120}, {"t": "12-29 16:03", "p": 1120}, {"t": "12-29 16:33", "p": 1120}, {"t": "12-29 17:03", "p": 1120}, {"t": "12-29 17:33", "p": 1120}], "low60": 1120, "high60": 1120, "cover_days": 1, "yday": null, "yday_low": null, "week_low": 1120, "pct_rank": 0, "hist_low": 1120, "diff_low": 0}, {"date": "2027-02-04", "week": "周四", "offers": [{"source": "tongcheng", "name": "同程", "price": 1080, "total": 1280, "flightno": "9C6184", "dep": "22:50", "arr": "01:55", "discount": "5.4折", "star": "", "transit": false, "diff": 60, "best": false}, {"source": "ctrip", "name": "携程", "price": 1020, "total": 1220, "flightno": "", "dep": "", "arr": "", "discount": "", "star": "", "transit": false, "diff": 0, "best": true}], "min": 1020, "total_min": 1220, "min_sources": ["携程"], "suspect": false, "has_transit": false, "transit_min": null, "transit_deal": false, "summary": "窗口最低 ¥1020（02-04 周四 · 携程），总价约 ¥1220", "trend": [{"t": "12-29 15:24", "p": 1020}, {"t": "12-29 15:29", "p": 1020}, {"t": "12-29 16:03", "p": 1020}, {"t": "12-29 16:33", "p": 1020}, {"t": "12-29 17:03", "p": 1020}, {"t": "12-29 17:33", "p": 1020}], "low60": 1020, "high60": 1020, "cover_days": 1, "yday": null, "yday_low": null, "week_low": 1020, "pct_rank": 0, "hist_low": 1020, "diff_low": 0}], "pct_min": 0, "short": "石家庄"}], "alerts": [{"ts": "2026-12-29T17:33:01", "route": "ZUH-PEK", "source": "tongcheng", "date": "2027-02-02", "kind": "target", "price": 771, "desc": "低于目标价 ¥1000"}, {"ts": "2026-12-29T17:03:02", "route": "ZUH-PEK", "source": "tongcheng", "date": "2027-02-02", "kind": "drop", "price": 779, "desc": "较上次下降 ¥98（原 ¥877）"}, {"ts": "2026-12-29T17:03:02", "route": "ZUH-PEK", "source": "tongcheng", "date": "2027-02-02", "kind": "target", "price": 779, "desc": "低于目标价 ¥1000"}, {"ts": "2026-12-29T16:33:01", "route": "ZUH-PEK", "source": "tongcheng", "date": "2027-02-04", "kind": "drop", "price": 676, "desc": "较上次下降 ¥103（原 ¥779）"}, {"ts": "2026-12-29T16:33:01", "route": "ZUH-PEK", "source": "tongcheng", "date": "2027-02-04", "kind": "target", "price": 676, "desc": "低于目标价 ¥1000"}, {"ts": "2026-12-29T16:03:55", "route": "ZUH-SJW", "source": "ctrip", "date": "2027-02-04", "kind": "target", "price": 1020, "desc": "低于目标价 ¥1200"}, {"ts": "2026-12-29T16:03:55", "route": "ZUH-SJW", "source": "ctrip", "date": "2027-02-03", "kind": "target", "price": 1120, "desc": "低于目标价 ¥1200"}, {"ts": "2026-12-29T14:41:09", "route": "ZUH-PEK", "source": "tongcheng", "date": "2027-02-03", "kind": "target", "price": 890, "desc": "低于目标价 ¥1000"}, {"ts": "2026-12-29T14:36:57", "route": "HGH-YLX", "source": "ctrip", "date": "2027-01-28", "kind": "gone", "price": 0, "desc": "该日期已查不到航班（可能售罄或调整）"}, {"ts": "2026-12-29T14:36:57", "route": "HGH-YLX", "source": "ctrip", "date": "2027-01-26", "kind": "low_pct", "price": 1100, "desc": "进入历史低分位（分位 0%，越低越便宜）"}, {"ts": "2026-12-29T14:36:57", "route": "HGH-YLX", "source": "tongcheng", "date": "2027-01-28", "kind": "low_pct", "price": 1099, "desc": "进入历史低分位（分位 0%，越低越便宜）"}, {"ts": "2026-12-29T14:36:57", "route": "HGH-YLX", "source": "tongcheng", "date": "2027-01-23", "kind": "low_pct", "price": 929, "desc": "进入历史低分位（分位 0%，越低越便宜）"}, {"ts": "2026-12-29T11:20:18", "route": "HGH-NNG", "source": "ctrip", "date": "2027-01-30", "kind": "gone", "price": 0, "desc": "该日期已查不到航班（可能售罄或调整）"}, {"ts": "2026-12-29T09:50:16", "route": "HGH-HAK", "source": "ctrip", "date": "2027-01-26", "kind": "drop", "price": 1300, "desc": "较上次下降 ¥225（原 ¥1525）"}, {"ts": "2026-12-29T09:20:15", "route": "HGH-HAK", "source": "ctrip", "date": "2027-01-26", "kind": "rise", "price": 1525, "desc": "较上次上涨 ¥225（原 ¥1300）"}, {"ts": "2026-12-28T22:50:20", "route": "HGH-HAK", "source": "ctrip", "date": "2027-01-25", "kind": "drop", "price": 1100, "desc": "较上次下降 ¥160（原 ¥1260）"}, {"ts": "2026-12-28T19:50:19", "route": "HGH-HAK", "source": "tongcheng", "date": "2027-01-26", "kind": "low", "price": 1288, "desc": "近段历史新低"}, {"ts": "2026-12-28T19:20:19", "route": "HGH-ZHA", "source": "tongcheng", "date": "2027-01-25", "kind": "rise", "price": 970, "desc": "较上次上涨 ¥153（原 ¥817）"}, {"ts": "2026-12-28T17:50:17", "route": "HGH-ZHA", "source": "tongcheng", "date": "2027-01-31", "kind": "low", "price": 1544, "desc": "近段历史新低"}, {"ts": "2026-12-24T18:20:15", "route": "HGH-HAK", "source": "ctrip", "date": "2027-01-28", "kind": "gone", "price": 0, "desc": "该日期已查不到航班（可能售罄或调整）"}, {"ts": "2026-12-24T18:20:15", "route": "HGH-NNG", "source": "ctrip", "date": "2027-01-24", "kind": "gone", "price": 0, "desc": "该日期已查不到航班（可能售罄或调整）"}, {"ts": "2026-12-24T13:20:16", "route": "HGH-HAK", "source": "ctrip", "date": "2027-01-27", "kind": "gone", "price": 0, "desc": "该日期已查不到航班（可能售罄或调整）"}, {"ts": "2026-12-24T11:20:15", "route": "HGH-NNG", "source": "ctrip", "date": "2027-01-31", "kind": "gone", "price": 0, "desc": "该日期已查不到航班（可能售罄或调整）"}, {"ts": "2026-12-24T03:50:18", "route": "HGH-HAK", "source": "ctrip", "date": "2027-01-31", "kind": "drop", "price": 1500, "desc": "较上次下降 ¥236（原 ¥1736）"}, {"ts": "2026-12-24T00:20:32", "route": "HGH-HAK", "source": "ctrip", "date": "2027-01-30", "kind": "drop", "price": 1470, "desc": "较上次下降 ¥177（原 ¥1647）"}, {"ts": "2026-12-23T13:20:23", "route": "HGH-ZHA", "source": "tongcheng", "date": "2027-01-23", "kind": "drop", "price": 820, "desc": "较上次下降 ¥330（原 ¥1150）"}, {"ts": "2026-12-23T09:50:18", "route": "HGH-ZHA", "source": "tongcheng", "date": "2027-01-24", "kind": "target", "price": 820, "desc": "低于目标价 ¥1000"}, {"ts": "2026-12-23T09:13:39", "route": "HGH-ZHA", "source": "tongcheng", "date": "2027-01-25", "kind": "low", "price": 806, "desc": "近段历史新低"}, {"ts": "2026-12-23T09:13:39", "route": "HGH-ZHA", "source": "tongcheng", "date": "2027-01-25", "kind": "target", "price": 806, "desc": "低于目标价 ¥1000"}, {"ts": "2026-12-23T08:20:36", "route": "HGH-ZHA", "source": "tongcheng", "date": "2027-01-25", "kind": "drop", "price": 818, "desc": "较上次下降 ¥324（原 ¥1142）"}], "health": {"ok": true, "failed": []}, "push_state": {}, "runs": [{"ts": "2026-12-29T06:17:10", "ok": true, "failed": 0}, {"ts": "2026-12-29T06:20:34", "ok": true, "failed": 0}, {"ts": "2026-12-29T06:50:24", "ok": true, "failed": 0}, {"ts": "2026-12-29T07:20:17", "ok": true, "failed": 0}, {"ts": "2026-12-29T07:50:26", "ok": true, "failed": 0}, {"ts": "2026-12-29T08:20:13", "ok": true, "failed": 0}, {"ts": "2026-12-29T08:50:15", "ok": true, "failed": 0}, {"ts": "2026-12-29T09:20:15", "ok": true, "failed": 0}, {"ts": "2026-12-29T09:50:16", "ok": true, "failed": 0}, {"ts": "2026-12-29T10:20:19", "ok": true, "failed": 0}, {"ts": "2026-12-29T10:50:13", "ok": true, "failed": 0}, {"ts": "2026-12-29T11:20:18", "ok": true, "failed": 0}, {"ts": "2026-12-29T11:50:14", "ok": true, "failed": 0}, {"ts": "2026-12-29T12:16:53", "ok": true, "failed": 0}, {"ts": "2026-12-29T12:20:16", "ok": true, "failed": 0}, {"ts": "2026-12-29T12:42:53", "ok": true, "failed": 0}, {"ts": "2026-12-29T14:36:57", "ok": true, "failed": 0}, {"ts": "2026-12-29T14:41:09", "ok": true, "failed": 0}, {"ts": "2026-12-29T15:24:54", "ok": true, "failed": 0}, {"ts": "2026-12-29T15:29:36", "ok": true, "failed": 0}, {"ts": "2026-12-29T16:03:55", "ok": true, "failed": 0}, {"ts": "2026-12-29T16:33:01", "ok": true, "failed": 0}, {"ts": "2026-12-29T17:03:02", "ok": true, "failed": 0}, {"ts": "2026-12-29T17:33:01", "ok": true, "failed": 0}], "cooldown": {}, "data_start": "2026-12-01", "push_configured": false, "bare_series": {"ZUH-PEK": [["2026-12-29 14:41", 779], ["2026-12-29 15:24", 779], ["2026-12-29 15:29", 779], ["2026-12-29 16:03", 779], ["2026-12-29 16:33", 676], ["2026-12-29 17:03", 676], ["2026-12-29 17:33", 676]], "ZUH-TSN": [["2026-12-29 14:41", 1338], ["2026-12-29 15:24", 1338], ["2026-12-29 15:29", 1338], ["2026-12-29 16:03", 1338], ["2026-12-29 16:33", 1338], ["2026-12-29 17:03", 1338], ["2026-12-29 17:33", 1338]], "ZUH-TNA": [["2026-12-29 14:41", 1500], ["2026-12-29 15:24", 1380], ["2026-12-29 15:29", 1500], ["2026-12-29 16:03", 1500], ["2026-12-29 16:33", 1500], ["2026-12-29 17:03", 1500], ["2026-12-29 17:33", 1500]], "ZUH-SJW": [["2026-12-29 15:24", 1020], ["2026-12-29 15:29", 1020], ["2026-12-29 16:03", 1020], ["2026-12-29 16:33", 1020], ["2026-12-29 17:03", 1020], ["2026-12-29 17:33", 1020]]}};</script>
 <script>
 /* ===== 常量 ===== */
-let BRAND = '飞比';
+let BRAND = '票价雷达';
 /* 品牌标：薄荷绿圆角方块 + 双色纸飞机（白色受光面 + 浅薄荷折面） */
-const LOGO = '<svg viewBox="0 0 64 64" width="100%" height="100%" aria-hidden="true"><rect width="64" height="64" rx="18" fill="#5BCFC5"/><path d="M53 11L11 24L29 33Z" fill="#fff"/><path d="M53 11L29 33L30 53Z" fill="#CDEFE9"/></svg>';
-const brandHtml = (sub) => `<div class="brand"><span class="brand-mark">${LOGO}</span><span class="brand-txt"><b>${BRAND}</b><span>${esc(sub)}</span></span></div>`;
+const LOGO = '<svg viewBox="0 0 64 64" width="100%" height="100%" aria-hidden="true"><rect width="64" height="64" rx="15" fill="#0F3D3E"/><circle cx="32" cy="32" r="21" fill="none" stroke="#5EEAD4" stroke-opacity=".55" stroke-width="2"/><circle cx="32" cy="32" r="13" fill="none" stroke="#5EEAD4" stroke-opacity=".35" stroke-width="1.6"/><path d="M32 9v46M9 32h46" stroke="#5EEAD4" stroke-opacity=".28" stroke-width="1.6"/><path d="M32 32L49 15A24 24 0 0 0 32 8Z" fill="#2DD4BF" fill-opacity=".2"/><path d="M32 32L49 15" stroke="#5EEAD4" stroke-width="3" stroke-linecap="round"/><circle cx="43" cy="22" r="3.4" fill="#FBBF24"/><circle cx="23" cy="42" r="2.4" fill="#5EEAD4"/><circle cx="32" cy="32" r="3" fill="#E6FFFA"/></svg>';
+const brandHtml = (sub) => `<div class="brand"><span class="brand-mark">${LOGO}</span><span class="brand-txt"><span class="brand-line"><b>${BRAND}</b><i class="brand-en">ZLI RADAR</i></span><span>${esc(sub)}</span></span></div>`;
 const PLATFORM = {
   tongcheng: {name: '同程', url: 'https://www.ly.com/flights/'},
   ctrip: {name: '携程', url: 'https://flights.ctrip.com/'},
@@ -570,6 +722,10 @@ const state = {
   view: store.get('view', 'compare'),
   mtab: store.get('mtab', 'compare'),
   mroute: store.get('mroute', null),
+    bfRoute: store.get('bfRoute', null),
+    bfRange: store.get('bfRange', 'all'),
+    flightMode: store.get('flightMode', null),
+  depWin: (store.get('depWin', null) && typeof store.get('depWin', null) === 'object') ? store.get('depWin', null) : {preset: 'all', start: '08:00', end: '18:00'},
   filter: store.get('filter', 'all'),
   sort: store.get('sort', 'date'),
   favs: store.get('favs', []),
@@ -637,8 +793,119 @@ function timeHM(ts) { return (ts || '').replace('T', ' ').slice(11, 16); }
 function timeMDHM(ts) { return (ts || '').replace('T', ' ').slice(5, 16); }
 
 /* 报价工具：直飞 / 全部 */
-function directOffers(day) { return (day.offers || []).filter(o => !o.transit).slice().sort((a, b) => a.price - b.price); }
-function allOffers(day) { return (day.offers || []).slice().sort((a, b) => a.price - b.price); }
+function depWinObj() {
+  const w = state.depWin || {preset: 'all'};
+  return {preset: w.preset || 'all', start: w.start || '08:00', end: w.end || '18:00'};
+}
+function depWinActive() { return depWinObj().preset !== 'all'; }
+function isInferredOffer(o) { return !o.transit && !!(o.inferred || (o.source === 'ctrip' && !o.dep)); }
+function validHM(s) { return /^\d{2}:\d{2}$/.test(String(s || '').slice(0, 5)); }
+function offerMatchesDepWin(o) {
+  if (!depWinActive()) return true;
+  const w = depWinObj();
+  const dep = String(o.dep || '').slice(0, 5);
+  if (!validHM(dep)) return false;
+  const arr = String(o.arr || '').slice(0, 5);
+  if (w.preset === 'comfort') return dep >= '07:00' && dep <= '20:30' && (!validHM(arr) || arr <= '22:00');
+  if (w.preset === 'day') return dep >= '06:00' && dep < '18:00';
+  if (w.preset === 'custom') return w.start <= w.end ? (dep >= w.start && dep <= w.end) : (dep >= w.start || dep <= w.end);
+  return true;
+}
+function directOffers(day) { return (day.offers || []).filter(o => !o.transit && offerMatchesDepWin(o)).slice().sort((a, b) => a.price - b.price); }
+function allOffers(day) { return (day.offers || []).filter(o => offerMatchesDepWin(o)).slice().sort((a, b) => a.price - b.price); }
+const UI_ICON = {
+  moon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>',
+  sun: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>',
+  clock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+  plane: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 2 11 13"/><path d="m22 2-7 20-4-9-9-4 20-7z"/></svg>',
+  download: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg>',
+};
+function depWinBarHtml(compact) {
+  const w = depWinObj();
+  const opts = [['all', '全部时段'], ['comfort', '舒适(7–20:30出发)'], ['day', '白天(6–18点出发)'], ['custom', '自定义']];
+  const chips = opts.map(([k, l]) => `<button class="tw-chip${w.preset === k ? ' on' : ''}" type="button" data-dep-preset="${k}" aria-pressed="${w.preset === k}">${l}</button>`).join('');
+  const custom = w.preset === 'custom'
+    ? `<span class="tw-custom">起飞 <input type="time" data-dep-start value="${esc(w.start)}" aria-label="起飞开始时间">–<input type="time" data-dep-end value="${esc(w.end)}" aria-label="起飞结束时间"></span>` : '';
+  const tip = depWinActive() ? '<div class="tw-tip">时段筛选已开启：仅统计含起飞时刻的报价（部分携程报价无时刻，暂不参与时段筛选），矩阵、详情、波动图与导出同步生效。</div>' : '';
+  return `<div class="tw-bar"${compact ? ' style="margin:6px 0"' : ''}>
+    <span class="tw-lbl">${UI_ICON.clock} 起飞时段</span><span class="tw-chips">${chips}</span>${custom}
+    <span style="margin-left:auto;display:inline-flex;gap:6px">
+      <button class="tw-btn" type="button" data-export><span class="th-ico" aria-hidden="true">${UI_ICON.download}</span><span>导出 CSV</span></button>
+      <button class="tw-btn" type="button" data-toggle-theme aria-label="切换夜间模式"><span class="th-ico" aria-hidden="true">${UI_ICON.moon}</span><span class="th-lbl">夜间</span></button>
+    </span>
+    ${tip}
+  </div>`;
+}
+function setTheme(theme) {
+  const t = theme === 'dark' ? 'dark' : 'light';
+  document.documentElement.setAttribute('data-theme', t);
+  store.set('theme', t);
+  document.querySelectorAll('[data-toggle-theme]').forEach(b => {
+    const toDay = t === 'dark';
+    const label = toDay ? '日间' : '夜间';
+    b.innerHTML = '<span class="th-ico" aria-hidden="true">' + (toDay ? UI_ICON.sun : UI_ICON.moon) + '</span>' + (b.classList.contains('tb-btn') ? '' : '<span class="th-lbl">' + label + '</span>');
+    const action = toDay ? '切换日间模式' : '切换夜间模式';
+    b.setAttribute('aria-label', action); b.title = action;
+  });
+}
+function toggleTheme() { setTheme(document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark'); }
+function deepLinkUrl(rk, date) {
+  const base = (location.protocol === 'file:' || location.origin === 'null') ? '' : location.origin + location.pathname;
+  return (base || './') + '?open=' + encodeURIComponent(rk + '|' + date);
+}
+
+function effectiveFlightMode() {
+  return state.flightMode || (state.data && state.data.flight_mode) || 'direct';
+}
+function flightChoice(route, day) {
+  if (!day) return {available: false, total: null, bare: null, transit: false, offer: null};
+  const dir = directOffers(day);
+  const all = allOffers(day);
+  const fee = (day.total_min != null && day.min != null)
+    ? (day.total_min - day.min)
+    : ((route.surcharge || 0) + (route.connect_cost || 0));
+  if (effectiveFlightMode() === 'direct') {
+    if (dir.length) {
+      const o = dir[0];
+      return {available: true, total: o.total != null ? o.total : o.price + fee, bare: o.price, transit: false, offer: o};
+    }
+    return {available: false, total: null, bare: null, transit: false, offer: null};
+  }
+  const cands = all.map(o => ({
+    total: o.total != null ? o.total : o.price + fee, bare: o.price, transit: !!o.transit, offer: o,
+  }));
+  if (!cands.length && day.min != null && !depWinActive()) {
+    cands.push({total: day.total_min, bare: day.min, transit: false, offer: null});
+  }
+  if (!depWinActive() && day.transit_min != null && !cands.some(c => c.transit && c.bare <= day.transit_min)) {
+    cands.push({total: day.transit_min + fee, bare: day.transit_min, transit: true, offer: null});
+  }
+  cands.sort((a, b) => a.total - b.total);
+  const c = cands[0];
+  return c ? {available: true, total: c.total, bare: c.bare, transit: c.transit, offer: c.offer}
+           : {available: false, total: null, bare: null, transit: false, offer: null};
+}
+function viewTotal(route, day) {
+  const fc = flightChoice(route, day);
+  return fc.available ? fc.total : null;
+}
+function viewPlatformLabel(route, day) {
+  const fc = flightChoice(route, day);
+  if (!fc.available) return depWinActive() ? '无符合时段' : '无直飞';
+  if (fc.transit) return ((fc.offer && fc.offer.name) || '中转') + ' · 中转';
+  return bestPlatformLabel(day);
+}
+function flightModeBarHtml(compact) {
+  const m = effectiveFlightMode();
+  return `<div class="fm-bar${compact ? ' compact' : ''}">
+    <span class="fm-lbl">机票类型</span>
+    <div class="fm-seg" role="group" aria-label="选择机票是否直飞">
+      <button type="button" class="fm-opt${m === 'direct' ? ' on' : ''}" data-flight-mode="direct" aria-pressed="${m === 'direct'}"> ${UI_ICON.plane} 只看直飞</button>
+      <button type="button" class="fm-opt${m === 'all' ? ' on' : ''}" data-flight-mode="all" aria-pressed="${m === 'all'}">直飞 / 中转都可</button>
+    </div>
+    ${compact ? '' : `<span class="fm-tip">${m === 'direct' ? '只算直飞航班价格，当天无直飞标「无直飞」' : '直飞与中转一起比含税总价，格子会标明「中转票」'}</span>`}
+  </div>`;
+}
 function cheapestDirect(day) { const d = directOffers(day); return d[0] || allOffers(day)[0] || null; }
 function bestPlatformLabel(day) {
   const dir = directOffers(day);
@@ -661,7 +928,8 @@ function buildModel(data) {
   const cards = [...dateSet].sort().map(date => {
     const rows = routes.map(route => {
       const day = (route.days || []).find(d => d.date === date) || null;
-      return {route, day, total: day ? day.total_min : null};
+      const fc = day ? flightChoice(route, day) : null;
+      return {route, day, total: fc && fc.available ? fc.total : null, transit: !!(fc && fc.transit)};
     });
     const avail = rows.filter(r => r.day);
     const first = avail.length ? avail[0].day.week : weekOf(date);
@@ -672,8 +940,11 @@ function buildModel(data) {
   });
   const totals = cards.flatMap(c => c.rows.filter(r => r.day).map(r => r.total));
   const all = [];
-  routes.forEach(r => (r.days || []).forEach(d => all.push({route: r, day: d})));
-  all.sort((a, b) => a.day.total_min - b.day.total_min);
+  routes.forEach(r => (r.days || []).forEach(d => {
+    const vt = viewTotal(r, d);
+    if (vt != null) all.push({route: r, day: d, total: vt, transit: flightChoice(r, d).transit});
+  }));
+  all.sort((a, b) => a.total - b.total);
   const primary = routes.find(r => r.single_flight) || routes[0] || null;
   return {routes, cards, all, primary,
     min: totals.length ? Math.min(...totals) : null,
@@ -724,7 +995,8 @@ function isLowest(day) {
 function dayTags(d, opts) {
   const o = opts || {};
   const tags = [];
-  if (o.threshold != null && d.total_min <= o.threshold) tags.push('<span class="stag hit">达标</span>');
+  const cmpT = o.total != null ? o.total : d.total_min;
+  if (o.threshold != null && cmpT <= o.threshold) tags.push('<span class="stag hit">达标</span>');
   if (o.withDelta) {
     const dl = ydelta(d);
     if (dl) {
@@ -732,7 +1004,7 @@ function dayTags(d, opts) {
       else tags.push(`<span class="stag ${dl.dir}">${dl.dir === 'down' ? '↓' : '↑'}¥${Math.abs(dl.diff)}</span>`);
     }
   }
-  if (d.transit_deal) tags.push(`<span class="stag deal">中转特价 ¥${d.transit_min}</span>`);
+  if (d.transit_deal && effectiveFlightMode() !== 'direct') tags.push(`<span class="stag deal">中转特价 ¥${d.transit_min}</span>`);
   if (isLowest(d)) tags.push(`<span class="stag low">近${lookback()}天最低</span>`);
   if (d.pct_rank != null && d.pct_rank <= 20) tags.push(`<span class="stag low" title="当前裸票价处于历史低分位 ${d.pct_rank}%">低分位</span>`);
   if (d.suspect) tags.push('<span class="stag warn">两平台价差大</span>');
@@ -781,7 +1053,7 @@ function visibleCards(m) {
   const below = state.data.below_price;
   let cards = m.cards;
   if (state.filter === 'direct') {
-    cards = cards.filter(c => c.rows.some(r => r.day && r.route.single_flight));
+    cards = cards.filter(c => c.rows.some(r => r.day && directOffers(r.day).length > 0));
   } else if (state.filter === 'cheap') {
     cards = cards.filter(c => c.rows.some(r =>
       r.day && r.day.min <= (r.route.below_price ?? below)));
@@ -789,6 +1061,9 @@ function visibleCards(m) {
     cards = cards.filter(c => isFav(c.date));
   } else if (state.filter === 'hit') {
     cards = cards.filter(c => state.target != null && c.best != null && c.best <= state.target);
+  }
+  if (effectiveFlightMode() === 'direct') {
+    cards = cards.filter(c => c.rows.some(r => r.total != null));
   }
   if (state.sort === 'price') {
     cards = cards.slice().sort((a, b) => (a.best ?? 1e9) - (b.best ?? 1e9));
@@ -862,12 +1137,12 @@ function renderSeg(seg, items, activeId) {
 function renderChrome(m) {
   const data = state.data;
   const win = data.window || {};
-  BRAND = data.brand || BRAND || '飞比';
+  BRAND = data.brand || BRAND || '票价雷达';
   if (data.cities) Object.assign(CITY, data.cities);
   const osum = originSummary(data.routes);
   document.title = BRAND + ' · ' + osum + '票价监控';
   const dbrand = document.getElementById('dbrand');
-  if (dbrand) dbrand.textContent = `${BRAND} · ${osum}票价监控`;
+  if (dbrand) dbrand.textContent = `${BRAND} · ${osum}监测台`;
   const left = daysUntil(win.begin);
   const wtext = left == null ? '' : (left > 0
     ? `监控窗口 ${md(win.begin)} – ${md(win.end)} · 距开启 ${left} 天`
@@ -964,15 +1239,21 @@ function dCompareMain(m) {
       if (!row || !row.day) {
         return `<span class="mx-cell na"><span class="mv">—</span><span class="mp">当日无</span></span>`;
       }
+      if (row.total == null) {
+        return `<button class="mx-cell na clickable" type="button" data-open="${esc(r.key)}|${esc(c.date)}">
+          <span class="mv">—</span><span class="mp">${depWinActive() ? '无符合时段' : '无直飞'}</span>
+          <span class="mt"><span class="stag">${depWinActive() ? '查看详情' : '看含中转'}</span></span></button>`;
+      }
       const d = row.day;
-      const isLow = d.total_min === m.min;
-      const isBest = !isLow && d.total_min === c.best;
-      const cls = isLow ? 'win' : isBest ? 'best' : tints[r.key](d.total_min);
-      const tags = dayTags(d, {threshold: state.target, withDelta: true});
+      const isLow = row.total === m.min;
+      const isBest = !isLow && row.total === c.best;
+      const cls = isLow ? 'win' : isBest ? 'best' : tints[r.key](row.total);
+      const tags = dayTags(d, {threshold: state.target, withDelta: true, total: row.total});
+      const ttag = row.transit ? '<span class="stag" style="background:#FFF1DC;color:#B4650F">中转票</span>' : '';
       return `<button class="mx-cell ${cls} clickable" type="button" data-open="${esc(r.key)}|${esc(c.date)}">
-        <span class="mv">${yen(d.total_min)}</span>
-        <span class="mp">${esc(bestPlatformLabel(d))}</span>
-        ${tags ? `<span class="mt">${tags}</span>` : ''}
+        <span class="mv">${yen(row.total)}</span>
+        <span class="mp">${esc(viewPlatformLabel(r, d))}</span>
+        ${(tags || ttag) ? `<span class="mt">${ttag}${tags}</span>` : ''}
         ${refLowsHtml(d, r, 'mr', true)}
       </button>`;
     }).join('');
@@ -1002,7 +1283,10 @@ function dCompareMain(m) {
     <div class="t"><h1>比价矩阵</h1><p>行 = 日期 · 列 = 航线 · 单元格为含税最低价，绿色越深越便宜</p></div>
     <div class="filters">${chips}</div>
   </div>
+  ${flightModeBarHtml(false)}
+  ${depWinBarHtml(false)}
   ${kpis}
+  ${bareFluctuationCard(m)}
   ${cards.length ? matrix : empty}
   ${foot}`;
 }
@@ -1037,24 +1321,27 @@ function dCompareRail(m) {
 
 /* ===== 航线视图（手机 / 桌面共用） ===== */
 function fcardHtml(r, d, min) {
-  const dir = directOffers(d);
-  const boxes = dir.slice(0, 2).map((o, i) => `<div class="pbox${i === 0 ? '' : ' muted'}">
-      <span class="pn">${esc(o.name)}${i === 0 ? '<span class="pill-mini">最低</span>' : ''}</span>
+  const fc = flightChoice(r, d);
+  const tot = fc.total;
+  const list = effectiveFlightMode() === 'direct' ? directOffers(d) : allOffers(d);
+  const boxes = list.slice(0, 2).map((o, i) => `<div class="pbox${i === 0 ? '' : ' muted'}">
+      <span class="pn">${esc(o.name)}${o.transit ? '·中转' : '·直飞'}${i === 0 ? '<span class="pill-mini">最低</span>' : ''}</span>
       <span class="pp"><b>${yen(o.price)}</b><span>裸票</span></span>
     </div>`).join('');
-  const o = dir[0] || allOffers(d)[0];
+  const o = fc.offer || list[0] || cheapestDirect(d);
   const foot = (o && (o.dep || o.arr))
     ? `${esc(o.flightno || '')}${esc(o.star || '')} · ${esc(o.dep || '—')} → ${esc(o.arr || '—')}${o.discount ? ' · ' + esc(o.discount) : ''}`
     : (o && o.discount ? esc(o.discount) : '时刻以平台为准');
-  const transitNote = d.has_transit && d.transit_min != null
-    ? ` · 另有中转 ¥${d.transit_min}${d.transit_deal ? '（特价）' : '（默认不计入）'}` : '';
+  const transitNote = (effectiveFlightMode() !== 'direct' && d.has_transit && d.transit_min != null)
+    ? ` · 最低中转裸票 ¥${d.transit_min}` : '';
+  const typeBadge = `<span class="stag" style="${fc.transit ? 'background:#FFF1DC;color:#B4650F' : 'background:#E6F6F3;color:#2C7A7B'}">${fc.transit ? '中转' : '直飞'}</span>`;
   return `<button type="button" class="fcard" data-open="${esc(r.key)}|${esc(d.date)}">
     <div class="fcard-top">
-      <div class="fcard-date"><b class="mono">${esc(md(d.date))}</b><span>${esc(d.week)}</span>${d.total_min === min ? '<span class="pill-mini">线路最低</span>' : ''}</div>
-      <div class="fcard-total"><span class="k">含税总价</span><b>${yen(d.total_min)}</b></div>
+      <div class="fcard-date"><b class="mono">${esc(md(d.date))}</b><span>${esc(d.week)}</span>${typeBadge}${tot === min ? '<span class="pill-mini">线路最低</span>' : ''}</div>
+      <div class="fcard-total"><span class="k">含税总价</span><b>${tot != null ? yen(tot) : (depWinActive() ? '无符合时段' : '无直飞')}</b></div>
     </div>
-    <div class="platforms">${boxes}</div>
-    <div class="mtags fcard-tags">${dayTags(d, {threshold: state.target})}</div>
+    ${boxes ? `<div class="platforms">${boxes}</div>` : ''}
+    <div class="mtags fcard-tags">${dayTags(d, {threshold: state.target, total: tot})}</div>
     <div class="fcard-foot">${foot}${transitNote}</div>
     ${refLowsHtml(d, r, 'mref fcard-ref', false)}
   </button>`;
@@ -1063,18 +1350,20 @@ function fcardHtml(r, d, min) {
 function dRouteMain(m, key, mobile) {
   const r = m.routes.find(x => x.key === key);
   if (!r) return '<div class="empty">没有这条航线的数据</div>';
-  const days = routeDays(r);
-  if (!days.length) return '<div class="empty">窗口内没有可用航班</div>';
-  const totals = days.map(d => d.total_min);
+  const routeAllDays = routeDays(r);
+  const days = effectiveFlightMode() === 'direct' ? routeAllDays.filter(d => directOffers(d).length > 0) : routeAllDays;
+  if (!days.length) return `${flightModeBarHtml(false)}<div class="empty">当前「只看直飞」模式下这条航线暂无直飞报价日期，可切到「直飞 / 中转都可」查看</div>`;
+  const totOf = d => { const tv = viewTotal(r, d); return tv != null ? tv : d['total_min']; };
+  const totals = days.map(d => totOf(d));
   const min = Math.min(...totals), max = Math.max(...totals);
-  const lowest = days.find(d => d.total_min === min);
-  const maxDay = days.find(d => d.total_min === max);
+  const lowest = days.find(d => totOf(d) === min);
+  const maxDay = days.find(d => totOf(d) === max);
   const hit = state.target != null && min <= state.target;
 
   const head = mobile
-    ? `<p class="route-sub">${esc(r.label)} · ${esc(r.tag || '')} · 窗口内共 ${days.length} 班 · 含税总价</p>`
+    ? `<p class="route-sub">${esc(r.label)} · ${esc(r.tag || '')} · 窗口内共 ${days.length} 班 · 含税总价（${effectiveFlightMode() === 'direct' ? '只看直飞' : '含中转'}）</p>`
     : `<div class="page-head">
-        <div class="t"><h1>${esc(shortName(r))}</h1><p>${esc(r.label)} · ${esc(r.tag || '')} · 窗口内共 ${days.length} 班 · 含税总价</p></div>
+        <div class="t"><h1>${esc(shortName(r))}</h1><p>${esc(r.label)} · ${esc(r.tag || '')} · 窗口内共 ${days.length} 班 · 含税总价（${effectiveFlightMode() === 'direct' ? '只看直飞' : '含中转'}）</p></div>
         ${state.target != null ? `<span class="mind-chip">心理价 ${yen(state.target)}</span>` : ''}
       </div>`;
 
@@ -1088,11 +1377,11 @@ function dRouteMain(m, key, mobile) {
   const cards = days.map(d => fcardHtml(r, d, min)).join('');
 
   const bars = days.map((d, i) => {
-    const w = Math.max(6, Math.round(d.total_min / max * 100));
+    const w = Math.max(6, Math.round(totOf(d) / max * 100));
     return `<div class="pbar-row" style="--i:${i}">
       <span class="bd mono">${esc(md(d.date))}</span>
-      <span class="pbar-track"><span class="pbar${d.total_min === min ? ' low' : ''}" style="width:${w}%"></span></span>
-      <span class="bp mono${d.total_min === min ? ' low' : ''}">${yen(d.total_min)}</span>
+      <span class="pbar-track"><span class="pbar${totOf(d) === min ? ' low' : ''}" style="width:${w}%"></span></span>
+      <span class="bp mono${totOf(d) === min ? ' low' : ''}">${yen(totOf(d))}</span>
     </div>`;
   }).join('');
 
@@ -1128,6 +1417,8 @@ function dRouteMain(m, key, mobile) {
 
   return `${banners(state.data)}${r.stale ? '<div class="banner">这条线本次没抓到数据，下面是上一次的结果</div>' : ''}
   ${head}
+  ${flightModeBarHtml(false)}
+  ${depWinBarHtml(false)}
   ${stats}
   <div class="route-body"><div class="route-list">${cards}</div>${panel}</div>
   ${foot}`;
@@ -1144,19 +1435,19 @@ function mCompare(m) {
 
   let badge = '';
   if (state.target != null && best) {
-    badge = best.day.total_min <= state.target
+    badge = (best.total ?? best.day.total_min) <= state.target
       ? '<span class="badge-ok">达标</span>'
       : `<span class="badge-ok gray">心理价 ${yen(state.target)}</span>`;
   }
   const bestO = best ? cheapestDirect(best.day) : null;
   const hero = best ? `<section class="card card-lg hero">
-      <div class="hero-top"><span class="label">窗口内最省 · 含税总价</span>${badge}</div>
+      <div class="hero-top"><span class="label">窗口内最省 · 含税总价 · ${best.transit ? '中转' : '直飞'}</span>${badge}</div>
       <div class="hero-mid">
-        <span class="hero-price">${yen(best.day.total_min)}</span>
+        <span class="hero-price">${yen(best.total != null ? best.total : best.day.total_min)}</span>
         <span class="hero-meta"><span class="hero-route">${esc(md(best.day.date))} · ${esc(best.route.label)}${bestO ? ' · ' + esc(bestO.name) : ''}</span>
         ${deltaChip(best.day)}</span>
       </div>
-      <div class="mtags" style="margin-top:10px">${dayTags(best.day, {threshold: state.target})}</div>
+      <div class="mtags" style="margin-top:10px">${dayTags(best.day, {threshold: state.target, total: best.total})}</div>
       ${refLowsHtml(best.day, best.route, 'mref', false)}
     </section>` : '';
 
@@ -1191,16 +1482,16 @@ function mCompare(m) {
       const row = c.rows.find(x => x.route.key === r.key);
       if (!row || !row.day) return '';
       const d = row.day;
-      const isBest = c.best != null && d.total_min === c.best;
+      const isBest = c.best != null && row.total != null && row.total === c.best; const hasP = row.total != null;
       return `<button class="route-row${isBest ? ' best' : ''}" type="button" data-open="${esc(r.key)}|${esc(c.date)}">
         <span class="route-info">
           <span class="route-name"><b>${esc(shortName(r))}</b>${isBest ? '<span class="badge-best">最省</span>' : ''}</span>
           ${r.tag ? `<span class="route-meta">${esc(r.tag)}</span>` : ''}
-          <span class="mtags">${dayTags(d, {threshold: state.target})}</span>
+          <span class="mtags">${dayTags(d, {threshold: state.target, total: row.total})}</span>
           ${refLowsHtml(d, r, 'mref', false)}
         </span>
         <span class="route-right">
-          <span class="price-col"><span class="p1">${yen(d.total_min)}</span><span class="p2">${esc(bestPlatformLabel(d))}</span></span>
+          <span class="price-col"><span class="p1">${hasP ? yen(row.total) : '无直飞'}</span><span class="p2">${hasP ? esc(row.transit ? '中转 · 含税' : bestPlatformLabel(d)) : '切含中转可看'}</span></span>
           ${deltaChip(d, true)}
         </span>
       </button>`;
@@ -1215,11 +1506,14 @@ function mCompare(m) {
   }).join('');
 
   const empty = `<div class="empty">没有符合筛选条件的日期<button type="button" data-filter="all">看全部日期</button></div>`;
-  const header = `<header class="m-header">${brandHtml(originSummary(data.routes) + ' · 机票票价监控')}${chip ? `<span class="chip-count">${esc(chip)}</span>` : ''}</header>`;
+  const header = `<header class="m-header">${brandHtml(originSummary(data.routes) + ' · ZLI Radar 雷达盯价')}${chip ? `<span class="chip-count">${esc(chip)}</span>` : ''}</header>`;
 
   return `${header}
   ${banners(data)}
   ${hero}
+  ${flightModeBarHtml(true)}
+  ${depWinBarHtml(true)}
+  ${bareFluctuationCard(m)}
   ${alertStrip}
   <section class="card bars-card"><div class="bars-head"><b>每日最省一览</b><span>${esc(md(win.begin || ''))} – ${esc(md(win.end || ''))} · 含税</span></div><div class="bars">${bars}</div></section>
   ${filters}
@@ -1242,28 +1536,170 @@ function mSettings() {
 }
 
 /* ===== 详情浮层 ===== */
-function trendSVG(trend, threshold) {
-  if (!trend || trend.length < 2) return '<div class="nodata">数据还不够，多抓几次就有走势了</div>';
-  const W = 326, H = 110, top = 12, bottom = 98;
-  const ps = trend.map(p => p.p);
-  const lo = Math.min(...ps), hi = Math.max(...ps);
-  const span = (hi - lo) || 1;
-  const y = v => bottom - ((v - lo) / span) * (bottom - top);
-  const x = i => 8 + i * ((W - 16) / (trend.length - 1));
-  const pts = trend.map((p, i) => x(i).toFixed(1) + ',' + y(p.p).toFixed(1));
-  const line = 'M' + pts.join(' L');
-  const area = line + ` L${x(trend.length - 1).toFixed(1)},${bottom + 6} L8,${bottom + 6} Z`;
-  const showRef = threshold != null && threshold >= lo && threshold <= hi;
-  const ref = showRef
-    ? `<line x1="8" y1="${y(threshold).toFixed(1)}" x2="${W - 8}" y2="${y(threshold).toFixed(1)}" stroke="#D95C5C" stroke-width="1.3" stroke-dasharray="4 4" opacity=".75"/>`
-    : '';
-  const last = trend[trend.length - 1];
-  return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:${H}px;display:block" fill="none" role="img" aria-label="近 ${trend.length} 次抓取的价格走势">
-    <path d="${area}" fill="#5BCFC5" opacity=".18"/>${ref}
-    <path d="${line}" stroke="#2C7A7B" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
-    <circle cx="${x(trend.length - 1).toFixed(1)}" cy="${y(last.p).toFixed(1)}" r="4" fill="#fff" stroke="#2C7A7B" stroke-width="2"/>
+function _bfCutoffStr(days) {
+  const d = new Date(Date.now() - days * 86400000);
+  const pad = n => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+function bareFluctuationCard(m) {
+  const data = state.data || {};
+  const keys = m.routes.map(r => r.key);
+  const rkey = (state.bfRoute && keys.indexOf(state.bfRoute) !== -1) ? state.bfRoute : keys[0];
+  const r = m.routes.find(x => x.key === rkey) || m.routes[0];
+  const range = state.bfRange || 'all';
+  const bs = data.bare_series || {};
+  let rows = Array.isArray(bs[rkey]) ? bs[rkey].filter(x => Array.isArray(x) && x[0] && typeof x[1] === 'number') : [];
+
+  // 旧 data.json 尚未生成 bare_series 时，先用已有 day.trend 兜底聚合，保证不空窗
+  if (!rows.length && r && Array.isArray(r.days)) {
+    const merged = {};
+    r.days.forEach(d => (d.trend || []).forEach(pt => {
+      const key = String(pt.t || '');
+      if (!key) return;
+      if (!(key in merged) || pt.p < merged[key]) merged[key] = pt.p;
+    }));
+    rows = Object.keys(merged).sort().map(k => [k, merged[k]]);
+  }
+
+  const days = { '7': 7, '30': 30, '60': 60 }[range] || 0;
+  const filtered = days ? rows.filter(x => x[0] >= _bfCutoffStr(days)) : rows;
+  const ps = filtered.map(x => x[1]);
+  const refPrice = state.target != null ? state.target : (Number(data.below_price) || null);
+
+  const rangePills = [['all', '全部历史'], ['7', '近7天'], ['30', '近30天'], ['60', '近60天']].map(([id, label]) =>
+    `<button type="button" class="bf-pill${range === id ? ' on' : ''}" data-bf-range="${id}">${label}</button>`).join('');
+  const routePills = m.routes.map(rt =>
+    `<button type="button" class="bf-pill${rt.key === rkey ? ' on' : ''}" data-bf-route="${esc(rt.key)}">${esc(shortName(rt))}</button>`).join('');
+
+  let statsHtml = '';
+  let chartHtml = '';
+  let covDays = 0;
+  if (filtered.length) {
+    const lastP = ps[ps.length - 1], minP = Math.min(...ps), maxP = Math.max(...ps);
+    covDays = new Set(filtered.map(x => String(x[0]).slice(0, 10))).size;
+    statsHtml = `<div class="bf-kpis">
+      <div class="bf-kpi"><span>最新裸票价</span><b>${yen(lastP)}</b></div>
+      <div class="bf-kpi"><span>区间最低裸票</span><b>${yen(minP)}</b></div>
+      <div class="bf-kpi"><span>区间最高裸票</span><b>${yen(maxP)}</b></div>
+      <div class="bf-kpi"><span>抓取点数（不限次数）</span><b>${filtered.length} 次</b></div>
+    </div>`;
+    chartHtml = bareFluctSVG(filtered, refPrice);
+  } else {
+    chartHtml = '<div class="empty">该时间段暂无裸票抓取点，切到「全部历史」或等下一次云端抓取</div>';
+  }
+
+  return `<section class="card bf-card" aria-label="裸票价长期波动图">
+    <div class="bf-title">
+      <div><h3>裸票价长期波动 · ${esc(r ? shortName(r) : rkey)}</h3>
+      <p>${esc(r ? r.label : '')} · 监控窗口内每次抓取直飞最低裸票价（不含机建燃油与接驳费，不按 7 次截断）</p></div>
+      <div class="bf-pills" role="group" aria-label="时间跨度">${rangePills}</div>
+    </div>
+    <div class="bf-pills" role="group" aria-label="选择航线">${routePills}</div>
+    ${statsHtml}
+    ${chartHtml}
+    <div class="rp-note">${filtered.length >= 2 ? `时间跨度：${esc(String(filtered[0][0]).slice(5, 16))} ～ ${esc(String(filtered[filtered.length - 1][0]).slice(5, 16))}（${covDays} 天）· 云端抓取会自动持续累加，历史越久曲线越长` : '已积累 ' + filtered.length + ' 个抓取点，满 2 次后连成波动曲线；云端定时抓取会持续自动累加'}</div>
+  </section>`;
+}
+
+function bareFluctSVG(rows, threshold) {
+  const narrow = window.innerWidth < 680;
+  const W = narrow ? 380 : 860, H = narrow ? 230 : 300;
+  const ml = narrow ? 50 : 64, mr = narrow ? 14 : 28, mt = 24, mb = 36;
+  const ps = rows.map(x => x[1]);
+  const minV = Math.min(...ps), maxV = Math.max(...ps);
+  const rawSpan = (maxV - minV) || Math.max(80, maxV * 0.1);
+  const steps = [10, 20, 25, 50, 100, 200, 500];
+  let step = steps.find(s => rawSpan / s <= 5.2) || 500;
+  const lo = Math.floor((minV - rawSpan * 0.08) / step) * step;
+  let hi = Math.ceil((maxV + rawSpan * 0.08) / step) * step;
+  if (hi <= lo) hi = lo + step;
+  while ((hi - lo) / step > 8) step *= 2;
+
+  const pw = W - ml - mr, ph = H - mt - mb;
+  const x = i => ml + (rows.length <= 1 ? pw / 2 : i * pw / (rows.length - 1));
+  const y = v => mt + (1 - (v - lo) / (hi - lo)) * ph;
+
+  let grid = '';
+  for (let v = lo; v <= hi + 0.001; v += step) {
+    const yy = y(v).toFixed(1);
+    grid += `<line x1="${ml}" y1="${yy}" x2="${W - mr}" y2="${yy}" stroke="var(--line)" stroke-width="1"/>`;
+    grid += `<text x="${ml - 6}" y="${(Number(yy) + 3.5).toFixed(1)}" text-anchor="end" font-size="10" fill="var(--ink-3)">¥${v}</text>`;
+  }
+
+  const line = rows.map((row, i) => (i ? 'L' : 'M') + x(i).toFixed(1) + ' ' + y(row[1]).toFixed(1)).join(' ');
+  const area = line + ` L${x(rows.length - 1).toFixed(1)} ${y(lo).toFixed(1)} L${ml} ${y(lo).toFixed(1)} Z`;
+
+  let ticks = '';
+  const idxs = rows.length <= 5
+    ? rows.map((_, i) => i)
+    : Array.from(new Set([0, Math.round((rows.length - 1) * 0.25), Math.round((rows.length - 1) * 0.5), Math.round((rows.length - 1) * 0.75), rows.length - 1]));
+  idxs.forEach(i => {
+    const anchor = i === 0 ? 'start' : (i === rows.length - 1 ? 'end' : 'middle');
+    const lbl = String(rows[i][0]).slice(5, 16);
+    ticks += `<text x="${x(i).toFixed(1)}" y="${H - 12}" text-anchor="${anchor}" font-size="9.5" fill="var(--ink-3)">${esc(lbl)}</text>`;
+  });
+
+  let ref = '';
+  if (threshold != null && threshold >= lo && threshold <= hi) {
+    const ry = y(threshold).toFixed(1);
+    ref = `<line x1="${ml}" y1="${ry}" x2="${W - mr}" y2="${ry}" stroke="#D95C5C" stroke-width="1.2" stroke-dasharray="4 4" opacity=".8"/>
+      <text x="${W - mr}" y="${Number(ry) - 4}" text-anchor="end" font-size="10" fill="#D95C5C">目标裸票价 ${yen(threshold)}</text>`;
+  }
+
+  const dots = rows.length <= 160
+    ? rows.map((row, i) => `<circle cx="${x(i).toFixed(1)}" cy="${y(row[1]).toFixed(1)}" r="2.4" fill="#2C7A7B" opacity=".8"><title>${esc(row[0])} · 裸票价 ${yen(row[1])}</title></circle>`).join('')
+    : rows.filter((_, i) => i % Math.ceil(rows.length / 80) === 0).map((row, i) => `<circle cx="${x(i * Math.ceil(rows.length / 80)).toFixed(1)}" cy="${y(row[1]).toFixed(1)}" r="2" fill="#2C7A7B" opacity=".55"><title>${esc(row[0])} · 裸票价 ${yen(row[1])}</title></circle>`).join('');
+
+  const last = rows[rows.length - 1];
+  return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;background:var(--card);border-radius:10px" role="img" aria-label="裸票价长期波动图，左侧为价格刻度栏">
+    <text x="${ml}" y="14" font-size="10" fill="var(--ink-3)">裸票价（元） · 左侧刻度</text>
+    ${grid}
+    <line x1="${ml}" y1="${mt}" x2="${ml}" y2="${H - mb}" stroke="var(--line)" stroke-width="1.2"/>
+    <line x1="${ml}" y1="${H - mb}" x2="${W - mr}" y2="${H - mb}" stroke="var(--line)" stroke-width="1"/>
+    <path d="${area}" fill="#5BCFC5" opacity=".16"/>
+    ${ref}
+    <path d="${line}" stroke="#2C7A7B" stroke-width="2" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+    ${dots}
+    <circle cx="${x(rows.length - 1).toFixed(1)}" cy="${y(last[1]).toFixed(1)}" r="4" fill="var(--ink-3)" stroke="#2C7A7B" stroke-width="2.2"><title>${esc(last[0])} · 最新裸票价 ${yen(last[1])}</title></circle>
+    ${ticks}
   </svg>`;
 }
+
+function trendSVG(trend, threshold) {
+  if (!trend || trend.length < 2) return '<div class="nodata">数据还不够，多抓几次就有走势了</div>';
+  const W = 340, H = 168, ml = 46, mr = 12, top = 16, bottom = 132;
+  const ps = trend.map(p => p.p);
+  const minV = Math.min(...ps), maxV = Math.max(...ps);
+  const span0 = (maxV - minV) || Math.max(40, maxV * 0.05);
+  const step = [5, 10, 20, 50, 100].find(s => span0 / s <= 4) || 200;
+  const lo = Math.floor((minV - span0 * 0.08) / step) * step;
+  const hi = Math.max(lo + step, Math.ceil((maxV + span0 * 0.08) / step) * step);
+  const y = v => bottom - ((v - lo) / (hi - lo)) * (bottom - top);
+  const x = i => ml + i * ((W - ml - mr) / (trend.length - 1));
+  const pts = trend.map((p, i) => x(i).toFixed(1) + ',' + y(p.p).toFixed(1));
+  const line = 'M' + pts.join(' L');
+  const area = line + ` L${x(trend.length - 1).toFixed(1)},${bottom} L${ml},${bottom} Z`;
+  const showRef = threshold != null && threshold >= lo && threshold <= hi;
+  let grid = '';
+  for (let v = lo; v <= hi; v += step) {
+    grid += `<line x1="${ml}" y1="${y(v).toFixed(1)}" x2="${W - mr}" y2="${y(v).toFixed(1)}" stroke="var(--line)" stroke-width="1"/>
+      <text x="${ml - 5}" y="${(y(v) + 3).toFixed(1)}" text-anchor="end" font-size="9" fill="var(--ink-3)">¥${v}</text>`;
+  }
+  const ref = showRef
+    ? `<line x1="${ml}" y1="${y(threshold).toFixed(1)}" x2="${W - mr}" y2="${y(threshold).toFixed(1)}" stroke="#D95C5C" stroke-width="1.2" stroke-dasharray="4 4" opacity=".75"/>`
+    : '';
+  const last = trend[trend.length - 1];
+  return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block" fill="none" role="img" aria-label="${trend.length} 次抓取的裸票价走势">
+    <text x="${ml}" y="11" font-size="9" fill="var(--ink-3)">裸票价（元）</text>
+    ${grid}
+    <line x1="${ml}" y1="${top}" x2="${ml}" y2="${bottom}" stroke="var(--line)" stroke-width="1"/>
+    <path d="${area}" fill="#5BCFC5" opacity=".18"/>${ref}
+    <path d="${line}" stroke="#2C7A7B" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+    <circle cx="${x(trend.length - 1).toFixed(1)}" cy="${y(last.p).toFixed(1)}" r="3.6" fill="var(--ink-3)" stroke="#2C7A7B" stroke-width="2"/>
+  </svg>`;
+}
+
 function typical(day) {
   const t = day.trend || [];
   if (t.length < 3) return null;
@@ -1325,14 +1761,17 @@ function detailHtml(routeKey, date) {
   if (!route) return '';
   const day = (route.days || []).find(d => d.date === date);
   if (!day) return '';
-  const offers = allOffers(day);
+  const all = allOffers(day);
   const dir = directOffers(day);
-  const cheapest = dir[0] || offers[0];
+  const fcD = flightChoice(route, day);
+  const heroTotal = fcD.available ? fcD.total : null;
+  const offers = effectiveFlightMode() === 'direct' ? dir : all;
+  const cheapest = fcD.offer || offers[0] || all[0] || null;
   const threshold = route.below_price ?? data.below_price;
   const below = day.min <= threshold;
   const dl = ydelta(day);
   const fav = isFav(date);
-  const qualified = state.target != null && day.total_min <= state.target;
+  const qualified = state.target != null && heroTotal != null && heroTotal <= state.target;
   const badge = state.target != null
     ? `<span class="badge-ok${qualified ? '' : ' gray'}">${qualified ? '达标 · ' : ''}心理价 ${yen(state.target)}</span>`
     : '';
@@ -1351,7 +1790,7 @@ function detailHtml(routeKey, date) {
   }
 
   const feeHtml = `<div class="fee-box">
-    <div class="fee-row"><span class="k">裸票价${day.min_sources && day.min_sources.length ? ' · ' + esc(day.min_sources.join('/')) : ''}</span><span class="v">${yen(day.min)}</span></div>
+    <div class="fee-row"><span class="k">裸票价（${fcD.transit ? '中转' : '直飞'}）</span><span class="v">${fcD.bare != null ? yen(fcD.bare) : (depWinActive() ? '—' : yen(day.min))}</span></div>
     <div class="fee-row"><span class="k">机建燃油</span><span class="v">${yen(route.surcharge)}</span></div>
     <div class="fee-row"><span class="k">接驳费用</span><span class="v">${route.connect_cost ? '+¥' + route.connect_cost + (route.note ? '（' + esc(route.note) + '）' : '') : '无'}</span></div>
   </div>`;
@@ -1362,10 +1801,10 @@ function detailHtml(routeKey, date) {
       : (o.discount ? esc(o.discount) : '时刻以平台为准');
     const url = platformUrl(o.source, route, date);
     const isDeal = o.transit && day.transit_deal && o.price === day.transit_min;
-    const tr = o.transit ? `<span class="tag mint">中转${isDeal ? '特价' : ''}</span>` : '';
+    const tr = o.transit ? `<span class="tag" style="background:#FFF1DC;color:#B4650F;border-color:transparent">中转${isDeal ? '特价' : ''}</span>` : (isInferredOffer(o) ? '<span class="tag" style="background:var(--mint-tint);color:var(--ink-2);border-color:transparent">直飞参考</span>' : '<span class="tag mint">直飞</span>');
     const primary = cheapest && o === cheapest;
     return `<div class="plat-row${primary ? ' primary' : ''}">
-      <div class="plat-info"><div class="plat-name"><span class="plat-dot${primary ? ' primary' : ''}"></span>${esc(o.name)}${tr}</div><div class="plat-note">${info}</div></div>
+      <div class="plat-info"><div class="plat-name"><span class="plat-dot${primary ? ' primary' : ''}"></span>${esc(o.name)}${tr}${isInferredOffer(o) ? '<span class="tag unver" title="携程接口不提供时刻，直飞属性按价差推断，下单前请在携程确认">直飞待核</span>' : ''}</div><div class="plat-note">${info}</div></div>
       <span class="plat-price">${yen(o.price)}</span>
       <a class="btn-go${primary ? ' primary' : ''}" href="${esc(url)}" target="_blank" rel="noopener noreferrer">去${esc(o.name)}</a>
     </div>`;
@@ -1383,18 +1822,22 @@ function detailHtml(routeKey, date) {
 
   const trend = day.trend || [];
   const chart = `<section class="card chart-card">
-    <div class="chart-head"><b>近 ${trend.length} 次抓取走势（裸票）</b>${threshold != null ? `<span class="legend">${ICON.dash}阈值 ${yen(threshold)}</span>` : ''}</div>
+    <div class="chart-head"><b>裸票价抓取波动（共 ${trend.length} 次快照）</b>${threshold != null ? `<span class="legend">${ICON.dash}阈值 ${yen(threshold)}</span>` : ''}</div>
     ${trendSVG(trend, threshold)}
-    ${trend.length >= 2 ? `<div class="axis"><span class="mono">${esc(trend[0].t)}</span><span>${esc(trend[trend.length - 1].t)}</span></div>` : ''}
+    ${trend.length >= 2 ? `<div class="axis"><span class="mono">${esc(trend[0].t)}</span><span class="mono">${esc(trend[Math.floor((trend.length - 1) / 2)].t)}</span><span class="mono">${esc(trend[trend.length - 1].t)}</span></div>` : ''}
   </section>`;
 
   const others = (route.days || []).filter(x => x.date !== date)
     .slice().sort((x, y) => x.date < y.date ? -1 : 1).slice(0, 6)
-    .map(x => `<button type="button" class="orow" data-open="${esc(route.key)}|${esc(x.date)}"><span>${esc(md(x.date))} ${esc(x.week)}</span><b>${yen(x.total_min)}</b></button>`).join('');
+    .map(x => `<button type="button" class="orow" data-open="${esc(route.key)}|${esc(x.date)}"><span>${esc(md(x.date))} ${esc(x.week)}</span><b>${viewTotal(route, x) != null ? yen(viewTotal(route, x)) : '无直飞'}</b></button>`).join('');
 
   const recoUrl = cheapest ? platformUrl(cheapest.source, route, date) : '#';
   const recoName = cheapest ? cheapest.name : '平台';
-
+  const platBody = platRows || (depWinActive()
+    ? '<div class="empty" style="padding:18px 12px">当前时段筛选下暂无匹配报价，可切回「全部时段」查看</div>'
+    : '<div class="empty" style="padding:18px 12px">当日暂无直飞报价，可切到「直飞 / 中转都可」查看含中转机票</div>');
+  const unverTip = offers.some(isInferredOffer)
+    ? '<div class="mref" style="padding:8px 4px;line-height:1.6">带「直飞待核 / 直飞参考」的报价来自携程（接口不返回时刻，直飞按价差推断），点击下单前请在携程页面确认是否直飞。</div>' : '';
   return `<div class="detail-card">
     <div class="d-wrap">
       <div class="d-head">
@@ -1402,15 +1845,16 @@ function detailHtml(routeKey, date) {
         <button class="star" type="button" data-fav="${esc(date)}" aria-pressed="${fav}" aria-label="收藏" style="width:20px;height:20px;color:${fav ? 'var(--mint)' : '#C3D3D0'}">${fav ? ICON.starFill : ICON.starLine}</button>
       </div>
       <section class="card card-lg price-card">
-        <div class="hero-top"><span class="label">含税总价</span>${badge}</div>
-        <div class="hero-mid"><span class="hero-price">${yen(day.total_min)}</span>${deltaChip(day)}</div>
+        <div class="hero-top"><span class="label">含税总价 · ${fcD.transit ? '中转' : '直飞'}</span>${badge}</div>
+        <div class="hero-mid"><span class="hero-price">${heroTotal != null ? yen(heroTotal) : (depWinActive() ? '无符合时段' : '无直飞')}</span>${deltaChip(day)}</div>
+        <div style="margin-top:10px">${flightModeBarHtml(true)}</div><div style="margin-top:6px">${depWinBarHtml(true)}</div>
         ${feeHtml}
-        <div class="mtags" style="margin-top:10px">${dayTags(day, {threshold: state.target})}</div>
+        <div class="mtags" style="margin-top:10px">${dayTags(day, {threshold: state.target, total: heroTotal})}</div>
         ${refLowsHtml(day, route, 'mref', false)}
       </section>
       ${hints.length ? `<div class="hints">${hints.join('')}</div>` : ''}
       ${adv}
-      <section class="card plat-card">${platRows}</section>
+      ${unverTip}<section class="card plat-card">${platBody}</section>
       ${chart}
       ${rangeBlock(day)}
       ${others ? `<div class="others"><h3>${esc(shortName(route))} · 其他日期</h3><div class="orows">${others}</div></div>` : ''}
@@ -1609,6 +2053,13 @@ function settingsBody() {
   return `
   ${timeLocationCard()}
   <section class="set-card">
+    <div class="set-head"><b>默认行程类型（是否直飞）</b><span>当前：${effectiveFlightMode() === 'direct' ? '只看直飞' : '直飞 / 中转都可'}</span></div>
+    <div style="margin-top:10px">${flightModeBarHtml(true)}</div>
+    <span class="set-note">上面的「机票类型」开关立即在本机生效并记忆。云端默认口径：<b>${(d.flight_mode || 'direct') === 'direct' ? '只看直飞' : '含中转'}</b>。</span>
+    <div class="tl-btns" style="margin-top:8px"><button type="button" class="btnwide ghost" data-save-flight-default>把当前选择保存为云端默认（提交 config.json）</button></div>
+    <span class="set-note" id="fm-save-note">保存需 GitHub Token（复用上方「监控时间与地点」里填的 Token，勾选记住可少输一次）。保存后 Actions 会自动抓取并更新默认口径。</span>
+  </section>
+  <section class="set-card">
     <div class="set-head"><b>心理价</b><span>低于它时高亮并提醒</span></div>
     <div class="stepper">
       <button type="button" data-step="-50" aria-label="减少">−</button>
@@ -1616,6 +2067,13 @@ function settingsBody() {
       <button type="button" data-step="50" aria-label="增加">+</button>
     </div>
     <span class="set-note">设好后，达标的天数会标「达标」，筛选里多一个「达标」。只存在你自己的浏览器里。${state.target != null ? ' <button type="button" data-targetclear style="color:var(--teal)">清除</button>' : ''}</span>
+  </section>
+  <section class="set-card">
+    <div class="set-head"><b>各航线云端目标裸票价</b><span>触发微信推送阈值</span></div>
+    <span class="set-note" style="display:block;margin-bottom:6px">裸票 ≤ 该值才触发推送；留空表示沿用全局云端阈值 ¥${d.below_price}。保存到 GitHub config.json 后由 Actions 生效（本机「心理价」只管看板高亮，两者互不干扰）。</span>
+    ${cloudTargetRowsHtml(d)}
+    <div class="tl-btns" style="margin-top:10px"><button type="button" class="btnwide" data-save-route-targets>保存各航线目标价到云端</button></div>
+    <span class="set-note" id="rt-save-note"></span>
   </section>
   <section class="set-card">
     <div class="toggle-row"><span>低于心理价时提醒我（浏览器通知）</span>
@@ -1639,7 +2097,7 @@ function settingsBody() {
   <section class="set-card">
     <div class="set-head"><b>导出</b><span>窗口内全部价格</span></div>
     <button type="button" class="btnwide" data-export>导出 CSV</button>
-    <span class="set-note">含日期、航线、平台、裸票、含税、接驳、航班时刻、近 ${lookback()} 天高低，可用 Excel 打开。</span>
+    <span class="set-note">按当前筛选（航线/过滤胶囊 + 只看直飞/中转 + 起飞时段）导出全部报价明细，含行程类型、直飞待核、含税总价与直达深链，Excel 可直接打开。</span>
   </section>
   <section class="set-card">
     <div class="set-head"><b>数据口径</b><span>下单以平台实时价为准</span></div>
@@ -1707,6 +2165,35 @@ function closeOverlay() {
     renderOverlay();
     if (prevFocus && document.contains(prevFocus)) prevFocus.focus();
   }, 170);
+}
+let deepLinkDone = false;
+function applyDeepLinkOnce() {
+  if (deepLinkDone) return;
+  deepLinkDone = true;
+  try {
+    const q = new URLSearchParams(location.search);
+    const openParam = q.get('open');
+    const rParam = q.get('route'), dParam = q.get('date');
+    let rk = null, dt = null;
+    if (openParam && openParam.indexOf('|') > 0) {
+      const parts = openParam.split('|');
+      rk = parts[0]; dt = parts[1];
+    } else if (rParam && dParam) { rk = rParam; dt = dParam; }
+    if (!rk) return;
+    const routes = (state.data && state.data.routes) || [];
+    const r = routes.find(x => x.key === rk) || routes.find(x => {
+      const lbl = (x.label || '').replace(/\s+/g, '');
+      return rk && (lbl.indexOf(rk) >= 0 || rk.indexOf((x.from || '') + '-' + (x.to || '')) >= 0);
+    });
+    if (!r) { toast('链接中的航线不在当前监控列表：' + rk); return; }
+    const day = (r.days || []).find(d => d.date === dt);
+    state.view = r.key; state.mroute = r.key; state.mtab = 'routes';
+    store.set('view', r.key); store.set('mroute', r.key); store.set('mtab', 'routes');
+    render(false);
+    if (day) openDay(r.key, dt);
+    else toast('已打开航线，该日期不在监控窗口内：' + dt);
+    if (history.replaceState) history.replaceState(null, '', location.pathname);
+  } catch (e) {}
 }
 function openDay(routeKey, date) { openOverlay({kind: 'day', route: routeKey, date}); }
 function renderOverlay() {
@@ -1816,12 +2303,98 @@ function unb64Utf8(b64) {
   for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
   return new TextDecoder().decode(bytes);
 }
+async function commitRemoteConfig(mutator, commitMsg, noteId, busyText, okText, afterMutate) {
+  const notes = noteId ? Array.from(document.querySelectorAll('#' + noteId + ', [data-note-for="' + noteId + '"]')) : []; const note = (notes.find(el => el.offsetParent !== null) || notes[0] || null);
+  if (note) { note.textContent = busyText; note.style.color = ''; }
+  try {
+    const visRepoEl = Array.from(document.querySelectorAll('#gh-repo')).find(el => el.offsetParent !== null) || document.getElementById('gh-repo');
+    const repo = String((visRepoEl && visRepoEl.value) || store.get('ghRepo', '') || inferRepoSlug()).trim();
+    const visTokEl = Array.from(document.querySelectorAll('#gh-token')).find(el => el.offsetParent !== null) || document.getElementById('gh-token');
+    const token = String((visTokEl && visTokEl.value) || state.ghToken || store.get('ghToken', '')).trim();
+    if (!repo) throw new Error('缺少仓库标识（owner/repo）');
+    if (!token) throw new Error('请先填写 GitHub 访问令牌（需 repo 权限）');
+    state.ghToken = token;
+    const api = 'https://api.github.com/repos/' + repo + '/contents/config.json';
+    const headers = {Authorization: 'Bearer ' + token, Accept: 'application/vnd.github+json'};
+    const getRes = await fetch(api + '?ref=main', {headers});
+    if (!getRes.ok) throw new Error('读取 config.json 失败：HTTP ' + getRes.status);
+    const fileMeta = await getRes.json();
+    const current = JSON.parse(unb64Utf8(fileMeta.content));
+    const merged = mutator(current);
+    const putRes = await fetch(api, {
+      method: 'PUT',
+      headers: Object.assign({'Content-Type': 'application/json'}, headers),
+      body: JSON.stringify({message: commitMsg, content: b64Utf8(JSON.stringify(merged, null, 2) + '\n'), sha: fileMeta.sha, branch: 'main'})
+    });
+    if (!putRes.ok) {
+      const errText = await putRes.text();
+      throw new Error('写入失败：HTTP ' + putRes.status + ' ' + errText.slice(0, 160));
+    }
+    if (afterMutate) afterMutate(merged);
+    if (note) note.textContent = okText;
+    toast(okText);
+  } catch (err) {
+    if (note) { note.textContent = err.message || String(err); note.style.color = '#D95C5C'; }
+    toast(err.message || String(err));
+  }
+}
+async function saveFlightModeDefault() {
+  const mode = effectiveFlightMode();
+  const label = mode === 'direct' ? '只看直飞' : '直飞 / 中转都可';
+  await commitRemoteConfig(cfg => {
+    cfg.rules = cfg.rules || {};
+    cfg.rules.flight_mode = mode;
+    return cfg;
+  }, 'chore: 默认行程类型设为' + label + '（网页设置）', 'fm-save-note',
+  '正在保存到 GitHub…', '已保存云端默认（' + label + '），Actions 稍后自动重抓');
+}
+async function saveRouteTargets() {
+  const allInps = Array.from(document.querySelectorAll('[data-rt-input]'));
+  const visInps = allInps.filter(i => i.offsetParent !== null);
+  const inputs = visInps.length ? visInps : allInps;
+  const values = {};
+  for (const inp of inputs) {
+    const raw = String(inp.value || '').trim();
+    if (raw === '') { values[inp.dataset.rtInput] = null; continue; }
+    const num = Number(raw);
+    if (!Number.isFinite(num) || num < 50 || num > 50000) {
+      toast('目标裸票价需为 50–50000 之间的数字（留空表示用全局默认）');
+      return;
+    }
+    values[inp.dataset.rtInput] = Math.round(num);
+  }
+  await commitRemoteConfig(cfg => {
+    cfg.routes = (cfg.routes || []).map(r => {
+      const k = r.from + '-' + r.to;
+      const next = Object.assign({}, r);
+      if (Object.prototype.hasOwnProperty.call(values, k)) {
+        if (values[k] == null) delete next.below_price;
+        else next.below_price = values[k];
+      }
+      return next;
+    });
+    return cfg;
+  }, 'chore: 更新各航线云端目标裸票价（网页设置）', 'rt-save-note',
+  '正在保存各航线目标价…', '已保存到 GitHub config.json，Actions 稍后自动重抓', (merged) => {
+    const valByKey = {};
+    (merged.routes || []).forEach(r => { valByKey[r.from + '-' + r.to] = r.below_price; });
+    if (state.rawData && Array.isArray(state.rawData.routes)) {
+      state.rawData.routes.forEach(r => {
+        const v = valByKey[r.key];
+        if (v != null) r.below_price = v; else delete r.below_price;
+      });
+      state.data = state.rawData;
+      render(false);
+    }
+  });
+}
+
 async function tlPushToGithub() {
   const repo = (document.getElementById('gh-repo').value || '').trim().replace(/^https?:\/\/github\.com\//i, '').replace(/\.git$/i, '').replace(/\/$/, '');
   const token = (document.getElementById('gh-token').value || '').trim();
   const remember = !!(document.getElementById('gh-remember') && document.getElementById('gh-remember').checked);
   state.ghRepo = repo; state.ghToken = token;
-  if (!/^[\w.-]+\/[\w.-]+$/.test(repo)) { setTlStatus('仓库格式不对，应形如 yourname/flight-watch', true); return; }
+  if (!/^[\w.-]+\/[\w.-]+$/.test(repo)) { setTlStatus('仓库格式不对，应形如 yourname/zli-radar', true); return; }
   if (!token) { setTlStatus('请填写 GitHub Token（Fine-grained 需 Contents 读写 + Actions 读写权限；经典 token 勾 repo 和 workflow）', true); return; }
   let cfg;
   try { cfg = buildConfigFromDraft((state.data && state.data.config_template) || {}); }
@@ -1864,30 +2437,49 @@ async function tlPushToGithub() {
 /* ===== 导出 CSV ===== */
 function exportCsv() {
   const d = state.data;
-  const head = ['日期', '星期', '航线', '平台', '裸票', '含税总价', '接驳费', '航班号', '起飞', '到达', '折扣',
-    `近${lookback()}天最低`, `近${lookback()}天最高`, '当日最省', '数据时间'];
-  const rows = [head];
-  (d.routes || []).forEach(r => (r.days || []).forEach(day => {
-    day.offers.forEach(o => {
-      rows.push([day.date, day.week, r.label, o.name, o.price, o.total, r.connect_cost || 0,
-        (o.flightno || '') + (o.star || ''), o.dep || '', o.arr || '', o.discount || '',
-        day.low60 ?? '', day.high60 ?? '', o.best ? '是' : '否', d.generated_at || '']);
-    });
-  }));
-  const csv = '\ufeff' + rows.map(r => r.map(c => {
-    const s = String(c == null ? '' : c);
-    return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
-  }).join(',')).join('\r\n');
+  if (!d) { toast('数据尚未加载'); return; }
+  const m = buildModel(d);
+  const cards = matrixCards(visibleCards(m));
+  const modeLabel = effectiveFlightMode() === 'direct' ? '只看直飞' : '直飞/中转都可';
+  const winLabel = {all: '全部时段', comfort: '舒适时段', day: '白天出发', custom: depWinObj().start + '-' + depWinObj().end}[depWinObj().preset] || '全部时段';
+  const header = ['日期', '星期', '航线', '出发地', '目的地', '筛选口径', '起飞时段口径', '平台', '行程类型', '直飞待核', '裸票', '含税总价', '接驳费', '航班号', '起飞', '到达', '近60天最低', '近60天最高', '当前筛选含税价', '详情直达链接', '数据更新时间'];
+  const rows = [header];
+  for (const c of cards) {
+    for (const row of c.rows) {
+      if (!row || !row.day) continue;
+      const day = row.day;
+      const offers = effectiveFlightMode() === 'direct' ? directOffers(day) : allOffers(day);
+      for (const o of offers) {
+        rows.push([
+          day.date, day.week || '', row.route.label, row.route.from || '', row.route.to || '',
+          modeLabel, winLabel, o.name || '', o.transit ? '中转' : '直飞', isInferredOffer(o) ? '是' : '否',
+          o.price, o.total != null ? o.total : (o.price + (row.route.surcharge || 0)), row.route.connect_cost || 0,
+          o.flightno || '', o.dep || '', o.arr || '', day.low60 != null ? day.low60 : '', day.high60 != null ? day.high60 : '',
+          row.total != null ? row.total : '', deepLinkUrl(row.route.key, day.date), d.generated_at || ''
+        ]);
+      }
+    }
+  }
+  if (rows.length <= 1) { toast('当前筛选条件下暂无可导出的报价'); return; }
+  const csv = '﻿' + rows.map(r => r.map(v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"').join(',')).join('\r\n');
   const blob = new Blob([csv], {type: 'text/csv;charset=utf-8'});
-  const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
-  a.href = url;
-  a.download = `${BRAND}_价格_${(d.generated_at || '').slice(0, 10).replace(/-/g, '')}.csv`;
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
-  setTimeout(() => URL.revokeObjectURL(url), 2000);
-  toast('已导出 CSV');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'flight-prices-' + effectiveFlightMode() + '-' + depWinObj().preset + '.csv';
+  document.body.appendChild(a); a.click(); a.remove();
+  toast('已导出 ' + (rows.length - 1) + ' 条报价（' + modeLabel + ' / ' + winLabel + '）');
+}
+function cloudTargetRowsHtml(d) {
+  const cfgRoutes = (d.config_template && Array.isArray(d.config_template.routes) && d.config_template.routes.length)
+    ? d.config_template.routes : (d.routes || []);
+  const items = cfgRoutes.filter(r => r.enabled !== false).map(cr => {
+    const key = cr.key || ((cr.from || '') + '-' + (cr.to || ''));
+    const live = (d.routes || []).find(x => x.key === key);
+    const label = (live && live.label) || cr.label || key;
+    const cur = cr.below_price != null ? cr.below_price : '';
+    return `<div class="tgt-row"><span class="lbl">${esc(label)}</span><span><input type="number" min="50" step="10" data-rt-input="${esc(key)}" value="${cur === '' ? '' : esc(cur)}" placeholder="默认 ¥${d.below_price}"> 元</span></div>`;
+  }).join('');
+  return items || '<div class="set-note">暂无可配置的航线</div>';
 }
 
 /* ===== 主渲染 ===== */
@@ -1954,6 +2546,41 @@ document.addEventListener('click', e => {
     closeOverlay();
     render(!same);
     if (!same) window.scrollTo({top: 0});
+    return;
+  }
+
+  const fmBtn = e.target.closest('[data-flight-mode]');
+  if (fmBtn) {
+    state.flightMode = fmBtn.dataset.flightMode === 'all' ? 'all' : 'direct';
+    store.set('flightMode', state.flightMode);
+    render(false);
+    return;
+  }
+  if (e.target.closest('[data-toggle-theme]')) { toggleTheme(); return; }
+  const depChip = e.target.closest('[data-dep-preset]');
+  if (depChip) {
+    state.depWin = Object.assign({}, depWinObj(), {preset: depChip.dataset.depPreset});
+    store.set('depWin', state.depWin); render(false); return;
+  }
+  if (e.target.closest('[data-save-route-targets]')) { saveRouteTargets(); return; }
+
+  if (e.target.closest('[data-save-flight-default]')) {
+    saveFlightModeDefault();
+    return;
+  }
+
+  const bfRangeBtn = e.target.closest('[data-bf-range]');
+  if (bfRangeBtn) {
+    state.bfRange = bfRangeBtn.dataset.bfRange;
+    store.set('bfRange', state.bfRange);
+    render(false);
+    return;
+  }
+  const bfRouteBtn = e.target.closest('[data-bf-route]');
+  if (bfRouteBtn) {
+    state.bfRoute = bfRouteBtn.dataset.bfRoute;
+    store.set('bfRoute', state.bfRoute);
+    render(false);
     return;
   }
 
@@ -2054,6 +2681,15 @@ document.addEventListener('input', e => {
 document.addEventListener('change', e => {
   const t = e.target;
   if (t && t.dataset && t.dataset.tlEn != null) getTlDraft().routes[Number(t.dataset.tlEn)].enabled = t.checked;
+  if (t && t.dataset && (t.dataset.depStart !== undefined || t.dataset.depEnd !== undefined)) {
+    const cur = depWinObj();
+    const nv = Object.assign({}, cur, {
+      preset: 'custom',
+      start: t.dataset.depStart !== undefined ? t.value : cur.start,
+      end: t.dataset.depEnd !== undefined ? t.value : cur.end
+    });
+    state.depWin = nv; store.set('depWin', nv); render(false);
+  }
 });
 
 document.addEventListener('keydown', e => {
@@ -2114,7 +2750,7 @@ function checkNotifications(data) {
   if (hits.length) {
     store.set('notified', [...notified].slice(-200));
     const h = hits[0];
-    try { new Notification(h.title + (hits.length > 1 ? ` 等 ${hits.length} 天` : ''), {body: h.body, tag: 'feibi-target'}); }
+    try { new Notification(h.title + (hits.length > 1 ? ` 等 ${hits.length} 天` : ''), {body: h.body, tag: 'zli-radar-target'}); }
     catch (e) {}
   }
 }
@@ -2134,7 +2770,7 @@ async function load(silent) {
     state.rawData = window.__INLINE_DATA__;
     if (window.__INLINE_DATA__.cities) Object.assign(CITY, window.__INLINE_DATA__.cities);
     state.data = state.previewWin ? buildFilteredData(state.rawData, state.previewWin) : state.rawData;
-    render(); checkNotifications(state.data); return;
+    render(); setTheme(store.get('theme', 'light')); applyDeepLinkOnce(); checkNotifications(state.data); return;
   }
   if (loading) return;
   loading = true;
@@ -2152,6 +2788,8 @@ async function load(silent) {
     if (j.cities) Object.assign(CITY, j.cities);
     state.data = state.previewWin ? buildFilteredData(j, state.previewWin) : j;
     render();
+    setTheme(store.get('theme', 'light'));
+    applyDeepLinkOnce();
     checkNotifications(state.data);
   } catch (e) {
     if (!silent) {
@@ -2170,5 +2808,79 @@ if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) {
 load();
 startAuto();
 </script>
+<style>
+/* 票价雷达对比度精修 r2：涨跌/持平胶囊 + 深色矩阵色阶与当日最省列 + 矩阵小字防溢出 + 深色心理价说明 */
+.chip-delta.up,.chip-delta.up .mono{background:#FEE4E2;color:#B42318}
+.chip-delta.down,.chip-delta.down .mono{background:#E3F5EC;color:#0E6B47}
+.chip-delta.flat,.chip-delta.flat .mono{background:#EEF3F2;color:#3F5E59}
+html[data-theme="dark"] .chip-delta.up,html[data-theme="dark"] .chip-delta.up .mono{background:#3A1D20;color:#FDA29B}
+html[data-theme="dark"] .chip-delta.down,html[data-theme="dark"] .chip-delta.down .mono{background:#12332B;color:#6EE7B7}
+html[data-theme="dark"] .chip-delta.flat,html[data-theme="dark"] .chip-delta.flat .mono{background:#22383B;color:#C7DDD9}
+.mx-cell .mr{max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.mx-min{color:#256465}
+html[data-theme="dark"] .mx-t0{background:#1E3D3B}
+html[data-theme="dark"] .mx-t1{background:#1B3436}
+html[data-theme="dark"] .mx-t2{background:#1A2F32}
+html[data-theme="dark"] .mx-cell.mx-t0,html[data-theme="dark"] .mx-cell.mx-t1,html[data-theme="dark"] .mx-cell.mx-t2{color:#E8F3F1}
+html[data-theme="dark"] .mx-cell.mx-t0 .mp,html[data-theme="dark"] .mx-cell.mx-t1 .mp,html[data-theme="dark"] .mx-cell.mx-t2 .mp,
+html[data-theme="dark"] .mx-cell.mx-t0 .mr,html[data-theme="dark"] .mx-cell.mx-t1 .mr,html[data-theme="dark"] .mx-cell.mx-t2 .mr{color:#B8D4CF}
+html[data-theme="dark"] .mx-min{background:#1B3436;border-color:#2A4F4D;color:#6EE7B7}
+html[data-theme="dark"] .mind-note{color:#B8D0CC}
+</style>
+<style id="zli-radar-skin">
+/* ===== 票价雷达 · ZLI Radar 深度仪表皮肤 ===== */
+:root{
+  --bg:#EEF4F4; --card:#FFFFFF; --line:#D6E5E4;
+  --shadow:0 1px 3px rgba(15,61,62,.07); --shadow-lg:0 8px 24px rgba(15,61,62,.09);
+  --mono:"JetBrains Mono","Cascadia Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+html[data-theme="dark"]{
+  --bg:#0A1417; --card:#111F23; --line:#234046;
+  --ink-3:#8FB2AE; --ink-4:#8FB2AE;
+  --shadow:0 1px 3px rgba(0,0,0,.35); --shadow-lg:0 8px 28px rgba(0,0,0,.45);
+}
+/* 桌面雷达仪表桅杆（浅/深统一深青仪器顶栏，全子元素高对比配对） */
+.topbar{background:#0E2A2D;border-bottom:1px solid #1B4B4E;color:#E8F8F6;box-shadow:0 2px 12px rgba(8,32,34,.12)}
+.topbar .l{color:#E8F8F6;font-weight:800;letter-spacing:.02em;font-size:17px;gap:12px}
+.topbar .logo{width:34px;height:34px}
+.topbar #dwin{color:#A9D6D0;font-family:var(--mono);font-size:12px}
+.topbar .update-chip{background:#174447;color:#CFF7F1;border:1px solid rgba(94,234,212,.22)}
+.topbar .update-chip .dot{background:#34D399}
+.topbar .tb-btn{background:#153C3F;color:#D5F7F2;border-color:rgba(94,234,212,.22);border-radius:10px}
+.topbar .tb-btn:hover{background:#1E5458;border-color:rgba(94,234,212,.45)}
+.topbar button{color:#D5F7F2}
+.brand-en{font-style:normal;font-family:var(--mono);font-size:10px;font-weight:700;letter-spacing:.1em;color:#1F6A6C;background:#E2F4F1;border:1px solid #CBE8E4;padding:2px 6px;border-radius:6px;line-height:1.2}
+.brand-en.desk-en{background:#174447;color:#7EE8DC;border-color:rgba(94,234,212,.28);font-size:11px;padding:3px 8px}
+html[data-theme="dark"] .brand-en{color:#7EE8DC;background:#16393B;border-color:#245659}
+.brand-line{display:inline-flex;align-items:center;gap:8px}
+.m-header .brand-mark{width:38px;height:38px}
+.m-header .brand-txt b{font-size:23px;font-weight:800;letter-spacing:.01em}
+/* 精密几何：卡片 14px、分段器与胶囊更利落 */
+.card,.card-lg{border-radius:14px;border-color:var(--line);box-shadow:var(--shadow)}
+.card-lg{box-shadow:var(--shadow-lg)}
+.adv-card{border-radius:12px;border-color:var(--line)}
+.seg{border-radius:12px;padding:4px;background:var(--card);border-color:var(--line)}
+.seg-ind{border-radius:9px}
+.seg button{border-radius:9px;font-weight:600}
+.tabbar .tab-pill{border-radius:18px;border:1px solid var(--line);box-shadow:0 8px 24px rgba(15,61,62,.14)}
+.tab-pill .seg-ind{border-radius:13px}
+/* 首屏雷达信号卡：雷达准星水印 + 左信号刻度边 + 单声道扫描标签 */
+.hero{background-color:var(--card);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180' viewBox='0 0 180 180'%3E%3Cg fill='none' stroke='%232C7A7B' stroke-opacity='0.08' stroke-width='1.4'%3E%3Ccircle cx='155' cy='15' r='128'/%3E%3Ccircle cx='155' cy='15' r='90'/%3E%3Ccircle cx='155' cy='15' r='52'/%3E%3Cpath d='M155 -5V145M5 15H305'/%3E%3Cpath d='M155 15L72 98' stroke-opacity='0.14' stroke-width='2'/%3E%3C/g%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right -36px top -46px;box-shadow:inset 3px 0 0 var(--teal),var(--shadow-lg);border-color:var(--line)}
+.hero-top .label{font-family:var(--mono);font-size:12px;font-weight:700;color:var(--teal);letter-spacing:.05em}
+.hero-price{font-size:clamp(38px,6vw,50px);font-weight:800;color:var(--ink);letter-spacing:-.02em}
+.hero-route{color:var(--ink-2);font-weight:600}
+/* 分区标题仪表刻度线 */
+.mx-head .t h1,.bf-card h3,.rail-head b{border-left:3px solid var(--teal);padding-left:9px;line-height:1.25;border-radius:2px}
+.bf-card h3{margin-left:0}
+/* KPI 指标块仪表化 */
+.kpi{border-radius:12px;border:1px solid var(--line);background:var(--card);box-shadow:var(--shadow)}
+.kpi.mint{background:var(--mint-tint);box-shadow:inset 0 2px 0 var(--teal),var(--shadow)}
+.kpi .k{font-weight:600;letter-spacing:.02em}
+.kpi .v{font-weight:800;letter-spacing:-.01em}
+.bf-kpi{border-radius:10px;border:1px solid var(--line)}
+.bf-kpi b{font-size:18px}
+@media (max-width: 980px){.topbar #dwin{display:none}}
+@media (prefers-reduced-motion:reduce){.topbar,.hero{transition:none!important}}
+</style>
 </body>
 </html>

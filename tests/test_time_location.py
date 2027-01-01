@@ -125,7 +125,7 @@ class ConfigSaveAndBoard(unittest.TestCase):
             docs = Path(td)
             html = (BASE_DIR / "docs" / "index.html").read_text(encoding="utf-8")
             (docs / "index.html").write_text(html, encoding="utf-8")
-            data = {"window": {"begin": "2027-01-01", "end": "2027-01-05"}, "routes": [], "brand": "飞比"}
+            data = {"window": {"begin": "2027-01-01", "end": "2027-01-05"}, "routes": [], "brand": "票价雷达"}
             (docs / "data.json").write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
             out = watch.render_inline_board(docs_dir=docs)
             text = out.read_text(encoding="utf-8")

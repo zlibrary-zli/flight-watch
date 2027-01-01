@@ -1,4 +1,4 @@
-# 飞比 flight-watch · 详细部署与配置手册
+# 票价雷达 ZLI Radar · 详细部署与配置手册
 
 > 本文档面向 Fork 本仓库的通用用户。文中的 `<你的用户名>` 请替换为你自己的 GitHub 用户名。
 > 想快速跑通先看 [README.md](README.md) 的 5 分钟快速版；遇到报错或想精细调整再查本文。
@@ -40,7 +40,7 @@ GitHub Pages（Deploy from a branch: main /docs）
 - [ ] **Actions 总开关已启用**：首次点进仓库 `Actions` 页，若看到 `Workflows aren’t being run on this forked repository` 等提示，点击启用按钮（GitHub 默认禁用 Fork 仓库的定时任务）。
 - [ ] **Pages 已指向 `main` 分支 `/docs` 目录**：`Settings → Pages → Build and deployment → Source: Deploy from a branch → main / /docs → Save`。保存后页面上方显示 `Your site is live at https://...` 即为正常。
 - [ ] **Workflow permissions 为 Read and write permissions**：`Settings → Actions → General → Workflow permissions`。若选的是 `Read repository contents and packages permissions`，机器人提交 `data.json` 会报 `403 Resource not accessible by integration`。
-- [ ] **`config.json` 里 `site_url` 已改成你的 Pages 地址**：例如 `"site_url": "https://zhangsan.github.io/flight-watch/"`，**末尾保留 `/`**。它只影响推送消息里的跳转链接，不影响抓取本身，但 Fork 不改会一直跳回模板仓库的网页！
+- [ ] **`config.json` 里 `site_url` 已改成你的 Pages 地址**：例如 `"site_url": "https://zhangsan.github.io/zli-radar/"`，**末尾保留 `/`**。它只影响推送消息里的跳转链接，不影响抓取本身，但 Fork 不改会一直跳回模板仓库的网页！
 - [ ] **手动触发首跑且变绿**：`Actions → update-prices → Run workflow`。首次抓取生成基础数据，跑 2~3 轮后价格分位、裸票长期波动图、60 天参考线会越来越准。
 
 ### 1.3 首次运行状态对照
@@ -114,7 +114,7 @@ GitHub Pages（Deploy from a branch: main /docs）
 
 | 字段 | 类型 / 默认 | 说明 |
 |---|---|---|
-| `brand_name` | 字符串，默认 `"飞比"` | 看板品牌名称展示 |
+| `brand_name` | 字符串，默认 `"票价雷达"` | 看板品牌名称展示 |
 | `site_url` | URL 字符串 | 线上 Pages 完整网址（末尾建议带 `/`），用于推送卡片跳转。**Fork 后务必改** |
 | `monitor_window` | 对象 `{begin, end}` | 监控起飞日期窗口，`YYYY-MM-DD`。开始晚于结束会自动互换；开始早于今天自动对齐到今天；结束早于今天报错；跨度最大 **366 天** |
 | `query.end_date` | 字符串 或 `"auto"` | 查询接口时请求的截止日期。填 `"auto"` 或留空会自动跟随 `monitor_window.end`；若早于窗口结束日也会自动抬升（防止漏抓后半段日期） |

@@ -37,8 +37,8 @@ class TestNewPureRules(unittest.TestCase):
         self.assertFalse(domain_rules.match_near_target(None, 800, 0.05))
 
     def test_date_deep_link(self):
-        u = domain_rules.date_deep_link("https://zlibrary-zli.github.io/flight-watch/", "ZUH-TSN", "2027-02-03")
-        self.assertEqual(u, "https://zlibrary-zli.github.io/flight-watch/?open=ZUH-TSN%7C2027-02-03")
+        u = domain_rules.date_deep_link("https://zlibrary-zli.github.io/zli-radar/", "ZUH-TSN", "2027-02-03")
+        self.assertEqual(u, "https://zlibrary-zli.github.io/zli-radar/?open=ZUH-TSN%7C2027-02-03")
         self.assertNotIn("|", u.split("?open=")[1])
         self.assertEqual(domain_rules.date_deep_link("", "ZUH-TSN", "2027-02-03"), "")
 
@@ -121,7 +121,7 @@ class TestNewPureRules(unittest.TestCase):
         for token in ('data-rf="below_price"', 'daily_digest_time', 'weekly_digest_time',
                       'near_target_pct', 'stale_alert_hours', 'push_daily'):
             self.assertIn(token, console)
-        self.assertIn('feibi-v8', (BASE_DIR / "docs" / "sw.js").read_text(encoding="utf-8"))
+        self.assertIn('zli-radar-v1', (BASE_DIR / "docs" / "sw.js").read_text(encoding="utf-8"))
         wf = (BASE_DIR / ".github" / "workflows" / "update.yml").read_text(encoding="utf-8")
         self.assertIn('data/history.jsonl', wf)
         self.assertIn('git rm --cached --ignore-unmatch', wf)
@@ -138,7 +138,7 @@ class TestFetchNewFeatures(FetchHarness):
         cfg["rules"]["near_target_pct"] = near_pct
         cfg["rules"]["weekly_digest"] = False
         cfg["push_daily"] = False
-        cfg["site_url"] = "https://zlibrary-zli.github.io/flight-watch/"
+        cfg["site_url"] = "https://zlibrary-zli.github.io/zli-radar/"
         if route_below is not None:
             cfg["routes"][0]["below_price"] = route_below
         out, _ = config_tool.normalize_config(cfg, today=self.clock[0].date())

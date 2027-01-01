@@ -179,7 +179,7 @@ def _run_fetch():
 
     out = {
         "generated_at": ts,
-        "brand": cfg.get("brand_name") or "飞比",
+        "brand": cfg.get("brand_name") or "票价雷达",
         "site_url": (cfg.get("site_url") or "").strip(),
         "window": cfg["monitor_window"],
         "cities": all_city_map(),
@@ -574,7 +574,7 @@ def _run_fetch():
         route_names = {r["key"]: (r.get("short") or r["label"]) for r in out["routes"]}
         quiet = cfg.get("quiet_hours") or []
         in_quiet = len(quiet) == 2 and (now.hour >= quiet[0] or now.hour < quiet[1])
-        brand = cfg.get("brand_name") or "飞比"
+        brand = cfg.get("brand_name") or "票价雷达"
         pstate = out["push_state"]
 
         # 1) 失联判断：距上次成功抓到源数据超过 stale_alert_hours 小时，且距上次失联推送超过间隔

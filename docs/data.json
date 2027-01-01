@@ -1,7 +1,7 @@
 {
  "generated_at": "2027-01-01T08:42:40",
- "brand": "飞比",
- "site_url": "https://zlibrary-zli.github.io/flight-watch/",
+ "brand": "票价雷达",
+ "site_url": "https://zlibrary-zli.github.io/zli-radar/",
  "window": {
   "begin": "2027-02-02",
   "end": "2027-02-04"
@@ -201,7 +201,7 @@
  },
  "config_template": {
   "brand_name": "飞比",
-  "site_url": "https://zlibrary-zli.github.io/flight-watch/",
+  "site_url": "https://zlibrary-zli.github.io/zli-radar/",
   "routes": [
    {
     "label": "珠海→北京",

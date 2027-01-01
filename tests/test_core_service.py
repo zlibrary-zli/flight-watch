@@ -234,7 +234,7 @@ class ServiceCase(unittest.TestCase):
 
     def test_git_remote_safety_and_local_settings(self):
         with self.assertRaises(config_tool.ConfigError):
-            FlightService.validate_remote_url("https://gitlab.com/someone/flight-watch.git")
+            FlightService.validate_remote_url("https://gitlab.com/someone/zli-radar.git")
         with self.assertRaises(config_tool.ConfigError):
             FlightService.validate_remote_url("not-a-url")
         self.assertEqual(FlightService.validate_remote_url("https://github.com/me/fw"),

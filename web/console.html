@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>飞比 · 机票监控控制台</title>
+<title>票价雷达 · ZLI Radar 控制台</title>
 <link rel="icon" type="image/svg+xml" href="/favicon.ico">
 <!-- 字体使用本机系统字体栈，零外网字体请求，内网/弱网秒开 -->
 <style>
@@ -221,7 +221,7 @@ dialog.profile-dlg::backdrop { background: rgba(15, 23, 42, 0.72); }
 .seg-btn { border: 0; background: transparent; color: var(--muted); padding: 5px 10px; border-radius: 6px; cursor: pointer; font-size: 12.5px; }
 .seg-btn.on { background: var(--accent); color: var(--accent-text); font-weight: 600; }
 
-/* 飞比品牌精修层 */
+/* 票价雷达品牌精修层 */
 .nav-item.active, .status-pill.ok, .badge-ok, .alert-ok { color: var(--accent-ink); }
 .btn, .seg-btn, .nav-item, .chip { touch-action: manipulation; }
 table td, .mono { font-variant-numeric: tabular-nums; }
@@ -232,6 +232,13 @@ table td, .mono { font-variant-numeric: tabular-nums; }
 }
 
 .skip-link { background: var(--accent) !important; color: var(--accent-text) !important; }
+
+/* 票价雷达控制台仪表细节 */
+.brand-logo{background:#0F3D3E!important;color:#5EEAD4!important;border-radius:10px!important;border:1px solid rgba(94,234,212,.25)}
+.brand-name{font-weight:800!important;letter-spacing:.02em}
+.brand-sub{letter-spacing:.12em;font-size:10px}
+.page-title{font-weight:800;letter-spacing:.01em}
+.card{border-radius:12px!important}
 </style>
 </head>
 <body>
@@ -241,8 +248,8 @@ table td, .mono { font-variant-numeric: tabular-nums; }
     <div class="brand">
       <div class="brand-logo" id="brand-icon"></div>
       <div>
-        <div class="brand-name" id="brand-title">飞比 · 机票监控</div>
-        <div class="brand-sub">FLIGHT WATCH · LOCAL</div>
+        <div class="brand-name" id="brand-title">票价雷达</div>
+        <div class="brand-sub">ZLI RADAR · CONSOLE</div>
       </div>
     </div>
     <nav class="nav" id="nav">
@@ -330,7 +337,7 @@ function icon(name, label) {
   const aria = label ? `role="img" aria-label="${esc(label)}"` : 'aria-hidden="true"';
   return `<svg ${aria} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="width:18px;height:18px;display:inline-block;vertical-align:-3px">${inner}</svg>`;
 }
-document.getElementById('brand-icon').innerHTML = icon('plane');
+document.getElementById('brand-icon').innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.8" stroke-opacity=".55"/><path d="M12 12L19 5" stroke-width="2.2" stroke-linecap="round"/><circle cx="15.6" cy="8.4" r="1.2" fill="#FBBF24" stroke="none"/><circle cx="12" cy="12" r="1.2" fill="currentColor" stroke="none"/></svg>';
 document.querySelectorAll('[data-icon]').forEach(el => { el.innerHTML = icon(el.dataset.icon); });
 
 const state = {
@@ -1351,11 +1358,11 @@ function renderRules() {
         </div>
         <div class="field" style="margin-bottom:12px">
           <label for="r-brand">品牌名称</label>
-          <input type="text" id="r-brand" value="${esc(cfg.brand_name || '飞比')}" placeholder="例如：阿强的机票雷达">
+          <input type="text" id="r-brand" value="${esc(cfg.brand_name || '票价雷达')}" placeholder="例如：阿强的机票雷达">
         </div>
         <div class="field">
           <label for="r-site">线上看板地址 site_url（可选）</label>
-          <input type="url" id="r-site" value="${esc(cfg.site_url || '')}" placeholder="https://你的用户名.github.io/flight-watch/">
+          <input type="url" id="r-site" value="${esc(cfg.site_url || '')}" placeholder="https://你的用户名.github.io/zli-radar/">
           <span class="field-hint">配置后推送消息中的「查看完整看板」会跳到你的 GitHub Pages</span>
         </div>
       </div>
@@ -1452,7 +1459,7 @@ function renderRules() {
   });
   document.getElementById('r-brand').addEventListener('input', e => {
     state.draft.brand_name = e.target.value;
-    document.getElementById('brand-title').textContent = (e.target.value.trim() || '飞比') + ' · 机票监控';
+    document.getElementById('brand-title').textContent = (e.target.value.trim() || '票价雷达') + ' · 机票监控';
     syncDirtyUI();
   });
   document.getElementById('r-site').addEventListener('input', e => { state.draft.site_url = e.target.value.trim(); syncDirtyUI(); });
@@ -1612,7 +1619,7 @@ function renderOps() {
         ${g.origin_needs_setup ? `<div class="alert alert-warn" style="margin-bottom:12px">${icon('warning')}<div>当前仓库 origin 为 <span class="mono">${esc(g.origin || '未设置')}</span>，尚未指向你的 GitHub 仓库。请在下面确认填写你的仓库地址。</div></div>` : `<div class="muted" style="margin-bottom:10px;font-size:12.5px">当前 origin：<span class="mono">${esc(g.origin)}</span>（分支 ${esc(g.branch)}）</div>`}
         <div class="field" style="margin-bottom:12px">
           <label for="remote-url">你自己的 GitHub 仓库地址</label>
-          <input type="text" id="remote-url" placeholder="https://github.com/你的用户名/flight-watch.git">
+          <input type="text" id="remote-url" placeholder="https://github.com/你的用户名/zli-radar.git">
           <p class="field-error" data-error-for="remote_url"></p>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap">
@@ -1841,7 +1848,7 @@ async function saveAll() {
     state.savedSnapshot = JSON.stringify(state.draft);
     state.rulesTestToken = '';
     state.rulesTestWebhook = '';
-    document.getElementById('brand-title').textContent = (state.draft.brand_name || '飞比') + ' · 机票监控';
+    document.getElementById('brand-title').textContent = (state.draft.brand_name || '票价雷达') + ' · 机票监控';
     syncDirtyUI();
     toast('全部修改已保存并生成 config.json.bak 备份');
     if (res.notes && res.notes.length) showNotice(res.notes.join(' '));
@@ -2004,7 +2011,7 @@ async function init() {
     state.profiles = ov.profiles || [];
     state.activeProfile = ov.active_profile || '';
     renderProfileSelect();
-    document.getElementById('brand-title').textContent = (state.draft.brand_name || '飞比') + ' · 机票监控';
+    document.getElementById('brand-title').textContent = (state.draft.brand_name || '票价雷达') + ' · 机票监控';
     state.loaded = true;
     renderCurrentView();
     updateFetchUI();

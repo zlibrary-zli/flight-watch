@@ -184,7 +184,7 @@ class FlightService:
         return {
             "ok": True,
             "today": date.today().isoformat(),
-            "brand": cfg.get("brand_name") or "飞比",
+            "brand": cfg.get("brand_name") or "票价雷达",
             "config": cfg,
             "city_map": all_city_map(),
             "secrets": {
@@ -1036,7 +1036,7 @@ class FlightService:
         url = str(remote_url or "").strip()
         if not re.match(r"^(https://github\.com/[\w.-]+/[\w.-]+(?:\.git)?|git@github\.com:[\w.-]+/[\w.-]+(?:\.git)?)$", url):
             raise config_tool.ConfigError(
-                "仓库地址格式不正确，应形如 https://github.com/你的用户名/flight-watch.git",
+                "仓库地址格式不正确，应形如 https://github.com/你的用户名/zli-radar.git",
                 {"remote_url": "请填写完整 GitHub 仓库地址（https://github.com/...）"})
         return url
 
@@ -1046,14 +1046,14 @@ class FlightService:
         branch = self.git_status()["branch"] or "main"
         bd = str(self.base_dir).replace("'", "''")
         u_escaped = url.replace("'", "''")
-        script = f"""$Host.UI.RawUI.WindowTitle = "飞比 - 推送到你自己的 GitHub"
+        script = f"""$Host.UI.RawUI.WindowTitle = "票价雷达 - 推送到你自己的 GitHub"
 Set-Location -LiteralPath '{bd}'
 Write-Host "=== 1/3 暂存项目文件（不含本地密钥 .local_secrets.json） ===" -ForegroundColor Cyan
 git add config.json watch.py web_fetch.py app.py scheduled_fetch.py flight_core web docs .github tests README.md DEPLOY.md CHANGELOG.md .gitignore run_watch.bat open_report.bat push_to_github.bat "启动机票监控.bat"
 git diff --cached --quiet
 if ($LASTEXITCODE -ne 0) {{
   Write-Host "=== 提交本地改动 ==="
-  git commit -m "chore: update flight-watch config and core"
+  git commit -m "chore: update zli-radar config and core"
 }}
 Write-Host "=== 2/3 绑定仓库地址 {u_escaped} ===" -ForegroundColor Cyan
 $curOrigin = git config --get remote.origin.url

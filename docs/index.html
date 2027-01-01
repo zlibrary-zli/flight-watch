@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="fw-build" content="feibi-ui-2027-01-01-r2">
-<meta name="theme-color" content="#F2F8F7">
-<title>飞比 · 机票比价监控</title>
+<meta name="fw-build" content="zli-radar-ui-2027-01-01">
+<meta name="theme-color" content="#0E2A2D">
+<title>票价雷达 · ZLI Radar</title>
 <link rel="icon" href="./icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="./icons/icon-192.png">
 <link rel="manifest" href="./manifest.webmanifest">
@@ -520,7 +520,7 @@ html[data-theme="dark"] .mx-cell.na,html[data-theme="dark"] .stag{background:var
 .tgt-row input{width:110px;padding:6px 8px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:13px}
 html[data-theme="dark"] [role="tablist"]{background:var(--card);border-color:var(--line)}
 
-/* ====== 飞比品牌精修层（对比度 AA / SVG 图标 / 触屏热区 / 暗色配对） ====== */
+/* ====== 票价雷达品牌精修层（对比度 AA / SVG 图标 / 触屏热区 / 暗色配对） ====== */
 :root{
   --chip-on-bg:#2C7A7B; --chip-on-fg:#FFFFFF; --chip-on-line:#2C7A7B;
   --seg-active-fg:#FFFFFF;
@@ -640,7 +640,7 @@ html[data-theme="dark"] .bf-kpi span{color:var(--ink-3)}
 <!-- 桌面端（宽屏） -->
 <div id="desktop">
   <header class="topbar">
-    <div class="l"><span class="logo"><svg viewBox="0 0 64 64" width="100%" height="100%" aria-hidden="true"><rect width="64" height="64" rx="18" fill="#5BCFC5"/><path d="M53 11L11 24L29 33Z" fill="#fff"/><path d="M53 11L29 33L30 53Z" fill="#CDEFE9"/></svg></span><span id="dbrand">飞比 · 机票票价监控</span></div>
+    <div class="l"><span class="logo"><svg viewBox="0 0 64 64" width="100%" height="100%" aria-hidden="true"><rect width="64" height="64" rx="15" fill="#0F3D3E"/><circle cx="32" cy="32" r="21" fill="none" stroke="#5EEAD4" stroke-opacity=".55" stroke-width="2"/><circle cx="32" cy="32" r="13" fill="none" stroke="#5EEAD4" stroke-opacity=".35" stroke-width="1.6"/><path d="M32 9v46M9 32h46" stroke="#5EEAD4" stroke-opacity=".28" stroke-width="1.6"/><path d="M32 32L49 15A24 24 0 0 0 32 8Z" fill="#2DD4BF" fill-opacity=".2"/><path d="M32 32L49 15" stroke="#5EEAD4" stroke-width="3" stroke-linecap="round"/><circle cx="43" cy="22" r="3.4" fill="#FBBF24"/><circle cx="23" cy="42" r="2.4" fill="#5EEAD4"/><circle cx="32" cy="32" r="3" fill="#E6FFFA"/></svg></span><span id="dbrand">票价雷达 · ZLI Radar</span><span class="brand-en desk-en">ZLI RADAR</span></div>
     <div class="r">
       <span id="dwin"></span>
       <span class="update-chip"><span class="dot"></span><span id="dup"></span></span>
@@ -662,10 +662,10 @@ html[data-theme="dark"] .bf-kpi span{color:var(--ink-3)}
 
 <script>
 /* ===== 常量 ===== */
-let BRAND = '飞比';
+let BRAND = '票价雷达';
 /* 品牌标：薄荷绿圆角方块 + 双色纸飞机（白色受光面 + 浅薄荷折面） */
-const LOGO = '<svg viewBox="0 0 64 64" width="100%" height="100%" aria-hidden="true"><rect width="64" height="64" rx="18" fill="#5BCFC5"/><path d="M53 11L11 24L29 33Z" fill="#fff"/><path d="M53 11L29 33L30 53Z" fill="#CDEFE9"/></svg>';
-const brandHtml = (sub) => `<div class="brand"><span class="brand-mark">${LOGO}</span><span class="brand-txt"><b>${BRAND}</b><span>${esc(sub)}</span></span></div>`;
+const LOGO = '<svg viewBox="0 0 64 64" width="100%" height="100%" aria-hidden="true"><rect width="64" height="64" rx="15" fill="#0F3D3E"/><circle cx="32" cy="32" r="21" fill="none" stroke="#5EEAD4" stroke-opacity=".55" stroke-width="2"/><circle cx="32" cy="32" r="13" fill="none" stroke="#5EEAD4" stroke-opacity=".35" stroke-width="1.6"/><path d="M32 9v46M9 32h46" stroke="#5EEAD4" stroke-opacity=".28" stroke-width="1.6"/><path d="M32 32L49 15A24 24 0 0 0 32 8Z" fill="#2DD4BF" fill-opacity=".2"/><path d="M32 32L49 15" stroke="#5EEAD4" stroke-width="3" stroke-linecap="round"/><circle cx="43" cy="22" r="3.4" fill="#FBBF24"/><circle cx="23" cy="42" r="2.4" fill="#5EEAD4"/><circle cx="32" cy="32" r="3" fill="#E6FFFA"/></svg>';
+const brandHtml = (sub) => `<div class="brand"><span class="brand-mark">${LOGO}</span><span class="brand-txt"><span class="brand-line"><b>${BRAND}</b><i class="brand-en">ZLI RADAR</i></span><span>${esc(sub)}</span></span></div>`;
 const PLATFORM = {
   tongcheng: {name: '同程', url: 'https://www.ly.com/flights/'},
   ctrip: {name: '携程', url: 'https://flights.ctrip.com/'},
@@ -1136,12 +1136,12 @@ function renderSeg(seg, items, activeId) {
 function renderChrome(m) {
   const data = state.data;
   const win = data.window || {};
-  BRAND = data.brand || BRAND || '飞比';
+  BRAND = data.brand || BRAND || '票价雷达';
   if (data.cities) Object.assign(CITY, data.cities);
   const osum = originSummary(data.routes);
   document.title = BRAND + ' · ' + osum + '票价监控';
   const dbrand = document.getElementById('dbrand');
-  if (dbrand) dbrand.textContent = `${BRAND} · ${osum}票价监控`;
+  if (dbrand) dbrand.textContent = `${BRAND} · ${osum}监测台`;
   const left = daysUntil(win.begin);
   const wtext = left == null ? '' : (left > 0
     ? `监控窗口 ${md(win.begin)} – ${md(win.end)} · 距开启 ${left} 天`
@@ -1505,7 +1505,7 @@ function mCompare(m) {
   }).join('');
 
   const empty = `<div class="empty">没有符合筛选条件的日期<button type="button" data-filter="all">看全部日期</button></div>`;
-  const header = `<header class="m-header">${brandHtml(originSummary(data.routes) + ' · 机票票价监控')}${chip ? `<span class="chip-count">${esc(chip)}</span>` : ''}</header>`;
+  const header = `<header class="m-header">${brandHtml(originSummary(data.routes) + ' · ZLI Radar 雷达盯价')}${chip ? `<span class="chip-count">${esc(chip)}</span>` : ''}</header>`;
 
   return `${header}
   ${banners(data)}
@@ -2393,7 +2393,7 @@ async function tlPushToGithub() {
   const token = (document.getElementById('gh-token').value || '').trim();
   const remember = !!(document.getElementById('gh-remember') && document.getElementById('gh-remember').checked);
   state.ghRepo = repo; state.ghToken = token;
-  if (!/^[\w.-]+\/[\w.-]+$/.test(repo)) { setTlStatus('仓库格式不对，应形如 yourname/flight-watch', true); return; }
+  if (!/^[\w.-]+\/[\w.-]+$/.test(repo)) { setTlStatus('仓库格式不对，应形如 yourname/zli-radar', true); return; }
   if (!token) { setTlStatus('请填写 GitHub Token（Fine-grained 需 Contents 读写 + Actions 读写权限；经典 token 勾 repo 和 workflow）', true); return; }
   let cfg;
   try { cfg = buildConfigFromDraft((state.data && state.data.config_template) || {}); }
@@ -2749,7 +2749,7 @@ function checkNotifications(data) {
   if (hits.length) {
     store.set('notified', [...notified].slice(-200));
     const h = hits[0];
-    try { new Notification(h.title + (hits.length > 1 ? ` 等 ${hits.length} 天` : ''), {body: h.body, tag: 'feibi-target'}); }
+    try { new Notification(h.title + (hits.length > 1 ? ` 等 ${hits.length} 天` : ''), {body: h.body, tag: 'zli-radar-target'}); }
     catch (e) {}
   }
 }
@@ -2808,7 +2808,7 @@ load();
 startAuto();
 </script>
 <style>
-/* 飞比对比度精修 r2：涨跌/持平胶囊 + 深色矩阵色阶与当日最省列 + 矩阵小字防溢出 + 深色心理价说明 */
+/* 票价雷达对比度精修 r2：涨跌/持平胶囊 + 深色矩阵色阶与当日最省列 + 矩阵小字防溢出 + 深色心理价说明 */
 .chip-delta.up,.chip-delta.up .mono{background:#FEE4E2;color:#B42318}
 .chip-delta.down,.chip-delta.down .mono{background:#E3F5EC;color:#0E6B47}
 .chip-delta.flat,.chip-delta.flat .mono{background:#EEF3F2;color:#3F5E59}
@@ -2825,6 +2825,61 @@ html[data-theme="dark"] .mx-cell.mx-t0 .mp,html[data-theme="dark"] .mx-cell.mx-t
 html[data-theme="dark"] .mx-cell.mx-t0 .mr,html[data-theme="dark"] .mx-cell.mx-t1 .mr,html[data-theme="dark"] .mx-cell.mx-t2 .mr{color:#B8D4CF}
 html[data-theme="dark"] .mx-min{background:#1B3436;border-color:#2A4F4D;color:#6EE7B7}
 html[data-theme="dark"] .mind-note{color:#B8D0CC}
+</style>
+<style id="zli-radar-skin">
+/* ===== 票价雷达 · ZLI Radar 深度仪表皮肤 ===== */
+:root{
+  --bg:#EEF4F4; --card:#FFFFFF; --line:#D6E5E4;
+  --shadow:0 1px 3px rgba(15,61,62,.07); --shadow-lg:0 8px 24px rgba(15,61,62,.09);
+  --mono:"JetBrains Mono","Cascadia Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+html[data-theme="dark"]{
+  --bg:#0A1417; --card:#111F23; --line:#234046;
+  --ink-3:#8FB2AE; --ink-4:#8FB2AE;
+  --shadow:0 1px 3px rgba(0,0,0,.35); --shadow-lg:0 8px 28px rgba(0,0,0,.45);
+}
+/* 桌面雷达仪表桅杆（浅/深统一深青仪器顶栏，全子元素高对比配对） */
+.topbar{background:#0E2A2D;border-bottom:1px solid #1B4B4E;color:#E8F8F6;box-shadow:0 2px 12px rgba(8,32,34,.12)}
+.topbar .l{color:#E8F8F6;font-weight:800;letter-spacing:.02em;font-size:17px;gap:12px}
+.topbar .logo{width:34px;height:34px}
+.topbar #dwin{color:#A9D6D0;font-family:var(--mono);font-size:12px}
+.topbar .update-chip{background:#174447;color:#CFF7F1;border:1px solid rgba(94,234,212,.22)}
+.topbar .update-chip .dot{background:#34D399}
+.topbar .tb-btn{background:#153C3F;color:#D5F7F2;border-color:rgba(94,234,212,.22);border-radius:10px}
+.topbar .tb-btn:hover{background:#1E5458;border-color:rgba(94,234,212,.45)}
+.topbar button{color:#D5F7F2}
+.brand-en{font-style:normal;font-family:var(--mono);font-size:10px;font-weight:700;letter-spacing:.1em;color:#1F6A6C;background:#E2F4F1;border:1px solid #CBE8E4;padding:2px 6px;border-radius:6px;line-height:1.2}
+.brand-en.desk-en{background:#174447;color:#7EE8DC;border-color:rgba(94,234,212,.28);font-size:11px;padding:3px 8px}
+html[data-theme="dark"] .brand-en{color:#7EE8DC;background:#16393B;border-color:#245659}
+.brand-line{display:inline-flex;align-items:center;gap:8px}
+.m-header .brand-mark{width:38px;height:38px}
+.m-header .brand-txt b{font-size:23px;font-weight:800;letter-spacing:.01em}
+/* 精密几何：卡片 14px、分段器与胶囊更利落 */
+.card,.card-lg{border-radius:14px;border-color:var(--line);box-shadow:var(--shadow)}
+.card-lg{box-shadow:var(--shadow-lg)}
+.adv-card{border-radius:12px;border-color:var(--line)}
+.seg{border-radius:12px;padding:4px;background:var(--card);border-color:var(--line)}
+.seg-ind{border-radius:9px}
+.seg button{border-radius:9px;font-weight:600}
+.tabbar .tab-pill{border-radius:18px;border:1px solid var(--line);box-shadow:0 8px 24px rgba(15,61,62,.14)}
+.tab-pill .seg-ind{border-radius:13px}
+/* 首屏雷达信号卡：雷达准星水印 + 左信号刻度边 + 单声道扫描标签 */
+.hero{background-color:var(--card);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180' viewBox='0 0 180 180'%3E%3Cg fill='none' stroke='%232C7A7B' stroke-opacity='0.08' stroke-width='1.4'%3E%3Ccircle cx='155' cy='15' r='128'/%3E%3Ccircle cx='155' cy='15' r='90'/%3E%3Ccircle cx='155' cy='15' r='52'/%3E%3Cpath d='M155 -5V145M5 15H305'/%3E%3Cpath d='M155 15L72 98' stroke-opacity='0.14' stroke-width='2'/%3E%3C/g%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right -36px top -46px;box-shadow:inset 3px 0 0 var(--teal),var(--shadow-lg);border-color:var(--line)}
+.hero-top .label{font-family:var(--mono);font-size:12px;font-weight:700;color:var(--teal);letter-spacing:.05em}
+.hero-price{font-size:clamp(38px,6vw,50px);font-weight:800;color:var(--ink);letter-spacing:-.02em}
+.hero-route{color:var(--ink-2);font-weight:600}
+/* 分区标题仪表刻度线 */
+.mx-head .t h1,.bf-card h3,.rail-head b{border-left:3px solid var(--teal);padding-left:9px;line-height:1.25;border-radius:2px}
+.bf-card h3{margin-left:0}
+/* KPI 指标块仪表化 */
+.kpi{border-radius:12px;border:1px solid var(--line);background:var(--card);box-shadow:var(--shadow)}
+.kpi.mint{background:var(--mint-tint);box-shadow:inset 0 2px 0 var(--teal),var(--shadow)}
+.kpi .k{font-weight:600;letter-spacing:.02em}
+.kpi .v{font-weight:800;letter-spacing:-.01em}
+.bf-kpi{border-radius:10px;border:1px solid var(--line)}
+.bf-kpi b{font-size:18px}
+@media (max-width: 980px){.topbar #dwin{display:none}}
+@media (prefers-reduced-motion:reduce){.topbar,.hero{transition:none!important}}
 </style>
 </body>
 </html>

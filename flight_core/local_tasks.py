@@ -17,7 +17,7 @@ import sys
 import time
 from pathlib import Path
 
-TASK_NAME = "FeibiFlightWatchFetch"
+TASK_NAME = "ZliRadarFetch"
 ALLOWED_INTERVALS = (15, 20, 30, 60)
 BASE_DIR = Path(__file__).resolve().parent.parent
 
@@ -111,7 +111,7 @@ def _ps_json(script, timeout=20):
 _STATUS_PS = """
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
 function fmtDt($v) { if ($null -eq $v) { return '' }; try { return ([datetime]$v).ToString('yyyy-MM-dd HH:mm:ss') } catch { return '' } }
-$t = Get-ScheduledTask -TaskName 'FeibiFlightWatchFetch' -ErrorAction SilentlyContinue
+$t = Get-ScheduledTask -TaskName 'ZliRadarFetch' -ErrorAction SilentlyContinue
 if ($null -eq $t) { @{ installed = $false } | ConvertTo-Json -Compress; exit 0 }
 $info = $t | Get-ScheduledTaskInfo
 $act = $t.Actions[0]

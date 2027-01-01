@@ -1,0 +1,126 @@
+{
+  "brand_name": "票价雷达",
+  "site_url": "",
+  "routes": [
+    {
+      "label": "珠海→北京",
+      "from": "ZUH",
+      "to": "PEK",
+      "sources": [
+        "tongcheng",
+        "ctrip"
+      ],
+      "surcharge": 200,
+      "single_flight": false,
+      "enabled": true
+    },
+    {
+      "label": "珠海→天津",
+      "from": "ZUH",
+      "to": "TSN",
+      "sources": [
+        "tongcheng",
+        "ctrip"
+      ],
+      "surcharge": 200,
+      "single_flight": false,
+      "enabled": true,
+      "connect_cost": 0,
+      "connect_note": "南宁东→玉林动车约1.5-2小时"
+    },
+    {
+      "label": "珠海→济南",
+      "from": "ZUH",
+      "to": "TNA",
+      "sources": [
+        "tongcheng",
+        "ctrip"
+      ],
+      "surcharge": 200,
+      "single_flight": false,
+      "enabled": true
+    },
+    {
+      "label": "珠海→石家庄",
+      "from": "ZUH",
+      "to": "石家庄",
+      "sources": [
+        "tongcheng",
+        "ctrip"
+      ],
+      "surcharge": 200,
+      "single_flight": false,
+      "enabled": true,
+      "below_price": 1200
+    }
+  ],
+  "query": {
+    "end_date": "2027-02-04"
+  },
+  "monitor_window": {
+    "begin": "2027-02-02",
+    "end": "2027-02-04"
+  },
+  "rules": {
+    "below_price": 1000,
+    "drop_pct": 0.1,
+    "drop_min": 30,
+    "rise_pct": 0.15,
+    "rise_min": 50,
+    "lookback_days": 60,
+    "transit_gap_pct": 0.1,
+    "transit_deal_pct": 0.25,
+    "max_direct_minutes": 360,
+    "low_min_cover_days": 7,
+    "fee_as_of": "2026-12-23",
+    "alert_percentile": 20,
+    "push_min_interval_min": 0
+  },
+  "push": {
+    "wecom_webhook_env": "WECOM_WEBHOOK",
+    "pushplus_env": "PUSHPLUS_TOKEN"
+  },
+  "push_daily": false,
+  "quiet_hours": [
+    23,
+    7
+  ],
+  "db_path": "data/prices.db",
+  "fetch_policy": {
+    "polite_min_s": 1.5,
+    "polite_max_s": 3.5,
+    "backoff_base_min": 30
+  },
+  "transfer_templates": [
+    {
+      "from_airport": "ZUH",
+      "label": "珠海金湾机场（本地出发）",
+      "cost": 0,
+      "note": "珠海本地出发，公交/打车自理"
+    },
+    {
+      "from_airport": "CAN",
+      "label": "广州白云机场（城际大巴）",
+      "cost": 100,
+      "note": "珠海至白云机场大巴约¥100，车程2.5~3小时"
+    },
+    {
+      "from_airport": "SZX",
+      "label": "深圳宝安机场（城际大巴/船）",
+      "cost": 80,
+      "note": "珠海/周边至深圳机场接驳约¥80，预留2小时以上"
+    },
+    {
+      "from_airport": "MFM",
+      "label": "澳门国际机场（港珠澳大桥）",
+      "cost": 130,
+      "note": "港珠澳大桥金巴+口岸接驳约¥130，注意证件有效期"
+    },
+    {
+      "from_airport": "HKG",
+      "label": "香港国际机场（跨境船/巴士）",
+      "cost": 200,
+      "note": "跨境快船或直通巴士约¥200，预留过关时间"
+    }
+  ]
+}

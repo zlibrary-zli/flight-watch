@@ -1,6 +1,6 @@
-# 飞比 flight-watch · 个人机票价格监控与比价看板
+# 票价雷达 ZLI Radar · 个人机票价格监控与比价看板
 
-[![更新工作流](https://github.com/zlibrary-zli/flight-watch/actions/workflows/update.yml/badge.svg)](https://github.com/zlibrary-zli/flight-watch/actions/workflows/update.yml)
+[![更新工作流](https://github.com/zlibrary-zli/zli-radar/actions/workflows/update.yml/badge.svg)](https://github.com/zlibrary-zli/zli-radar/actions/workflows/update.yml)
 ![Python](https://img.shields.io/badge/Python-3.10%2B-blue)
 ![依赖](https://img.shields.io/badge/第三方依赖-0-brightgreen)
 
@@ -58,7 +58,7 @@
 > 首次Fork后最重要的一件事：**GitHub 上 Fork 出来的仓库默认会停用「定时任务」**，并且需要手动开启 Pages 和写权限。按下面 6 步走就能跑通：
 
 ### 第 1 步：Fork 本仓库
-点本页右上角 **Fork** 按钮，创建一个属于你的公开仓库（名字保持 `flight-watch` 最省事，也可自定义）。
+点本页右上角 **Fork** 按钮，创建一个属于你的公开仓库（名字保持 `zli-radar` 最省事，也可自定义）。
 
 ### 第 2 步：开启 GitHub Pages
 进入你 Fork 后的仓库 → **Settings → Pages**：
@@ -162,7 +162,7 @@ python3 web_fetch.py
 ## 项目目录结构
 
 ```text
-flight-watch/
+zli-radar/
 ├── app.py                      # 本地 HTTP 控制台服务入口（纯标准库 http.server）
 ├── web_fetch.py                # 抓取主程序：请求、防风控节流退避、落盘、历史迁移、提醒与推送
 ├── scheduled_fetch.py          # 本地计划任务调用封装
@@ -206,7 +206,7 @@ python -m unittest discover -s tests
 
 ## 许可与品牌说明
 
-- 「飞比（FlightWatch）」为本项目的独立品牌与产品名称，仓库代码、网页看板与本地控制台采用统一的设计系统与交互规范。
+- 「票价雷达（ZLI Radar）」为本项目的独立品牌与产品名称，仓库代码、网页看板与本地控制台采用统一的设计系统与交互规范。
 
 
 ## 免责声明
