@@ -121,7 +121,7 @@ class TestNewPureRules(unittest.TestCase):
         for token in ('data-rf="below_price"', 'daily_digest_time', 'weekly_digest_time',
                       'near_target_pct', 'stale_alert_hours', 'push_daily'):
             self.assertIn(token, console)
-        self.assertIn('zli-radar-v1', (BASE_DIR / "docs" / "sw.js").read_text(encoding="utf-8"))
+        self.assertIn('zli-radar-v2', (BASE_DIR / "docs" / "sw.js").read_text(encoding="utf-8"))
         wf = (BASE_DIR / ".github" / "workflows" / "update.yml").read_text(encoding="utf-8")
         self.assertIn('data/history.jsonl', wf)
         self.assertIn('git rm --cached --ignore-unmatch', wf)

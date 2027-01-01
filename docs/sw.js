@@ -1,5 +1,5 @@
 /* 票价雷达 Service Worker：在线走网络，离线用最近一次缓存。 */
-const CACHE = 'zli-radar-v1';
+const CACHE = 'zli-radar-v2';
 const SHELL = ['./', './index.html', './data.json', './manifest.webmanifest',
   './icons/icon-192.png', './icons/icon-512.png', './icons/icon.svg'];
 
