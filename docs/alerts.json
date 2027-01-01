@@ -1,5 +1,14 @@
 [
  {
+  "ts": "2027-01-02T06:20:36",
+  "route": "ZUH-TNA",
+  "source": "ctrip",
+  "date": "2027-02-02",
+  "kind": "drop",
+  "price": 1220,
+  "desc": "较上次下降 ¥190（原 ¥1410）"
+ },
+ {
   "ts": "2026-12-31T22:31:16",
   "route": "ZUH-TSN",
   "source": "tongcheng",
